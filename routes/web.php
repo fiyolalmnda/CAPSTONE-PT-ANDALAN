@@ -1,0 +1,191 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public Routes
+|--------------------------------------------------------------------------
+*/
+Route::get('/', function () {
+    return view('landing');
+})->name('home');
+
+Route::get('/login', function () {
+    return view('auth.login');
+})->name('login');
+
+Route::get('/register', function () {
+    return view('auth.register');
+})->name('register');
+
+// Default general dashboard redirect to Staff Crewing
+Route::get('/dashboard', function () {
+    return view('roles.staff-crewing.dashboard');
+})->name('dashboard');
+
+/*
+|--------------------------------------------------------------------------
+| 1. Role: Staff Crewing
+|--------------------------------------------------------------------------
+*/
+Route::prefix('staff-crewing')->name('staff-crewing.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.staff-crewing.dashboard');
+    })->name('dashboard');
+
+    Route::get('/kru', function () {
+        return view('roles.staff-crewing.kru');
+    })->name('kru');
+
+    Route::get('/kapal', function () {
+        return view('roles.staff-crewing.kapal');
+    })->name('kapal');
+
+    Route::get('/dokumen', function () {
+        return view('roles.staff-crewing.dokumen');
+    })->name('dokumen');
+
+    Route::get('/roster', function () {
+        return view('roles.staff-crewing.roster');
+    })->name('roster');
+
+    Route::get('/laporan', function () {
+        return view('roles.staff-crewing.laporan');
+    })->name('laporan');
+});
+
+// Shortcuts for convenience
+Route::get('/kru', function () { return view('roles.staff-crewing.kru'); })->name('kru.index');
+Route::get('/kapal', function () { return view('roles.staff-crewing.kapal'); })->name('kapal.index');
+Route::get('/dokumen', function () { return view('roles.staff-crewing.dokumen'); })->name('dokumen.index');
+Route::get('/roster', function () { return view('roles.staff-crewing.roster'); })->name('roster.index');
+Route::get('/laporan', function () { return view('roles.staff-crewing.laporan'); })->name('laporan.index');
+
+/*
+|--------------------------------------------------------------------------
+| 2. Role: Crewing Manager
+|--------------------------------------------------------------------------
+*/
+Route::prefix('crewing-manager')->name('crewing-manager.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.crewing-manager.dashboard');
+    })->name('dashboard');
+
+    Route::get('/review-plotting', function () {
+        return view('roles.crewing-manager.review-plotting');
+    })->name('review-plotting');
+
+    Route::get('/validasi-dokumen', function () {
+        return view('roles.crewing-manager.validasi-dokumen');
+    })->name('validasi-dokumen');
+
+    Route::get('/riwayat-review', function () {
+        return view('roles.crewing-manager.riwayat-review');
+    })->name('riwayat-review');
+
+    // Legacy route redirects for backward-compatibility
+    Route::get('/persetujuan-plotting', function () {
+        return redirect()->route('crewing-manager.review-plotting');
+    })->name('approval');
+
+    Route::get('/monitoring-armada', function () {
+        return redirect()->route('crewing-manager.dashboard');
+    })->name('armada');
+
+    Route::get('/evaluasi-kru', function () {
+        return redirect()->route('crewing-manager.riwayat-review');
+    })->name('evaluasi');
+});
+
+/*
+|--------------------------------------------------------------------------
+| 3. Role: Kru Kapal (Pelaut)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('kru-kapal')->name('kru-kapal.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.kru-kapal.dashboard');
+    })->name('dashboard');
+
+    Route::get('/jadwal-penugasan', function () {
+        return view('roles.kru-kapal.jadwal-penugasan');
+    })->name('jadwal');
+
+    Route::get('/dokumen-saya', function () {
+        return view('roles.kru-kapal.dokumen-saya');
+    })->name('dokumen');
+
+    Route::get('/profil-pelaut', function () {
+        return view('roles.kru-kapal.profil-pelaut');
+    })->name('profil');
+});
+
+/*
+|--------------------------------------------------------------------------
+| 4. Role: Crewing Executive
+|--------------------------------------------------------------------------
+*/
+Route::prefix('crewing-executive')->name('crewing-executive.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.crewing-executive.dashboard');
+    })->name('dashboard');
+
+    Route::get('/persetujuan-final', function () {
+        return view('roles.crewing-executive.persetujuan-final');
+    })->name('approval');
+
+    Route::get('/analitik-strategis', function () {
+        return view('roles.crewing-executive.analitik-strategis');
+    })->name('analitik');
+
+    Route::get('/laporan', function () {
+        return view('roles.crewing-executive.laporan');
+    })->name('laporan');
+});
+
+/*
+|--------------------------------------------------------------------------
+| 5. Role: Super Admin
+|--------------------------------------------------------------------------
+*/
+Route::prefix('super-admin')->name('super-admin.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.super-admin.dashboard');
+    })->name('dashboard');
+
+    Route::get('/manajemen-pengguna', function () {
+        return view('roles.super-admin.manajemen-pengguna');
+    })->name('users');
+
+    Route::get('/manajemen-role', function () {
+        return view('roles.super-admin.manajemen-role');
+    })->name('roles');
+
+    Route::get('/audit-log', function () {
+        return view('roles.super-admin.audit-log');
+    })->name('audit');
+});
+
+/*
+|--------------------------------------------------------------------------
+| 6. Role: Head of Support Service
+|--------------------------------------------------------------------------
+*/
+Route::prefix('head-support')->name('head-support.')->group(function () {
+    Route::get('/dashboard', function () {
+        return view('roles.head-support.dashboard');
+    })->name('dashboard');
+
+    Route::get('/monitoring-mcu', function () {
+        return view('roles.head-support.monitoring-mcu');
+    })->name('medis');
+
+    Route::get('/logistik-tiket', function () {
+        return view('roles.head-support.logistik-tiket');
+    })->name('logistik');
+
+    Route::get('/akomodasi-transit', function () {
+        return view('roles.head-support.akomodasi-transit');
+    })->name('akomodasi');
+});

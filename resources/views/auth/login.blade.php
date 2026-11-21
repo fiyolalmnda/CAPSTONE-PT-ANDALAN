@@ -1,0 +1,155 @@
+@extends('layouts.app')
+
+@section('title', 'Masuk - PT Andalan')
+
+@section('content')
+<div class="min-h-screen w-full flex flex-col lg:flex-row">
+    <!-- Left Hero Column (Maritime Background & Quote) -->
+    <div class="relative lg:w-1/2 min-h-[340px] lg:min-h-screen bg-[#071626] flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden">
+        <!-- Background Ship Photo with Oceanic Gradient -->
+        <div class="absolute inset-0 z-0">
+            <img src="{{ asset('images/auth-bg.jpg') }}" alt="Maritime Logistics" class="w-full h-full object-cover object-center opacity-70">
+            <!-- Maritime Navy Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-b from-[#071626]/85 via-[#071a2e]/90 to-[#05111d]/95"></div>
+        </div>
+
+        <!-- Top Header / Brand Logo -->
+        <div class="relative z-10">
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-[#081f38] p-2 flex items-center justify-center border border-white/10 group-hover:scale-105 transition-transform duration-200 shadow-sm">
+                    <img src="{{ asset('images/ship-icon-transparent.png') }}" alt="PT Andalan Logo" class="w-full h-full object-contain filter drop-shadow">
+                </div>
+                <span class="font-extrabold text-white tracking-wider text-base sm:text-lg uppercase">PT ANDALAN</span>
+            </a>
+        </div>
+
+        <!-- Quote & Subtext -->
+        <div class="relative z-10 max-w-lg my-auto py-8">
+            <!-- Cyan Quotation Mark Icon -->
+            <div class="mb-5 text-cyan-400">
+                <svg class="w-10 h-10 fill-current opacity-90" viewBox="0 0 24 24">
+                    <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
+                </svg>
+            </div>
+
+            <!-- Quote Headline -->
+            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-[1.2] mb-4">
+                Menghubungkan setiap<br class="hidden sm:block">
+                kru dengan perjalanan<br class="hidden sm:block">
+                yang tepat.
+            </h2>
+
+            <!-- Quote Subtitle -->
+            <p class="text-sm sm:text-base text-cyan-100/80 font-normal leading-relaxed">
+                Satu platform untuk operasional maritim yang lebih tertata.
+            </p>
+        </div>
+
+        <!-- Subtle Left Footer Accent -->
+        <div class="relative z-10 hidden lg:block text-xs text-slate-400">
+            &copy; 2026 PT Andalan. Maritime Management System.
+        </div>
+    </div>
+
+    <!-- Right Form Column (Login Input Form) -->
+    <div class="lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-16 bg-white min-h-[500px]">
+        <div class="w-full max-w-md">
+            <!-- Form Header -->
+            <div class="mb-8">
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight mb-2">
+                    Selamat datang kembali
+                </h1>
+                <p class="text-sm sm:text-base text-slate-500">
+                    Masukkan Email dan Password Anda
+                </p>
+            </div>
+
+            <!-- Login Form (Directs to Staff Crewing Dashboard) -->
+            <form action="{{ route('dashboard') }}" method="GET" class="space-y-5">
+                @csrf
+                
+                <!-- Email Field -->
+                <div>
+                    <label for="email" class="block text-sm font-semibold text-slate-700 mb-2">
+                        Email
+                    </label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        placeholder="xxx@andalan.com" 
+                        class="w-full px-4 py-3.5 rounded-xl border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B1E36] focus:border-transparent transition-all text-sm sm:text-base shadow-sm"
+                        required
+                    >
+                </div>
+
+                <!-- Password Field -->
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-2">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            placeholder="••••••••" 
+                            class="w-full px-4 py-3.5 pr-11 rounded-xl border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B1E36] focus:border-transparent transition-all text-sm sm:text-base shadow-sm"
+                            required
+                        >
+                        <!-- Toggle Password Button -->
+                        <button 
+                            type="button" 
+                            onclick="togglePasswordVisibility('password', this)" 
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
+                            aria-label="Toggle password visibility"
+                        >
+                            <svg class="w-5 h-5 eye-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Forgot Password Link -->
+                    <div class="flex justify-end mt-2">
+                        <a href="#" class="text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-700 transition-colors">
+                            Lupa password?
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button 
+                    type="submit" 
+                    class="w-full py-3.5 px-4 bg-[#0B1E36] hover:bg-[#162f52] text-white font-bold rounded-xl shadow-lg shadow-slate-900/10 hover:shadow-xl transition-all duration-200 text-sm sm:text-base cursor-pointer mt-4"
+                >
+                    Masuk
+                </button>
+            </form>
+
+            <!-- Bottom Register Link -->
+            <div class="mt-8 text-center text-sm text-slate-500">
+                Belum memiliki akun? 
+                <a href="{{ route('register') }}" class="font-bold text-sky-600 hover:text-sky-700 transition-colors">
+                    Daftar sekarang
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>`;
+    } else {
+        input.type = 'password';
+        btn.innerHTML = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`;
+    }
+}
+</script>
+@endsection
+

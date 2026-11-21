@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Mast & Cross -->
+  <line x1="50" y1="8" x2="50" y2="23" />
+  <line x1="43" y1="14" x2="57" y2="14" />
+  <path d="M47 23 L44 18 M53 23 L56 18" />
+  <line x1="41" y1="19" x2="41" y2="23" />
+
+  <!-- Upper Cabin / Bridge Roof -->
+  <path d="M34 27 C34 24 66 24 66 27 L66 29 L34 29 Z" />
+
+  <!-- Upper Cabin / Bridge Windows -->
+  <rect x="36" y="29" width="28" height="12" rx="1" />
+  <line x1="45" y1="29" x2="45" y2="41" />
+  <line x1="55" y1="29" x2="55" y2="41" />
+
+  <!-- Mid Superstructure Deck -->
+  <path d="M31 41 L69 41 L72 54 L28 54 Z" />
+  <!-- Small side ports -->
+  <line x1="34" y1="47" x2="40" y2="47" />
+  <line x1="60" y1="47" x2="66" y2="47" />
+
+  <!-- Main Bow & Hull -->
+  <path d="M22 60 L50 49 L78 60 L71 81 L50 91 L29 81 Z" />
+  <!-- Center prow keel -->
+  <line x1="50" y1="49" x2="50" y2="91" />
+  <!-- Bulwark edge -->
+  <path d="M24 64 L50 55 L76 64" />
+
+  <!-- Ocean Waves -->
+  <path d="M16 88 C22 85 27 92 34 91 C41 90 44 86 50 89 C56 86 59 90 66 91 C73 92 78 85 84 88" stroke-width="2.8" />
+  <path d="M24 94 C30 91 35 96 41 95 C47 94 50 92 54 94 C58 92 61 95 67 95" stroke-width="2.4" />
+</svg>
