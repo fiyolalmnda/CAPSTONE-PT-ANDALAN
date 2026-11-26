@@ -13,7 +13,7 @@ class ExampleTest extends TestCase
     {
         $this->get('/')->assertStatus(200)->assertSee('PT ANDALAN');
         $this->get('/login')->assertStatus(200)->assertSee('Selamat datang kembali');
-        $this->get('/register')->assertStatus(200)->assertSee('Buat akun baru');
+        $this->get('/register')->assertStatus(404);
     }
 
     /**
@@ -26,7 +26,7 @@ class ExampleTest extends TestCase
         $this->get('/staff-crewing/kapal')->assertStatus(200)->assertSee('Data Armada Kapal');
         $this->get('/staff-crewing/dokumen')->assertStatus(200)->assertSee('Dokumen');
         $this->get('/staff-crewing/roster')->assertStatus(200)->assertSee('Plotting Roster');
-        $this->get('/staff-crewing/laporan')->assertStatus(200)->assertSee('Laporan');
+        $this->get('/staff-crewing/laporan')->assertRedirect(route('staff-crewing.dashboard'));
     }
 
     /**
@@ -36,7 +36,6 @@ class ExampleTest extends TestCase
     {
         $this->get('/crewing-manager/dashboard')->assertStatus(200)->assertSee('Dashboard Crewing Manager');
         $this->get('/crewing-manager/review-plotting')->assertStatus(200)->assertSee('Review Plotting Roster');
-        $this->get('/crewing-manager/validasi-dokumen')->assertStatus(200)->assertSee('Validasi Dokumen Kru');
         $this->get('/crewing-manager/riwayat-review')->assertStatus(200)->assertSee('Riwayat Review Manager');
     }
 
@@ -45,7 +44,7 @@ class ExampleTest extends TestCase
      */
     public function test_kru_kapal_pages(): void
     {
-        $this->get('/kru-kapal/dashboard')->assertStatus(200)->assertSee('Portal Pelaut');
+        $this->get('/kru-kapal/dashboard')->assertStatus(200)->assertSee('Halo, Ahmad Fauzan');
         $this->get('/kru-kapal/jadwal-penugasan')->assertStatus(200)->assertSee('Jadwal Penugasan');
         $this->get('/kru-kapal/dokumen-saya')->assertStatus(200)->assertSee('Dokumen');
         $this->get('/kru-kapal/profil-pelaut')->assertStatus(200)->assertSee('Profil');
@@ -56,10 +55,16 @@ class ExampleTest extends TestCase
      */
     public function test_crewing_executive_pages(): void
     {
-        $this->get('/crewing-executive/dashboard')->assertStatus(200)->assertSee('Dashboard Eksekutif');
-        $this->get('/crewing-executive/persetujuan-final')->assertStatus(200)->assertSee('Otorisasi');
-        $this->get('/crewing-executive/analitik-strategis')->assertStatus(200)->assertSee('Analitik Strategis');
-        $this->get('/crewing-executive/laporan')->assertStatus(200)->assertSee('Laporan Eksekutif');
+        $this->get('/crewing-executive/dashboard')->assertStatus(200)->assertSee('Dashboard Crewing Executive');
+        $this->get('/crewing-executive/plotting-kru')->assertStatus(200)->assertSee('Informasi Plotting Kru Kapal');
+        $this->get('/crewing-executive/surat-mutasi')->assertStatus(200)->assertSee('Pembuatan Surat Mutasi Kru');
+        $this->get('/crewing-executive/calling-kru')->assertStatus(200)->assertSee('Pemanggilan Kru');
+        $this->get('/crewing-executive/riwayat-mutasi')->assertStatus(200)->assertSee('Riwayat & Arsip Surat Mutasi');
+
+        // Test legacy redirects for backward-compatibility
+        $this->get('/crewing-executive/persetujuan-final')->assertRedirect(route('crewing-executive.surat-mutasi'));
+        $this->get('/crewing-executive/analitik-strategis')->assertRedirect(route('crewing-executive.calling-kru'));
+        $this->get('/crewing-executive/laporan')->assertRedirect(route('crewing-executive.riwayat-mutasi'));
     }
 
     /**
@@ -67,10 +72,10 @@ class ExampleTest extends TestCase
      */
     public function test_super_admin_pages(): void
     {
-        $this->get('/super-admin/dashboard')->assertStatus(200)->assertSee('Dashboard Administrator Sistem');
-        $this->get('/super-admin/manajemen-pengguna')->assertStatus(200)->assertSee('Manajemen Akun Pengguna');
-        $this->get('/super-admin/manajemen-role')->assertStatus(200)->assertSee('Konfigurasi Role');
-        $this->get('/super-admin/audit-log')->assertStatus(200)->assertSee('Log Audit');
+        $this->get('/super-admin/dashboard')->assertStatus(200)->assertSee('Dashboard Super Admin');
+        $this->get('/super-admin/manajemen-pengguna')->assertStatus(200)->assertSee('Manajemen Pengguna');
+        $this->get('/super-admin/log-aktivitas')->assertStatus(200)->assertSee('Log Aktivitas');
+        $this->get('/super-admin/audit-log')->assertRedirect(route('super-admin.logs'));
     }
 
     /**
@@ -79,8 +84,6 @@ class ExampleTest extends TestCase
     public function test_head_of_support_pages(): void
     {
         $this->get('/head-support/dashboard')->assertStatus(200)->assertSee('Dashboard Head of Support Service');
-        $this->get('/head-support/monitoring-mcu')->assertStatus(200)->assertSee('Klinik');
-        $this->get('/head-support/logistik-tiket')->assertStatus(200)->assertSee('Pengadaan Tiket');
-        $this->get('/head-support/akomodasi-transit')->assertStatus(200)->assertSee('Fasilitas Akomodasi Transit');
+        $this->get('/head-support/monitoring-mcu')->assertStatus(200)->assertSee('Monitoring Penugasan Kru');
     }
 }

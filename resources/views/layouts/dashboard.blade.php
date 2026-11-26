@@ -87,8 +87,8 @@
         }
     </style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 antialiased h-screen overflow-hidden flex flex-col selection:bg-cyan-500 selection:text-white">
-    <div class="h-screen w-full flex flex-col lg:flex-row overflow-hidden antialiased">
+<body class="bg-[#F8FAFC] text-slate-800 antialiased h-full overflow-hidden selection:bg-cyan-500 selection:text-white">
+    <div class="h-full w-full flex flex-col lg:flex-row overflow-hidden antialiased">
         <!-- Mobile Header Bar -->
         <div class="lg:hidden bg-[#071626] text-white px-4 py-3 flex items-center justify-between border-b border-white/10 shrink-0 z-50">
             <div class="flex items-center gap-3">
@@ -115,23 +115,89 @@
 
             // User Info based on active role
             $roleUsers = [
-                'staff-crewing' => ['name' => 'Andi Saputra', 'role' => 'Staff Crewing', 'initials' => 'AS', 'bg' => 'bg-[#0B1E36]'],
-                'crewing-manager' => ['name' => 'Capt. Hendra Gunawan', 'role' => 'Crewing Manager', 'initials' => 'HG', 'bg' => 'bg-indigo-900'],
-                'kru-kapal' => ['name' => 'Ahmad Fauzan', 'role' => 'Chief Officer (Kru)', 'initials' => 'AF', 'bg' => 'bg-sky-700'],
-                'crewing-executive' => ['name' => 'Ir. Budi Hartono', 'role' => 'Crewing Executive', 'initials' => 'BH', 'bg' => 'bg-slate-900'],
-                'super-admin' => ['name' => 'Siti Rahmawati', 'role' => 'Super Admin', 'initials' => 'SR', 'bg' => 'bg-emerald-900'],
-                'head-support' => ['name' => 'Dr. Wahyu Hidayat', 'role' => 'Head of Support Service', 'initials' => 'WH', 'bg' => 'bg-teal-900'],
+                'staff-crewing' => [
+                    'name' => 'Andi Saputra', 
+                    'role' => 'Staff Crewing', 
+                    'initials' => 'AS', 
+                    'bg' => 'bg-[#0B1E36]',
+                    'email' => 'andi.saputra@andalan.co.id',
+                    'nip' => 'ADL-CRW-042',
+                    'dept' => 'Divisi Operasional & Penempatan Kru',
+                    'status' => 'Aktif',
+                    'phone' => '+62 812-9876-5432',
+                    'join' => '12 Januari 2022'
+                ],
+                'crewing-manager' => [
+                    'name' => 'Capt. Hendra Gunawan', 
+                    'role' => 'Crewing Manager', 
+                    'initials' => 'HG', 
+                    'bg' => 'bg-indigo-900',
+                    'email' => 'hendra.gunawan@andalan.co.id',
+                    'nip' => 'ADL-MGR-015',
+                    'dept' => 'Manajemen Armada & Verifikasi Pelaut',
+                    'status' => 'Aktif',
+                    'phone' => '+62 811-2345-6789',
+                    'join' => '05 Maret 2018'
+                ],
+                'kru-kapal' => [
+                    'name' => 'Ahmad Fauzan', 
+                    'role' => 'Chief Officer (Kru Kapal)', 
+                    'initials' => 'AF', 
+                    'bg' => 'bg-sky-700',
+                    'email' => 'ahmad.fauzan@pelaut.andalan.co.id',
+                    'nip' => 'BRL-1024',
+                    'dept' => 'Departemen Dek (MV Baruna Jaya)',
+                    'status' => 'Onboard Aktif',
+                    'phone' => '+62 813-4567-8901',
+                    'join' => '10 Agustus 2020'
+                ],
+                'crewing-executive' => [
+                    'name' => 'Ir. Budi Hartono', 
+                    'role' => 'Crewing Executive', 
+                    'initials' => 'BH', 
+                    'bg' => 'bg-slate-900',
+                    'email' => 'budi.hartono@andalan.co.id',
+                    'nip' => 'ADL-DIR-003',
+                    'dept' => 'Direksi & Otorisasi Executive PKL',
+                    'status' => 'Aktif',
+                    'phone' => '+62 812-1122-3344',
+                    'join' => '01 Januari 2015'
+                ],
+                'super-admin' => [
+                    'name' => 'Siti Rahmawati', 
+                    'role' => 'Super Admin', 
+                    'initials' => 'SR', 
+                    'bg' => 'bg-emerald-900',
+                    'email' => 'superadmin@admin.andalan.co.id',
+                    'nip' => 'ADL-SYS-001',
+                    'dept' => 'Teknologi Informasi & Administrasi Sistem',
+                    'status' => 'Aktif',
+                    'phone' => '+62 812-9988-7766',
+                    'join' => '15 Juli 2019'
+                ],
+                'head-support' => [
+                    'name' => 'Dr. Wahyu Hidayat', 
+                    'role' => 'Head of Support Service', 
+                    'initials' => 'WH', 
+                    'bg' => 'bg-teal-900',
+                    'email' => 'wahyu.hidayat@andalan.co.id',
+                    'nip' => 'ADL-SPT-008',
+                    'dept' => 'Layanan Pendukung & Logistik Crew Change',
+                    'status' => 'Aktif',
+                    'phone' => '+62 813-7788-9900',
+                    'join' => '20 September 2019'
+                ],
             ];
             $userProfile = $roleUsers[$currentRole] ?? $roleUsers['staff-crewing'];
         @endphp
 
-        <!-- Sidebar Navigation (Resizable: Tarik untuk Melebarkan / Menciutkan, Sticky locked in viewport) -->
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#071626] text-slate-300 flex flex-col justify-between -translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:shrink-0 border-r border-white/5 transition-[width,margin] duration-200">
+        <!-- Sidebar Navigation (Resizable: Tarik untuk Melebarkan / Menciutkan, Fleksibel Penuh Viewport) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#071626] text-slate-300 flex flex-col justify-between -translate-x-full lg:translate-x-0 lg:static lg:h-full lg:min-h-screen lg:shrink-0 border-r border-white/5 transition-[width,margin] duration-200">
             <!-- Draggable border to resize wider / narrower -->
             <div id="sidebarResizer" class="hidden lg:block" title="Tarik ke kanan/kiri untuk melebarkan atau menciutkan sidebar (Klik ganda untuk reset)"></div>
 
             <!-- Sidebar Top Content -->
-            <div class="flex flex-col h-full overflow-hidden">
+            <div class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 <!-- Sidebar Header / Logo -->
                 <div class="p-4 sm:p-5 pb-4 border-b border-white/5 flex items-center justify-between shrink-0">
                     <a href="{{ route('home') }}" class="flex items-center gap-3 group overflow-hidden">
@@ -171,40 +237,26 @@
                                 <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
                                 <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
-                            <a href="{{ route('staff-crewing.kru') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.kru') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Data kru">
+                            <a href="{{ route('staff-crewing.kru') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.kru') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Data Kru">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('staff-crewing.kru') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Data kru</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Data kru</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Data Kru</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Data Kru</span>
                             </a>
-                            <a href="{{ route('staff-crewing.kapal') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.kapal') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Data kapal">
+                            <a href="{{ route('staff-crewing.kapal') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.kapal') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Data Kapal">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('staff-crewing.kapal') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5l1.5-4.5h15l1.5 4.5M4.5 13.5v3a2 2 0 002 2h11a2 2 0 002-2v-3M9 9V5a1 1 0 011-1h4a1 1 0 011 1v4M3 19c2 0 3-1 4.5-1s2.5 1 4.5 1 3-1 4.5-1 2.5 1 4.5 1" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Data kapal</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Data kapal</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Data Kapal</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Data Kapal</span>
                             </a>
-                            <a href="{{ route('staff-crewing.dokumen') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.dokumen') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dokumen kru">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('staff-crewing.dokumen') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dokumen kru</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dokumen kru</span>
-                            </a>
-                            <a href="{{ route('staff-crewing.roster') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.roster') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Plotting roster">
+                            <a href="{{ route('staff-crewing.roster') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.roster') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Plotting Roster">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('staff-crewing.roster') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Plotting roster</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Plotting roster</span>
-                            </a>
-                            <a href="{{ route('staff-crewing.laporan') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('staff-crewing.laporan') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Laporan">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('staff-crewing.laporan') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Laporan</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Laporan</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Plotting Roster</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Plotting Roster</span>
                             </a>
 
                         @elseif($currentRole === 'crewing-manager')
@@ -216,36 +268,29 @@
                                 <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
                                 <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
-                            <a href="{{ route('crewing-manager.review-plotting') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-manager.review-plotting') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Review plotting">
+                            <a href="{{ route('crewing-manager.review-plotting') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-manager.review-plotting') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Review Plotting">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('crewing-manager.review-plotting') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Review plotting</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Review plotting</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Review Plotting</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Review Plotting</span>
                             </a>
-                            <a href="{{ route('crewing-manager.validasi-dokumen') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-manager.validasi-dokumen') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Validasi dokumen">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-manager.validasi-dokumen') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Validasi dokumen</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Validasi dokumen</span>
-                            </a>
-                            <a href="{{ route('crewing-manager.riwayat-review') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-manager.riwayat-review') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Riwayat review">
+                            <a href="{{ route('crewing-manager.riwayat-review') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-manager.riwayat-review') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Riwayat Review">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('crewing-manager.riwayat-review') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Riwayat review</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Riwayat review</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Riwayat Review</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Riwayat Review</span>
                             </a>
 
                         @elseif($currentRole === 'kru-kapal')
                             <!-- 3. Kru Kapal Menus -->
-                            <a href="{{ route('kru-kapal.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard Saya">
+                            <a href="{{ route('kru-kapal.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('kru-kapal.dashboard') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dashboard Saya</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard Saya</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
                             <a href="{{ route('kru-kapal.jadwal') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.jadwal') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Jadwal & Penugasan">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
@@ -271,43 +316,67 @@
 
                         @elseif($currentRole === 'crewing-executive')
                             <!-- 4. Crewing Executive Menus -->
-                            <a href="{{ route('crewing-executive.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard Eksekutif">
+                            <!-- Menu 1: Dashboard -->
+                            <a href="{{ route('crewing-executive.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.dashboard') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dashboard Eksekutif</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard Eksekutif</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
-                            <a href="{{ route('crewing-executive.approval') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.approval') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Persetujuan Final">
+
+                            <!-- Menu 2: Informasi Plotting Kru -->
+                            <a href="{{ route('crewing-executive.plotting-kru') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.plotting-kru') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Informasi Plotting Kru">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.approval') ? 'text-emerald-400' : 'text-slate-400 group-hover:text-emerald-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.plotting-kru') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                    </svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Persetujuan Final</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Persetujuan Final</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Informasi Plotting Kru</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Informasi Plotting Kru</span>
                             </a>
-                            <a href="{{ route('crewing-executive.analitik') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.analitik') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Analitik Strategis">
+
+                            <!-- Menu 3: Pembuatan Surat Mutasi -->
+                            <a href="{{ route('crewing-executive.surat-mutasi') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.surat-mutasi') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Pembuatan Surat Mutasi">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.analitik') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.surat-mutasi') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Analitik Strategis</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Analitik Strategis</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Pembuatan Surat Mutasi</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Pembuatan Surat Mutasi</span>
                             </a>
-                            <a href="{{ route('crewing-executive.laporan') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.laporan') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Laporan Eksekutif">
+
+                            <!-- Menu 4: Pemanggilan Kru -->
+                            <a href="{{ route('crewing-executive.calling-kru') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.calling-kru') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Pemanggilan Kru">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.laporan') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.calling-kru') ? 'text-emerald-400' : 'text-slate-400 group-hover:text-emerald-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                    </svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Laporan Eksekutif</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Laporan Eksekutif</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Pemanggilan Kru</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Pemanggilan Kru</span>
+                            </a>
+
+                            <!-- Menu 5: Riwayat Mutasi -->
+                            <a href="{{ route('crewing-executive.riwayat-mutasi') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('crewing-executive.riwayat-mutasi') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Riwayat Mutasi">
+                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
+                                    <svg class="w-4 h-4 {{ request()->routeIs('crewing-executive.riwayat-mutasi') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <span class="sidebar-text-content whitespace-nowrap">Riwayat Mutasi</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Riwayat Mutasi</span>
                             </a>
 
                         @elseif($currentRole === 'super-admin')
                             <!-- 5. Super Admin Menus -->
-                            <a href="{{ route('super-admin.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard Sistem">
+                            <a href="{{ route('super-admin.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('super-admin.dashboard') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dashboard Sistem</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard Sistem</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
                             <a href="{{ route('super-admin.users') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.users') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Manajemen Pengguna">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
@@ -316,50 +385,29 @@
                                 <span class="sidebar-text-content whitespace-nowrap">Manajemen Pengguna</span>
                                 <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Manajemen Pengguna</span>
                             </a>
-                            <a href="{{ route('super-admin.roles') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.roles') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Hak Akses & Role">
+                            <a href="{{ route('super-admin.logs') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.logs') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Log Aktivitas">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('super-admin.roles') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                                    <svg class="w-4 h-4 {{ request()->routeIs('super-admin.logs') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Hak Akses & Role</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Hak Akses & Role</span>
-                            </a>
-                            <a href="{{ route('super-admin.audit') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('super-admin.audit') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Log Audit Aktivitas">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('super-admin.audit') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Log Audit Aktivitas</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Log Audit Aktivitas</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Log Aktivitas</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Log Aktivitas</span>
                             </a>
 
                         @elseif($currentRole === 'head-support')
                             <!-- 6. Head of Support Service Menus -->
-                            <a href="{{ route('head-support.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard Support">
+                            <a href="{{ route('head-support.dashboard') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.dashboard') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dashboard">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('head-support.dashboard') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dashboard Support</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard Support</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Dashboard</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dashboard</span>
                             </a>
-                            <a href="{{ route('head-support.medis') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.medis') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Monitoring MCU & Medis">
+                            <a href="{{ route('head-support.medis') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.medis') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Monitoring Kru">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('head-support.medis') ? 'text-rose-400' : 'text-slate-400 group-hover:text-rose-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                                    <svg class="w-4 h-4 {{ request()->routeIs('head-support.medis') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Monitoring MCU & Medis</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Monitoring MCU & Medis</span>
-                            </a>
-                            <a href="{{ route('head-support.logistik') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.logistik') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Logistik & Tiket Kru">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('head-support.logistik') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Logistik & Tiket Kru</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Logistik & Tiket Kru</span>
-                            </a>
-                            <a href="{{ route('head-support.akomodasi') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('head-support.akomodasi') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Akomodasi & Transit">
-                                <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                                    <svg class="w-4 h-4 {{ request()->routeIs('head-support.akomodasi') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                                </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Akomodasi & Transit</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Akomodasi & Transit</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Monitoring Kru</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Monitoring Kru</span>
                             </a>
                         @endif
                     </nav>
@@ -384,7 +432,7 @@
         <div id="mobileOverlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
 
         <!-- Main Page Container (Scrolls independently, keeps sidebar locked) -->
-        <div id="mainContentArea" class="flex-1 flex flex-col h-screen overflow-y-auto min-w-0 bg-[#F8FAFC]">
+        <div id="mainContentArea" class="flex-1 flex flex-col h-full overflow-y-auto min-w-0 bg-[#F8FAFC]">
             <!-- Top Header (No Blue Line, No Hamburger) -->
             <header class="bg-white border-b border-slate-100 px-6 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20 shrink-0">
                 <div>
@@ -396,8 +444,42 @@
                     </p>
                 </div>
 
-                <!-- Right Header: Notification + Profile -->
-                <div class="flex items-center gap-3 sm:gap-4">
+                <!-- Right Header: Notification + Profile Dropdown -->
+                <div class="flex items-center gap-3 sm:gap-4" x-data="{ 
+                    profileDropdown: false,
+                    showProfileModal: false,
+                    showPasswordModal: false,
+                    passwordForm: { old: '', new: '', confirm: '' },
+                    passwordToast: false,
+                    savePassword() {
+                        if (!this.passwordForm.old || !this.passwordForm.new || !this.passwordForm.confirm) {
+                            alert('Mohon lengkapi seluruh kolom kata sandi.');
+                            return;
+                        }
+                        if (this.passwordForm.new !== this.passwordForm.confirm) {
+                            alert('Konfirmasi kata sandi baru tidak cocok.');
+                            return;
+                        }
+                        if (this.passwordForm.new.length < 8) {
+                            alert('Kata sandi baru minimal 8 karakter.');
+                            return;
+                        }
+                        this.showPasswordModal = false;
+                        this.passwordForm = { old: '', new: '', confirm: '' };
+                        this.passwordToast = true;
+                        setTimeout(() => { this.passwordToast = false; }, 3500);
+                    }
+                }">
+                    <!-- Toast Notification for Password Change -->
+                    <div x-cloak x-show="passwordToast" x-transition class="fixed top-20 right-6 z-50 bg-[#0B1E36] text-white px-5 py-3.5 rounded-xl shadow-2xl border border-sky-400 flex items-center gap-3" style="display: none;">
+                        <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <span class="text-xs font-semibold">Kata sandi akun berhasil diperbarui secara aman.</span>
+                    </div>
+
                     <!-- Notification Bell -->
                     <button class="relative w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors focus:outline-none" aria-label="Notifications">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -406,16 +488,264 @@
                         <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
                     </button>
 
-                    <!-- Active User Card -->
-                    <div class="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200">
-                        <div class="w-9 h-9 rounded-full {{ $userProfile['bg'] }} text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-2xs">
-                            {{ $userProfile['initials'] }}
-                        </div>
-                        <div class="text-left">
-                            <span class="block text-xs font-bold text-slate-900 leading-tight">{{ $userProfile['name'] }}</span>
-                            <span class="block text-[11px] font-medium text-slate-500 leading-tight">{{ $userProfile['role'] }}</span>
+                    <!-- Active User Profile Dropdown Component -->
+                    <div class="relative pl-2 sm:pl-3 border-l border-slate-200" @click.outside="profileDropdown = false">
+                        <!-- Profile Trigger Button -->
+                        <button 
+                            type="button" 
+                            @click="profileDropdown = !profileDropdown"
+                            class="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer text-left focus:outline-none"
+                            :class="profileDropdown ? 'bg-slate-100' : ''"
+                            aria-haspopup="true"
+                            :aria-expanded="profileDropdown"
+                        >
+                            <div class="w-9 h-9 rounded-full {{ $userProfile['bg'] }} text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-sm shrink-0 ring-2 ring-white">
+                                {{ $userProfile['initials'] }}
+                            </div>
+                            <div class="hidden sm:block text-left">
+                                <span class="block text-xs font-bold text-slate-900 leading-tight">{{ $userProfile['name'] }}</span>
+                                <span class="block text-[11px] font-medium text-slate-500 leading-tight">{{ $userProfile['role'] }}</span>
+                            </div>
+                            <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ml-0.5" :class="profileDropdown ? 'rotate-180 text-slate-700' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <!-- Floating Dropdown Menu -->
+                        <div 
+                            x-cloak 
+                            x-show="profileDropdown" 
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                            x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                            class="absolute right-0 mt-2.5 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 divide-y divide-slate-100 text-slate-700"
+                            style="display: none;"
+                        >
+                            <!-- Dropdown Header: User Identity Info -->
+                            <div class="p-4 bg-gradient-to-br from-slate-50 via-white to-sky-50/50">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-11 h-11 rounded-xl {{ $userProfile['bg'] }} text-white flex items-center justify-center font-bold text-sm tracking-wider shadow-sm shrink-0 border border-white">
+                                        {{ $userProfile['initials'] }}
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <h4 class="text-xs font-bold text-slate-900 truncate">{{ $userProfile['name'] }}</h4>
+                                        <p class="text-[11px] font-medium text-slate-500 truncate mt-0.5">{{ $userProfile['email'] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Menu Items -->
+                            <div class="p-1.5 space-y-0.5 text-xs">
+                                <!-- Option 1: Detail Profil / Biodata -->
+                                <button 
+                                    type="button"
+                                    @click="profileDropdown = false; showProfileModal = true"
+                                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer group"
+                                >
+                                    <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover:bg-[#0B1E36] group-hover:text-white transition-colors">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-800 block leading-tight">Profil & Informasi Akun</span>
+                                        
+                                    </div>
+                                </button>
+
+                                <!-- Option 2: Ganti Kata Sandi -->
+                                <button 
+                                    type="button"
+                                    @click="profileDropdown = false; showPasswordModal = true"
+                                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer group"
+                                >
+                                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-[#0B1E36] group-hover:text-white transition-colors">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-800 block leading-tight">Keamanan & Kata Sandi</span>
+                                        
+                                    </div>
+                                </button>
+
+                                @if($currentRole === 'kru-kapal')
+                                <!-- Khusus Kru Kapal: Akses Cepat Buku Pelaut & Sertifikat -->
+                                <a 
+                                    href="{{ route('kru-kapal.dokumen') }}"
+                                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer group"
+                                >
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-[#0B1E36] group-hover:text-white transition-colors">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-800 block leading-tight">Buku Pelaut & Sertifikat Saya</span>
+                                        
+                                    </div>
+                                </a>
+                                @endif
+                            </div>
                         </div>
                     </div>
+
+                    <!-- MODAL 1: INFORMASI PROFIL & BIODATA LENGKAP -->
+                    <template x-teleport="body">
+                        <div 
+                            x-cloak 
+                            x-show="showProfileModal" 
+                            class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+                            style="display: none;"
+                        >
+                            <div 
+                                @click.away="showProfileModal = false" 
+                                class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-auto transition-all"
+                            >
+                                <!-- Modal Header -->
+                                <div class="px-6 sm:px-8 py-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl {{ $userProfile['bg'] }} text-white flex items-center justify-center font-bold text-sm tracking-wider shadow-sm shrink-0">
+                                            {{ $userProfile['initials'] }}
+                                        </div>
+                                        <div>
+                                            <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{{ $userProfile['name'] }}</h3>
+                                            <p class="text-xs text-slate-500 mt-0.5">{{ $userProfile['role'] }} &bull; {{ $userProfile['nip'] }}</p>
+                                        </div>
+                                    </div>
+                                    <button @click="showProfileModal = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>
+                                </div>
+
+                                <!-- Modal Body -->
+                                <div class="p-7 sm:p-8 space-y-4 text-xs sm:text-sm text-slate-700">
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Nomor Induk Pegawai (NIP):</span>
+                                        <strong class="font-bold text-slate-900">{{ $userProfile['nip'] }}</strong>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Departemen / Divisi:</span>
+                                        <strong class="font-bold text-slate-900">{{ $userProfile['dept'] }}</strong>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Role Akses Sistem:</span>
+                                        <span class="font-bold px-2.5 py-1 rounded-md text-xs bg-sky-50 text-sky-800 border border-sky-100">{{ $userProfile['role'] }}</span>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Status Kepegawaian:</span>
+                                        <span class="font-bold px-2.5 py-1 rounded-md text-xs bg-emerald-50 text-emerald-800 border border-emerald-100">{{ $userProfile['status'] }}</span>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Email Kedinasan:</span>
+                                        <strong class="font-bold text-slate-900">{{ $userProfile['email'] }}</strong>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Nomor WhatsApp / Kontak:</span>
+                                        <strong class="font-bold text-slate-900">{{ $userProfile['phone'] }}</strong>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-b border-slate-100">
+                                        <span class="text-slate-500 font-medium">Tanggal Mulai Tugas:</span>
+                                        <strong class="font-bold text-slate-900">{{ $userProfile['join'] }}</strong>
+                                    </div>
+                                </div>
+
+                                <!-- Modal Footer -->
+                                <div class="px-6 sm:px-8 py-4 bg-white border-t border-slate-100 flex justify-end shrink-0">
+                                    <button @click="showProfileModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                                        Tutup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- MODAL 2: GANTI KATA SANDI -->
+                    <template x-teleport="body">
+                        <div 
+                            x-cloak 
+                            x-show="showPasswordModal" 
+                            class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+                            style="display: none;"
+                        >
+                            <div 
+                                @click.away="showPasswordModal = false" 
+                                class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-auto transition-all"
+                            >
+                                <!-- Modal Header -->
+                                <div class="px-6 sm:px-8 py-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                                    <div>
+                                        <h3 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Perbarui Kata Sandi Akun</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">{{ $userProfile['name'] }} ({{ $userProfile['role'] }})</p>
+                                    </div>
+                                    <button @click="showPasswordModal = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>
+                                </div>
+
+                                <!-- Modal Form Body -->
+                                <form @submit.prevent="savePassword()" class="p-7 sm:p-8 space-y-4.5 text-xs sm:text-sm text-slate-700">
+                                    <div>
+                                        <label class="block font-semibold text-slate-700 mb-1.5">Kata Sandi Saat Ini <span class="text-rose-500">*</span></label>
+                                        <input 
+                                            type="password" 
+                                            x-model="passwordForm.old" 
+                                            placeholder="Masukkan kata sandi lama Anda" 
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label class="block font-semibold text-slate-700 mb-1.5">Kata Sandi Baru <span class="text-rose-500">*</span></label>
+                                        <input 
+                                            type="password" 
+                                            x-model="passwordForm.new" 
+                                            placeholder="Minimal 8 karakter (kombinasi huruf & angka)" 
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label class="block font-semibold text-slate-700 mb-1.5">Konfirmasi Kata Sandi Baru <span class="text-rose-500">*</span></label>
+                                        <input 
+                                            type="password" 
+                                            x-model="passwordForm.confirm" 
+                                            placeholder="Ulangi kata sandi baru" 
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm"
+                                            required
+                                        >
+                                    </div>
+
+                                    <!-- Security Notice -->
+                                    <div class="p-3.5 bg-sky-50 rounded-xl border border-sky-100 text-xs text-sky-800 flex items-start gap-2.5">
+                                        <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <span>Perubahan kata sandi akan dicatat pada sistem log keamanan PT Andalan.</span>
+                                    </div>
+
+                                    <!-- Modal Footer -->
+                                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                                        <button 
+                                            type="button" 
+                                            @click="showPasswordModal = false" 
+                                            class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button 
+                                            type="submit" 
+                                            class="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer"
+                                        >
+                                            Simpan Perubahan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </template>
                 </div>
             </header>
 

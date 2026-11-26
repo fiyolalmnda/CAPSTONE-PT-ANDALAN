@@ -15,10 +15,6 @@ Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
 
-Route::get('/register', function () {
-    return view('auth.register');
-})->name('register');
-
 // Default general dashboard redirect to Staff Crewing
 Route::get('/dashboard', function () {
     return view('roles.staff-crewing.dashboard');
@@ -51,16 +47,21 @@ Route::prefix('staff-crewing')->name('staff-crewing.')->group(function () {
     })->name('roster');
 
     Route::get('/laporan', function () {
-        return view('roles.staff-crewing.laporan');
+        return redirect()->route('staff-crewing.dashboard');
     })->name('laporan');
 });
 
 // Shortcuts for convenience
-Route::get('/kru', function () { return view('roles.staff-crewing.kru'); })->name('kru.index');
-Route::get('/kapal', function () { return view('roles.staff-crewing.kapal'); })->name('kapal.index');
-Route::get('/dokumen', function () { return view('roles.staff-crewing.dokumen'); })->name('dokumen.index');
-Route::get('/roster', function () { return view('roles.staff-crewing.roster'); })->name('roster.index');
-Route::get('/laporan', function () { return view('roles.staff-crewing.laporan'); })->name('laporan.index');
+Route::get('/kru', function () {
+    return view('roles.staff-crewing.kru'); })->name('kru.index');
+Route::get('/kapal', function () {
+    return view('roles.staff-crewing.kapal'); })->name('kapal.index');
+Route::get('/dokumen', function () {
+    return view('roles.staff-crewing.dokumen'); })->name('dokumen.index');
+Route::get('/roster', function () {
+    return view('roles.staff-crewing.roster'); })->name('roster.index');
+Route::get('/laporan', function () {
+    return redirect()->route('staff-crewing.dashboard'); })->name('laporan.index');
 
 /*
 |--------------------------------------------------------------------------
@@ -75,10 +76,6 @@ Route::prefix('crewing-manager')->name('crewing-manager.')->group(function () {
     Route::get('/review-plotting', function () {
         return view('roles.crewing-manager.review-plotting');
     })->name('review-plotting');
-
-    Route::get('/validasi-dokumen', function () {
-        return view('roles.crewing-manager.validasi-dokumen');
-    })->name('validasi-dokumen');
 
     Route::get('/riwayat-review', function () {
         return view('roles.crewing-manager.riwayat-review');
@@ -131,16 +128,37 @@ Route::prefix('crewing-executive')->name('crewing-executive.')->group(function (
         return view('roles.crewing-executive.dashboard');
     })->name('dashboard');
 
+    // 1. Informasi Plotting Kru Kapal yang diajukan Staff
+    Route::get('/plotting-kru', function () {
+        return view('roles.crewing-executive.plotting-kru');
+    })->name('plotting-kru');
+
+    // 2. Pembuatan Surat Mutasi
+    Route::get('/surat-mutasi', function () {
+        return view('roles.crewing-executive.surat-mutasi');
+    })->name('surat-mutasi');
+
+    // 3. Calling Kru Onboard via WhatsApp
+    Route::get('/calling-kru', function () {
+        return view('roles.crewing-executive.calling-kru');
+    })->name('calling-kru');
+
+    // 4. Riwayat Mutasi (Surat Mutasi)
+    Route::get('/riwayat-mutasi', function () {
+        return view('roles.crewing-executive.riwayat-mutasi');
+    })->name('riwayat-mutasi');
+
+    // Legacy route redirects for backward-compatibility
     Route::get('/persetujuan-final', function () {
-        return view('roles.crewing-executive.persetujuan-final');
+        return redirect()->route('crewing-executive.surat-mutasi');
     })->name('approval');
 
     Route::get('/analitik-strategis', function () {
-        return view('roles.crewing-executive.analitik-strategis');
+        return redirect()->route('crewing-executive.calling-kru');
     })->name('analitik');
 
     Route::get('/laporan', function () {
-        return view('roles.crewing-executive.laporan');
+        return redirect()->route('crewing-executive.riwayat-mutasi');
     })->name('laporan');
 });
 
@@ -158,12 +176,13 @@ Route::prefix('super-admin')->name('super-admin.')->group(function () {
         return view('roles.super-admin.manajemen-pengguna');
     })->name('users');
 
-    Route::get('/manajemen-role', function () {
-        return view('roles.super-admin.manajemen-role');
-    })->name('roles');
+    Route::get('/log-aktivitas', function () {
+        return view('roles.super-admin.log-aktivitas');
+    })->name('logs');
 
+    // Legacy redirect
     Route::get('/audit-log', function () {
-        return view('roles.super-admin.audit-log');
+        return redirect()->route('super-admin.logs');
     })->name('audit');
 });
 
@@ -180,12 +199,4 @@ Route::prefix('head-support')->name('head-support.')->group(function () {
     Route::get('/monitoring-mcu', function () {
         return view('roles.head-support.monitoring-mcu');
     })->name('medis');
-
-    Route::get('/logistik-tiket', function () {
-        return view('roles.head-support.logistik-tiket');
-    })->name('logistik');
-
-    Route::get('/akomodasi-transit', function () {
-        return view('roles.head-support.akomodasi-transit');
-    })->name('akomodasi');
 });

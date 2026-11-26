@@ -5,9 +5,9 @@
 @section('page-subtitle', 'Visualisasi efisiensi biaya kru, rasio ketersediaan pelaut, dan proyeksi kebutuhan tahunan.')
 
 @section('main-content')
-<main class="p-5 sm:p-7 space-y-6 max-w-7xl">
+<main class="p-5 sm:p-7 space-y-6 w-full">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white p-6 rounded-xl border border-slate-200/80 shadow-2xs">
+        <div class="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
             <h3 class="text-sm font-bold text-slate-900 mb-2">Utilisasi Kuota Armada</h3>
             <p class="text-xs text-slate-500 mb-4">Perbandingan kapasitas kapal dan keterisian kru saat ini.</p>
             <div class="space-y-3 text-xs">
@@ -26,7 +26,7 @@
             </div>
         </div>
 
-        <div class="bg-white p-6 rounded-xl border border-slate-200/80 shadow-2xs">
+        <div class="bg-white p-6 rounded-xl border border-slate-200/80 shadow-sm">
             <h3 class="text-sm font-bold text-slate-900 mb-2">Distribusi Anggaran Operasional</h3>
             <p class="text-xs text-slate-500 mb-4">Alokasi anggaran gaji pokok, tunjangan offshore, dan logistik.</p>
             <div class="space-y-2 text-xs">

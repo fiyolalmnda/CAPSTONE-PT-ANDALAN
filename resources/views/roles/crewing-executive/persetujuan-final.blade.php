@@ -5,8 +5,8 @@
 @section('page-subtitle', 'Penerbitan surat penugasan resmi direksi dan pengesahan kontrak kerja laut.')
 
 @section('main-content')
-<main class="p-5 sm:p-7 space-y-6 max-w-7xl">
-    <div class="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-6">
+<main class="p-5 sm:p-7 space-y-6 w-full">
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6">
         <h3 class="text-sm font-bold text-slate-900 mb-4">Pengesahan Kontrak Laut Resmi</h3>
         <p class="text-xs text-slate-500 mb-6">Klik otorisasi untuk membubuhkan tanda tangan elektronik direksi.</p>
 

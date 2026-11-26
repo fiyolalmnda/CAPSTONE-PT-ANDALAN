@@ -70,7 +70,7 @@
 <!-- Main Scrollable Dashboard Content -->
 <main class="p-5 sm:p-7 space-y-6 max-w-7xl">
     <!-- Top Action Banner -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gradient-to-r from-sky-50/50 via-white to-white p-4 rounded-xl border border-sky-100/60 shadow-2xs">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gradient-to-r from-sky-50/50 via-white to-white p-4 rounded-xl border border-sky-100/60 shadow-sm">
         <div class="flex items-center gap-2.5">
             <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-100 text-sky-700">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -93,7 +93,7 @@
     <!-- 4 Top KPI / Metric Cards (Exact Match to Mockup) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <!-- KPI 1: Total Kru Terdaftar -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center p-2">
                     <!-- Anchor / Ship Icon -->
@@ -112,7 +112,7 @@
         </div>
 
         <!-- KPI 2: Kru Aktif / Onboard -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center p-2">
                     <!-- Ship Cargo Icon -->
@@ -131,7 +131,7 @@
         </div>
 
         <!-- KPI 3: Kru Standby -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center p-2">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -149,7 +149,7 @@
         </div>
 
         <!-- KPI 4: Draf Tertunda -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center p-2">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -170,7 +170,7 @@
     <!-- Row 2: Visual Charts & Actionable Follow-ups (2 Columns) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Left Visual Card: Penempatan Kru per Kapal & Pie Chart Breakdown -->
-        <div class="bg-white rounded-xl p-6 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <h2 class="text-base font-bold text-slate-900">
@@ -178,7 +178,7 @@
                     </h2>
                     <!-- Chart View Toggle -->
                     <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
-                        <button onclick="toggleChartType('bar')" id="btnBarChart" class="px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-2xs transition">Bar</button>
+                        <button onclick="toggleChartType('bar')" id="btnBarChart" class="px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition">Bar</button>
                         <button onclick="toggleChartType('pie')" id="btnPieChart" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition">Donut</button>
                     </div>
                 </div>
@@ -259,7 +259,7 @@
         </div>
 
         <!-- Right Visual Card: Perlu Segera Ditindaklanjuti (Exact Match) -->
-        <div class="bg-white rounded-xl p-6 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-base font-bold text-slate-900">
@@ -289,7 +289,7 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead>
-                            <tr class="text-slate-400 font-semibold border-b border-slate-100 pb-2">
+                            <tr class="text-white font-bold border-b border-slate-900 pb-2 bg-[#0B1E36]">
                                 <th class="pb-2.5 font-bold uppercase tracking-wider text-[10px]">Prioritas</th>
                                 <th class="pb-2.5 font-bold uppercase tracking-wider text-[10px]">Kru / dokumen</th>
                                 <th class="pb-2.5 font-bold uppercase tracking-wider text-[10px] text-right">Tindakan</th>
@@ -345,7 +345,7 @@
     </div>
 
     <!-- Row 3: Antrean Draf Plotting (Exact Match to Mockup) -->
-    <div class="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
         <!-- Section Header -->
         <div class="p-6 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -356,8 +356,8 @@
                     12 draf belum resmi &bull; tidak terlihat oleh kru kapal
                 </p>
             </div>
-            <a href="{{ route('roster.index') }}" class="text-xs font-bold text-sky-600 hover:text-sky-700 hover:underline self-start sm:self-auto">
-                Lihat semua draf &rarr;
+            <a href="{{ route('roster.index') }}" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition shadow-sm self-start sm:self-auto shrink-0">
+                Lihat Semua
             </a>
         </div>
 
@@ -365,10 +365,10 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="border-y border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/50">
+                    <tr class="border-y border-slate-900 text-[10px] font-bold uppercase tracking-wider text-white bg-[#0B1E36]">
                         <th class="py-3 px-6">ID DRAF</th>
                         <th class="py-3 px-4">KAPAL / KRU</th>
-                        <th class="py-3 px-4">PERIODE SIGN-ON</th>
+                        <th class="py-3 px-4">PERIODE ONBOARD</th>
                         <th class="py-3 px-4">STATUS</th>
                         <th class="py-3 px-4">PENANGGUNG JAWAB</th>
                         <th class="py-3 px-6 text-right">TINDAKAN</th>
@@ -491,8 +491,8 @@
 </main>
 
 <!-- Modal Buat Draf Plotting -->
-<div id="plottingModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100">
+<div id="plottingModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-100">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div>
                 <h3 class="text-base font-bold text-slate-900">Buat Draf Plotting Baru</h3>
@@ -518,7 +518,7 @@
                 <input type="text" placeholder="Masukkan nama pelaut" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0B1E36] focus:outline-none" required>
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Sign-on Rencana</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Onboard Rencana</label>
                 <input type="date" value="2026-11-25" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0B1E36] focus:outline-none" required>
             </div>
             <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -580,13 +580,13 @@ function toggleChartType(type) {
     if (type === 'pie') {
         barView.classList.add('hidden');
         pieView.classList.remove('hidden');
-        btnPie.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-2xs transition';
+        btnPie.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition';
         btnBar.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition';
         initDonutChart();
     } else {
         pieView.classList.add('hidden');
         barView.classList.remove('hidden');
-        btnBar.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-2xs transition';
+        btnBar.className = 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition';
         btnPie.className = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 transition';
     }
 }
