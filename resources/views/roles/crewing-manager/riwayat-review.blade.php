@@ -5,120 +5,58 @@
 @section('page-subtitle', 'Rekam jejak keputusan persetujuan dan permintaan revisi plotting kru beserta catatan')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        filterDecision: 'semua',
-        filterMonth: 'semua',
-        searchQuery: '',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        filterDecision: "semua",
+        filterMonth: "semua",
+        searchQuery: "",
         showModal: false,
         selectedLog: null,
 
-        logs: [
-            {
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                jenis: 'Pergantian Kru',
-                status: 'Disetujui',
-                decidedAt: '02 November 2026, 16:45 WIB',
-                bulan: '11',
-                notes: 'Sertifikasi STCW dan MCU telah lengkap dan valid. Diteruskan ke Crewing Executive.',
-                crews: [
-                    { tipe: 'Pergantian', posisi: '3rd Officer', kruNaik: 'Hendra Saputra', kruTurun: 'Agus Wijaya', alasan: 'Selesai Kontrak', dokumen: 'CoC, MCU, Buku Pelaut Valid' }
-                ]
-            },
-            {
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                jenis: 'Pergantian Kru',
-                status: 'Perlu Revisi',
-                decidedAt: '02 November 2026, 11:20 WIB',
-                bulan: '11',
-                notes: 'Masa berlaku paspor sisa kurang dari 6 bulan untuk rute pelayaran internasional. Mohon diperbarui atau ajukan kru pengganti yang memiliki paspor aktif.',
-                crews: [
-                    { tipe: 'Pergantian', posisi: 'Oiler', kruNaik: 'Doni Prasetyo', kruTurun: 'Dedi Kurniawan', alasan: 'Rotasi Reguler', dokumen: 'Paspor < 6 Bulan' }
-                ]
-            },
-            {
-                kapal: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                jenis: 'Formasi Penuh (Onboard)',
-                status: 'Disetujui',
-                decidedAt: '01 November 2026, 14:10 WIB',
-                bulan: '11',
-                notes: '',
-                crews: [
-                    { tipe: 'Onboard', posisi: 'Ship Cook', kruNaik: 'Supriyadi', kruTurun: '-', alasan: 'Penugasan Onboard', dokumen: 'Food Handling & MCU Fit Valid' },
-                    { tipe: 'Onboard', posisi: 'Able Seaman', kruNaik: 'Budi Santoso', kruTurun: '-', alasan: 'Penugasan Onboard', dokumen: 'COP AB & MCU Fit Valid' }
-                ]
-            },
-            {
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                jenis: 'Penambahan Kru (Onboard)',
-                status: 'Perlu Revisi',
-                decidedAt: '29 Oktober 2026, 09:30 WIB',
-                bulan: '10',
-                notes: 'Kandidat belum menyelesaikan pelatihan BST lanjutan sesuai standar operasional klien offshore rig. Mohon ajukan kandidat yang sudah memiliki sertifikat lengkap.',
-                crews: [
-                    { tipe: 'Onboard', posisi: 'Deck Cadet', kruNaik: 'Wahyu Pratama', kruTurun: '-', alasan: 'Penugasan Cadet', dokumen: 'BST Lanjutan Belum Ada' }
-                ]
-            },
-            {
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                jenis: 'Pergantian Kru',
-                status: 'Disetujui',
-                decidedAt: '28 Oktober 2026, 15:00 WIB',
-                bulan: '10',
-                notes: 'Penggantian rotasi reguler disetujui, izin kerja mesin kapal sudah terverifikasi.',
-                crews: [
-                    { tipe: 'Pergantian', posisi: 'Chief Engineer', kruNaik: 'Rudi Hermawan', kruTurun: 'Bambang Sudibyo', alasan: 'Rotasi Reguler', dokumen: 'CoC ATT-I & MCU Valid' }
-                ]
-            }
-        ],
+        logs: @json($initialLogs, JSON_HEX_APOS),
 
         get filteredLogs() {
             return this.logs.filter(l => {
                 const q = this.searchQuery.toLowerCase();
-                const matchSearch = q === '' ||
+                const matchSearch = q === "" ||
                     l.kapal.toLowerCase().includes(q) ||
                     l.pelabuhan.toLowerCase().includes(q) ||
                     (l.notes && l.notes.toLowerCase().includes(q)) ||
                     l.crews.some(c => c.kruNaik.toLowerCase().includes(q) || c.kruTurun.toLowerCase().includes(q) || c.posisi.toLowerCase().includes(q));
-                const matchDecision = this.filterDecision === 'semua' || l.status === this.filterDecision;
-                const matchMonth = this.filterMonth === 'semua' || l.bulan === this.filterMonth;
+                const matchDecision = this.filterDecision === "semua" || l.status === this.filterDecision;
+                const matchMonth = this.filterMonth === "semua" || l.bulan === this.filterMonth;
                 return matchSearch && matchDecision && matchMonth;
             });
         },
 
         resetFilter() {
-            this.filterDecision = 'semua';
-            this.filterMonth = 'semua';
-            this.searchQuery = '';
+            this.filterDecision = "semua";
+            this.filterMonth = "semua";
+            this.searchQuery = "";
         },
 
         openLog(log) {
             this.selectedLog = log;
             this.showModal = true;
         }
-    }">
+    }'>
 
-        <!-- 3 Metric Cards (Konsisten dengan Roster; tanpa Ditolak) -->
+        <!-- 3 Metric Cards (Live DB Counts) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Draf Direview</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">38</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">{{ $totalReviewed }}</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Seluruh armada PT Andalan</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Disetujui &amp; Diteruskan</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">32</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">{{ $approvedCount }}</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Diteruskan ke Crewing Executive</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Perlu Revisi</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">6</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">{{ $revisionCount }}</div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Dikembalikan ke Staff Crewing</span>
             </div>
         </div>

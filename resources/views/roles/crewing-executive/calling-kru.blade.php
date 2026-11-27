@@ -5,17 +5,18 @@
 @section('page-subtitle', 'Hubungi dan konfirmasi kesiapan kru pelaut yang dijadwalkan onboard langsung melalui WhatsApp.')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        selectedKapal: 'semua',
-        selectedStatus: 'semua',
-        selectedUrgensi: 'semua',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        searchQuery: "",
+        selectedKapal: "semua",
+        selectedStatus: "semua",
+        selectedUrgensi: "semua",
         showCallerModal: false,
         selectedCrew: null,
-        selectedTemplate: 'konfirmasi',
-        customMessage: '',
-        toastMessage: '',
+        selectedTemplate: "konfirmasi",
+        customMessage: "",
+        toastMessage: "",
         showToast: false,
+        csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
 
         notify(msg) {
             this.toastMessage = msg;
@@ -24,135 +25,26 @@
         },
 
         resetFilter() {
-            this.searchQuery = '';
-            this.selectedKapal = 'semua';
-            this.selectedStatus = 'semua';
-            this.selectedUrgensi = 'semua';
-            this.notify('Filter berhasil direset.');
+            this.searchQuery = "";
+            this.selectedKapal = "semua";
+            this.selectedStatus = "semua";
+            this.selectedUrgensi = "semua";
+            this.notify("Filter berhasil direset.");
         },
 
-        crews: [
-            {
-                id: 'CRW-01',
-                nama: 'Dimas Pratama',
-                jabatan: 'Cadet Deck',
-                noBukuPelaut: 'SB-IDN-994102',
-                kapalTujuan: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglOnboard: '25 November 2026',
-                hariH: 'H-2 (Mendesak)',
-                urgensi: 'h2',
-                noHpRaw: '6281234567801',
-                noHpFormatted: '+62 812-3456-7801',
-                noSpm: '042/SPM-AML/CREW/XI/2026',
-                statusCalling: 'Belum Dihubungi',
-                statusBadge: 'slate',
-                terakhirDihubungi: '-',
-                catatan: 'Dokumen MCU Fit for Sea Duty valid. Tiket pesawat telah disiapkan Head of Support.'
-            },
-            {
-                id: 'CRW-02',
-                nama: 'Fajar Nugraha',
-                jabatan: 'Able Seaman',
-                noBukuPelaut: 'SB-IDN-449102',
-                kapalTujuan: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglOnboard: '25 November 2026',
-                hariH: 'H-2 (Mendesak)',
-                urgensi: 'h2',
-                noHpRaw: '6281234567802',
-                noHpFormatted: '+62 812-3456-7802',
-                noSpm: '042/SPM-AML/CREW/XI/2026',
-                statusCalling: 'Menunggu Respon',
-                statusBadge: 'amber',
-                terakhirDihubungi: '22 November 2026, 14:20 WIB',
-                catatan: 'Pesan WA konfirmasi telah dikirim, menunggu balasan dari kru.'
-            },
-            {
-                id: 'CRW-03',
-                nama: 'Rizky Maulana',
-                jabatan: 'Second Engineer',
-                noBukuPelaut: 'SB-IDN-772183',
-                kapalTujuan: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglOnboard: '28 November 2026',
-                hariH: 'H-5',
-                urgensi: 'minggu_ini',
-                noHpRaw: '6281234567803',
-                noHpFormatted: '+62 812-3456-7803',
-                noSpm: '043/SPM-AML/CREW/XI/2026',
-                statusCalling: 'Terkonfirmasi Siap',
-                statusBadge: 'emerald',
-                terakhirDihubungi: '23 November 2026, 09:15 WIB',
-                catatan: 'Pelaut menyatakan siap berangkat dan telah menerima e-tiket penerbangan.'
-            },
-            {
-                id: 'CRW-04',
-                nama: 'Wahyu Hidayat',
-                jabatan: 'Oiler',
-                noBukuPelaut: 'SB-IDN-331049',
-                kapalTujuan: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglOnboard: '28 November 2026',
-                hariH: 'H-5',
-                urgensi: 'minggu_ini',
-                noHpRaw: '6281234567804',
-                noHpFormatted: '+62 812-3456-7804',
-                noSpm: '043/SPM-AML/CREW/XI/2026',
-                statusCalling: 'Terkonfirmasi Siap',
-                statusBadge: 'emerald',
-                terakhirDihubungi: '23 November 2026, 10:00 WIB',
-                catatan: 'Kru siap lapor ke agen kapal di Pelabuhan Banyuwangi H-1.'
-            },
-            {
-                id: 'CRW-05',
-                nama: 'Irfan Setiawan',
-                jabatan: 'Chief Officer',
-                noBukuPelaut: 'SB-IDN-661920',
-                kapalTujuan: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglOnboard: '02 Desember 2026',
-                hariH: 'H-9',
-                urgensi: 'bulan_ini',
-                noHpRaw: '6281234567805',
-                noHpFormatted: '+62 812-3456-7805',
-                noSpm: '044/SPM-AML/CREW/XII/2026',
-                statusCalling: 'Perlu Koordinasi',
-                statusBadge: 'rose',
-                terakhirDihubungi: '22 November 2026, 17:30 WIB',
-                catatan: 'Kru meminta jadwal penerbangan dimajukan 1 hari untuk transit di mess Tanjung Priok.'
-            },
-            {
-                id: 'CRW-06',
-                nama: 'Budi Santoso',
-                jabatan: 'Bosun',
-                noBukuPelaut: 'SB-IDN-552910',
-                kapalTujuan: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglOnboard: '02 Desember 2026',
-                hariH: 'H-9',
-                urgensi: 'bulan_ini',
-                noHpRaw: '6281234567806',
-                noHpFormatted: '+62 812-3456-7806',
-                noSpm: '044/SPM-AML/CREW/XII/2026',
-                statusCalling: 'Belum Dihubungi',
-                statusBadge: 'slate',
-                terakhirDihubungi: '-',
-                catatan: 'Surat Perintah Mutasi siap dikirimkan melalui WhatsApp.'
-            }
-        ],
+        crews: @json($initialCrews, JSON_HEX_APOS),
 
         get filteredCrews() {
             return this.crews.filter(c => {
-                const matchSearch = this.searchQuery === '' ||
+                const matchSearch = this.searchQuery === "" ||
                     c.nama.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-                    c.jabatan.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                    c.posisi.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     c.kapalTujuan.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     c.noHpFormatted.includes(this.searchQuery);
 
-                const matchKapal = this.selectedKapal === 'semua' || c.kapalTujuan === this.selectedKapal;
-                const matchStatus = this.selectedStatus === 'semua' || c.statusCalling === this.selectedStatus;
-                const matchUrgensi = this.selectedUrgensi === 'semua' || c.urgensi === this.selectedUrgensi;
+                const matchKapal = this.selectedKapal === "semua" || c.kapalTujuan === this.selectedKapal;
+                const matchStatus = this.selectedStatus === "semua" || c.statusCalling === this.selectedStatus;
+                const matchUrgensi = this.selectedUrgensi === "semua" || c.urgensi === this.selectedUrgensi;
 
                 return matchSearch && matchKapal && matchStatus && matchUrgensi;
             });
@@ -166,52 +58,57 @@
 
         updateTemplateMessage() {
             if (!this.selectedCrew) return;
-
-            if (this.selectedTemplate === 'konfirmasi') {
-                this.customMessage = `Halo Yth. Sdr. ${this.selectedCrew.nama} (${this.selectedCrew.jabatan}),\n\nKami dari Manajemen Crewing PT Andalan Maritim Logistik menginformasikan bahwa Anda dijadwalkan untuk Onboard di kapal *${this.selectedCrew.kapalTujuan}* pada tanggal *${this.selectedCrew.tglOnboard}* di *${this.selectedCrew.pelabuhan}*.\n\nSurat Perintah Mutasi No: *${this.selectedCrew.noSpm}*.\n\nMohon konfirmasi kesiapan Anda dengan membalas pesan ini:\n1. Siap Onboard sesuai jadwal\n2. Ada kendala (jelaskan)\n\nTerima kasih.\nCrewing Executive PT Andalan`;
-            } else if (this.selectedTemplate === 'h2') {
-                this.customMessage = `PENTING & MENDESAK (H-2 ONBOARD)\n\nYth. Sdr. ${this.selectedCrew.nama},\n\nJadwal Onboard Anda di kapal *${this.selectedCrew.kapalTujuan}* bertempat di *${this.selectedCrew.pelabuhan}* adalah pada *${this.selectedCrew.tglOnboard}*.\n\nHarap pastikan membawa dokumen fisik asli:\n- Buku Pelaut (Seaman Book)\n- Sertifikat MCU Fit & STCW Asli\n- KTP & Paspor\n\nHarap lapor ke agen pelabuhan selambatnya 6 jam sebelum kapal sandar. Mohon konfirmasi kesiapan Anda sekarang.`;
-            } else if (this.selectedTemplate === 'spm') {
-                this.customMessage = `PEMBERITAHUAN PENERBITAN SURAT MUTASI RESMI\n\nYth. Sdr. ${this.selectedCrew.nama} (${this.selectedCrew.jabatan}),\n\nSurat Perintah Mutasi Pelaut (SPM) No: *${this.selectedCrew.noSpm}* untuk penugasan di *${this.selectedCrew.kapalTujuan}* telah resmi diterbitkan oleh Direksi PT Andalan Maritim Logistik.\n\nSalinan digital SPM telah kami lampirkan. Mohon dipelajari dan disiapkan segala perlengkapan keselamatan kerja sebelum keberangkatan.`;
+            if (this.selectedTemplate === "konfirmasi") {
+                this.customMessage = `Halo Yth. Sdr. ${this.selectedCrew.nama} (${this.selectedCrew.posisi}),\n\nKami dari Manajemen Crewing PT Andalan Maritim Logistik menginformasikan bahwa Anda dijadwalkan untuk Onboard di kapal *${this.selectedCrew.kapalTujuan}* pada tanggal *${this.selectedCrew.tglOnboard}* di *${this.selectedCrew.pelabuhan}*.\n\nSurat Perintah Mutasi No: *${this.selectedCrew.noSpm}*.\n\nMohon konfirmasi kesiapan Anda.\n\nTerima kasih.\nCrewing Executive PT Andalan`;
+            } else if (this.selectedTemplate === "h2") {
+                this.customMessage = `PENTING & MENDESAK\n\nYth. Sdr. ${this.selectedCrew.nama},\n\nJadwal Onboard Anda di kapal *${this.selectedCrew.kapalTujuan}* bertempat di *${this.selectedCrew.pelabuhan}* adalah pada *${this.selectedCrew.tglOnboard}*. Harap pastikan membawa dokumen fisik asli.`;
+            } else if (this.selectedTemplate === "spm") {
+                this.customMessage = `PEMBERITAHUAN PENERBITAN SURAT MUTASI RESMI\n\nYth. Sdr. ${this.selectedCrew.nama} (${this.selectedCrew.posisi}),\n\nSurat Perintah Mutasi Pelaut (SPM) No: *${this.selectedCrew.noSpm}* untuk penugasan di *${this.selectedCrew.kapalTujuan}* telah resmi diterbitkan.`;
             }
         },
 
-        sendWhatsAppDirect(crew) {
-            const msg = encodeURIComponent(`Halo Yth. Sdr. ${crew.nama} (${crew.jabatan}), kami dari Crewing PT Andalan mengonfirmasi kesiapan onboard di ${crew.kapalTujuan} tanggal ${crew.tglOnboard} di ${crew.pelabuhan}. Mohon konfirmasi kesiapan Anda.`);
-            const url = `https://wa.me/${crew.noHpRaw}?text=${msg}`;
-            window.open(url, '_blank');
-            crew.statusCalling = 'Menunggu Respon';
-            crew.statusBadge = 'amber';
-            crew.terakhirDihubungi = 'Baru saja';
-            this.notify(`Membuka WhatsApp untuk ${crew.nama}... Status diperbarui ke Menunggu Respon.`);
+        async persistCalling(crew, nextStatus, template = "konfirmasi", message = "") {
+            try {
+                const res = await fetch(`/crewing-executive/calling-kru/${crew.id}`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": this.csrfToken
+                    },
+                    body: JSON.stringify({
+                        status_calling: nextStatus,
+                        pesan_template: template,
+                        pesan_custom: message
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    crew.statusCalling = data.statusCalling;
+                    crew.terakhirDihubungi = data.terakhirDihubungi;
+                    this.notify(data.message);
+                }
+            } catch (e) {}
         },
 
-        executeSendFromModal() {
-            if (!this.selectedCrew) return;
-            const encoded = encodeURIComponent(this.customMessage);
-            const url = `https://wa.me/${this.selectedCrew.noHpRaw}?text=${encoded}`;
-            window.open(url, '_blank');
+        async sendWhatsAppDirect(crew) {
+            const msgText = `Halo Yth. Sdr. ${crew.nama} (${crew.posisi}), kami dari Crewing PT Andalan mengonfirmasi kesiapan onboard di ${crew.kapalTujuan} tanggal ${crew.tglOnboard} di ${crew.pelabuhan}. Mohon konfirmasi kesiapan Anda.`;
+            window.open(`https://wa.me/${crew.noHpRaw}?text=${encodeURIComponent(msgText)}`, "_blank");
+            await this.persistCalling(crew, "Menunggu Respon", "konfirmasi", msgText);
+        },
 
-            this.selectedCrew.statusCalling = 'Menunggu Respon';
-            this.selectedCrew.statusBadge = 'amber';
-            this.selectedCrew.terakhirDihubungi = 'Baru saja';
+        async executeSendFromModal() {
+            if (!this.selectedCrew) return;
+            window.open(`https://wa.me/${this.selectedCrew.noHpRaw}?text=${encodeURIComponent(this.customMessage)}`, "_blank");
+            await this.persistCalling(this.selectedCrew, "Menunggu Respon", this.selectedTemplate, this.customMessage);
             this.showCallerModal = false;
-            this.notify(`Pesan WhatsApp telah dikirimkan ke ${this.selectedCrew.nama}.`);
         },
 
-        setStatus(newStatus) {
+        async setStatus(newStatus) {
             if (!this.selectedCrew) return;
-            this.selectedCrew.statusCalling = newStatus;
-            if (newStatus === 'Terkonfirmasi Siap') {
-                this.selectedCrew.statusBadge = 'emerald';
-            } else if (newStatus === 'Menunggu Respon') {
-                this.selectedCrew.statusBadge = 'amber';
-            } else if (newStatus === 'Perlu Koordinasi') {
-                this.selectedCrew.statusBadge = 'rose';
-            }
-            this.notify(`Status ${this.selectedCrew.nama} diubah menjadi: ${newStatus}`);
+            await this.persistCalling(this.selectedCrew, newStatus, this.selectedTemplate, this.customMessage);
         }
-    }">
+    }'>
 
         <!-- Notification Toast -->
         <div x-cloak x-show="showToast" x-transition
@@ -223,29 +120,29 @@
             <span x-text="toastMessage"></span>
         </div>
 
-        <!-- KPI Summary Cards (Konsisten dengan Roster) -->
+        <!-- KPI Summary Cards (Live DB Counts) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Kru Bakal Onboard</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">6</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="crews.length"></div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Kru dijadwalkan naik kapal</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Sudah Konfirmasi Siap</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">2</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Terkonfirmasi Siap').length"></div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Telah konfirmasi via WhatsApp</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Menunggu Respon WA</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">1</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Menunggu Respon').length"></div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Pesan konfirmasi terkirim</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-rose-700 font-bold uppercase tracking-wider block">Belum Dihubungi</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5">3</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Belum Dihubungi').length"></div>
                 <span class="text-[11px] text-rose-500 font-medium block mt-1">Segera hubungi via WhatsApp</span>
             </div>
         </div>
@@ -269,7 +166,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    <input type="text" x-model="searchQuery" placeholder="Cari nama kru, jabatan, kapal, atau no. telepon..."
+                    <input type="text" dusk="calling-search" x-model="searchQuery" placeholder="Cari nama kru, posisi, kapal, atau no. telepon..."
                         class="w-full pl-10 pr-4 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] shadow-sm font-medium text-slate-800 placeholder-slate-400">
                 </div>
 
@@ -281,9 +178,9 @@
                         <select x-model="selectedKapal"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Kapal</option>
-                            <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                            <option value="MV Samudra Raya">MV Samudra Raya</option>
-                            <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
+                            @foreach ($kapalNames as $kn)
+                                <option value="{{ $kn }}">{{ $kn }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -330,7 +227,7 @@
                         <!-- Darkened Table Header -->
                         <tr
                             class="bg-[#0B1E36] border-b border-slate-900 text-white font-bold uppercase text-[9px] tracking-wider">
-                            <th class="py-3 px-5">NAMA KRU & JABATAN</th>
+                            <th class="py-3 px-5">NAMA KRU & POSISI</th>
                             <th class="py-3 px-4">KAPAL & LOKASI ONBOARD</th>
                             <th class="py-3 px-4">JADWAL ONBOARD & SPM</th>
                             <th class="py-3 px-4">NOMOR WHATSAPP</th>
@@ -342,10 +239,10 @@
                     <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
                         <template x-for="crew in filteredCrews" :key="crew.id">
                             <tr class="hover:bg-slate-50/80 transition">
-                                <!-- Nama Kru & Jabatan -->
+                                <!-- Nama Kru & Posisi -->
                                 <td class="py-3.5 px-5">
                                     <div class="font-bold text-slate-900" x-text="crew.nama"></div>
-                                    <div class="text-[11px] font-semibold text-slate-600" x-text="crew.jabatan"></div>
+                                    <div class="text-[11px] font-semibold text-slate-600" x-text="crew.posisi"></div>
                                     <div class="text-[10px] text-slate-400 font-mono mt-0.5"
                                         x-text="'Buku Pelaut: ' + crew.noBukuPelaut"></div>
                                 </td>
@@ -390,7 +287,7 @@
                                         </button>
 
                                         <!-- Direct Green WhatsApp Button -->
-                                        <button @click="sendWhatsAppDirect(crew)"
+                                        <button dusk="btn-hubungi-wa" @click="sendWhatsAppDirect(crew)"
                                             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm transition"
                                             title="Buka WhatsApp Langsung">
                                             <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
@@ -424,7 +321,7 @@
                         <h4 class="text-base font-bold text-slate-900"
                             x-text="'Pemanggilan Kru: ' + (selectedCrew ? selectedCrew.nama : '')"></h4>
                         <p class="text-xs text-slate-500 mt-0.5"
-                            x-text="selectedCrew ? (selectedCrew.jabatan + ' &bull; ' + selectedCrew.noHpFormatted) : ''"></p>
+                            x-text="selectedCrew ? (selectedCrew.posisi + ' &bull; ' + selectedCrew.noHpFormatted) : ''"></p>
                     </div>
                     <button @click="showCallerModal = false"
                         class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>

@@ -2,10 +2,10 @@
 
 @section('title', 'Data Kru Kapal - Staff Crewing | PT Andalan')
 @section('page-title', 'Data Kru Kapal')
-@section('page-subtitle', 'Master biodata pelaut dan monitoring status kelayakan dokumen legal (Sertifikat COC/COP, MCU, Buku Pelaut).')
+@section('page-subtitle', 'Master biodata pelaut dan monitoring status kelayakan dokumen legal (Sertifikat, MCU, Buku Pelaut).')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
             showAddModal: false,
             isEdit: false,
             showDetailModal: false,
@@ -13,153 +13,43 @@
             showWaModal: false,
             selectedCrew: null,
             crewToDelete: null,
+            csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
             waData: {
                 crew: null,
-                phone: '',
-                message: ''
+                phone: "",
+                message: ""
             },
-            toast: { show: false, message: '' },
-            filterSearch: '',
-            filterDocStatus: '',
+            toast: { show: false, message: "" },
+            filterSearch: "",
+            filterDocStatus: "",
             form: {
-                id_kru: '',
-                nama_lengkap: '',
-                jabatan: 'Able Seaman',
-                kontak: '',
-                domisili: '',
-                sertif_nomor: '',
-                sertif_exp: '',
-                sertif_file: '',
-                mcu_nomor: '',
-                mcu_exp: '',
-                mcu_file: '',
-                seaman_book_nomor: '',
-                seaman_book_exp: '',
-                seaman_book_file: ''
+                id_kru: "",
+                nama_lengkap: "",
+                posisi: "",
+                kontak: "",
+                domisili: "",
+                sertif_nomor: "",
+                sertif_exp: "",
+                sertif_file: "",
+                mcu_nomor: "",
+                mcu_exp: "",
+                mcu_file: "",
+                seaman_book_nomor: "",
+                seaman_book_exp: "",
+                seaman_book_file: ""
             },
-            crews: [
-                {
-                    id: 'BRL1024',
-                    nama: 'Ahmad Fauzan',
-                    initials: 'AF',
-                    color: 'bg-sky-100 text-sky-700',
-                    posisi: 'Chief Officer',
-                    kontak: '+62 811-2345-6789',
-                    domisili: 'Jakarta Utara',
-                    sertif_nomor: 'COC-IDN-882910',
-                    sertif_exp: '14 Agustus 2028',
-                    sertif_file: 'Sertifikat_COC_AhmadFauzan.pdf',
-                    mcu_nomor: 'MCU-2026-7712',
-                    mcu_exp: '14 Januari 2027',
-                    mcu_file: 'MCU_AhmadFauzan.pdf',
-                    seaman_book_nomor: 'SP-774129-A',
-                    seaman_book_exp: '20 Mei 2028',
-                    seaman_book_file: 'SeamanBook_AhmadFauzan.pdf',
-                    statusDokumen: 'Lengkap & Valid',
-                    alertType: 'valid',
-                    alertTitle: 'Seluruh Dokumen Memenuhi Syarat',
-                    alertDesc: 'Sertifikat (2028) • MCU (2027) • Buku Pelaut (2028) Aktif'
-                },
-                {
-                    id: 'BRL1048',
-                    nama: 'Rizky Maulana',
-                    initials: 'RM',
-                    color: 'bg-cyan-100 text-cyan-700',
-                    posisi: 'Second Engineer',
-                    kontak: '+62 813-8822-1100',
-                    domisili: 'Surabaya',
-                    sertif_nomor: 'COC-ENG-771029',
-                    sertif_exp: '22 Mei 2029',
-                    sertif_file: 'Sertifikat_ATT2_RizkyMaulana.pdf',
-                    mcu_nomor: 'MCU-2026-6623',
-                    mcu_exp: '28 Mei 2027',
-                    mcu_file: 'MCU_RizkyMaulana.pdf',
-                    seaman_book_nomor: 'SP-654812-B',
-                    seaman_book_exp: '10 November 2028',
-                    seaman_book_file: 'SeamanBook_RizkyMaulana.pdf',
-                    statusDokumen: 'Lengkap & Valid',
-                    alertType: 'valid',
-                    alertTitle: 'Seluruh Dokumen Memenuhi Syarat',
-                    alertDesc: 'Sertifikat (2029) • MCU (2027) • Buku Pelaut (2028) Aktif'
-                },
-                {
-                    id: 'BRL1092',
-                    nama: 'Dimas Pratama',
-                    initials: 'DP',
-                    color: 'bg-blue-100 text-blue-700',
-                    posisi: 'Cadet Deck',
-                    kontak: '+62 856-4433-2211',
-                    domisili: 'Semarang',
-                    sertif_nomor: 'BST-STCW-99120',
-                    sertif_exp: '10 Desember 2027',
-                    sertif_file: 'BST_DimasPratama.pdf',
-                    mcu_nomor: 'MCU-2025-8812',
-                    mcu_exp: '01 November 2026',
-                    mcu_file: 'MCU_DimasPratama_2025.pdf',
-                    seaman_book_nomor: 'SP-991244-C',
-                    seaman_book_exp: '15 Januari 2028',
-                    seaman_book_file: 'SeamanBook_DimasPratama.pdf',
-                    statusDokumen: 'Kedaluwarsa',
-                    alertType: 'expired',
-                    alertTitle: 'MCU Fit to Work Kedaluwarsa!',
-                    alertDesc: 'Masa berlaku habis sejak 01 November 2026 (Lewat 24 hari)'
-                },
-                {
-                    id: 'BRL1113',
-                    nama: 'Budi Santoso',
-                    initials: 'BS',
-                    color: 'bg-teal-100 text-teal-700',
-                    posisi: 'Able Seaman',
-                    kontak: '+62 812-7788-9900',
-                    domisili: 'Cirebon',
-                    sertif_nomor: 'COP-AB-IDN-3312',
-                    sertif_exp: '12 September 2028',
-                    sertif_file: 'COP_AbleSeaman_BudiSantoso.pdf',
-                    mcu_nomor: 'MCU-2026-4419',
-                    mcu_exp: '12 September 2027',
-                    mcu_file: 'MCU_BudiSantoso.pdf',
-                    seaman_book_nomor: 'SP-348910-A',
-                    seaman_book_exp: '05 Desember 2026',
-                    seaman_book_file: 'SeamanBook_BudiSantoso.pdf',
-                    statusDokumen: 'Segera Berakhir',
-                    alertType: 'warning',
-                    alertTitle: 'Buku Pelaut Segera Berakhir!',
-                    alertDesc: 'Masa aktif s/d 05 Desember 2026 (10 hari lagi)'
-                },
-                {
-                    id: 'BRL1167',
-                    nama: 'Fajar Nugraha',
-                    initials: 'FN',
-                    color: 'bg-indigo-100 text-indigo-700',
-                    posisi: 'Oiler',
-                    kontak: '+62 878-1122-3344',
-                    domisili: 'Balikpapan',
-                    sertif_nomor: 'COP-OIL-55019',
-                    sertif_exp: '15 Desember 2027',
-                    sertif_file: 'COP_Oiler_FajarNugraha.pdf',
-                    mcu_nomor: 'MCU-2026-3390',
-                    mcu_exp: '15 Desember 2026',
-                    mcu_file: 'MCU_FajarNugraha.pdf',
-                    seaman_book_nomor: 'SP-451299-B',
-                    seaman_book_exp: '15 November 2026',
-                    seaman_book_file: 'SeamanBook_FajarNugraha.pdf',
-                    statusDokumen: 'Kedaluwarsa',
-                    alertType: 'expired',
-                    alertTitle: 'Buku Pelaut Kedaluwarsa!',
-                    alertDesc: 'Habis sejak 15 November 2026 • MCU juga akan berakhir 15 Desember 2026'
-                }
-            ],
+            crews: @json($initialCrews, JSON_HEX_APOS),
             get totalCount() {
-                return 248 + (this.crews.length - 5);
+                return this.crews.length;
             },
             get validCount() {
-                return 234 + this.crews.slice(0, this.crews.length - 5).filter(c => c.statusDokumen === 'Lengkap & Valid').length;
+                return this.crews.filter(c => c.statusDokumen === "Lengkap & Valid").length;
             },
             get warningCount() {
-                return 8 + this.crews.slice(0, this.crews.length - 5).filter(c => c.statusDokumen === 'Segera Berakhir').length;
+                return this.crews.filter(c => c.statusDokumen === "Segera Berakhir").length;
             },
             get expiredCount() {
-                return 6 + this.crews.slice(0, this.crews.length - 5).filter(c => c.statusDokumen === 'Kedaluwarsa').length;
+                return this.crews.filter(c => c.statusDokumen === "Kedaluwarsa").length;
             },
             get filteredCrews() {
                 return this.crews.filter(c => {
@@ -170,12 +60,12 @@
                                           c.domisili.toLowerCase().includes(query);
 
                     let matchesDoc = true;
-                    if (this.filterDocStatus === 'valid') {
-                        matchesDoc = c.statusDokumen === 'Lengkap & Valid';
-                    } else if (this.filterDocStatus === 'warning') {
-                        matchesDoc = c.statusDokumen === 'Segera Berakhir';
-                    } else if (this.filterDocStatus === 'expired') {
-                        matchesDoc = c.statusDokumen === 'Kedaluwarsa';
+                    if (this.filterDocStatus === "valid") {
+                        matchesDoc = c.statusDokumen === "Lengkap & Valid";
+                    } else if (this.filterDocStatus === "warning") {
+                        matchesDoc = c.statusDokumen === "Segera Berakhir";
+                    } else if (this.filterDocStatus === "expired") {
+                        matchesDoc = c.statusDokumen === "Kedaluwarsa";
                     }
 
                     return matchesSearch && matchesDoc;
@@ -183,22 +73,21 @@
             },
             openAddCrewModal() {
                 this.isEdit = false;
-                const nextNum = 1170 + this.crews.length;
                 this.form = {
-                    id_kru: 'BRL' + nextNum,
-                    nama_lengkap: '',
-                    jabatan: 'Able Seaman',
-                    kontak: '',
-                    domisili: '',
-                    sertif_nomor: '',
-                    sertif_exp: '',
-                    sertif_file: '',
-                    mcu_nomor: '',
-                    mcu_exp: '',
-                    mcu_file: '',
-                    seaman_book_nomor: '',
-                    seaman_book_exp: '',
-                    seaman_book_file: ''
+                    id_kru: "",
+                    nama_lengkap: "",
+                    posisi: "",
+                    kontak: "",
+                    domisili: "",
+                    sertif_nomor: "",
+                    sertif_exp: "",
+                    sertif_file: "",
+                    mcu_nomor: "",
+                    mcu_exp: "",
+                    mcu_file: "",
+                    seaman_book_nomor: "",
+                    seaman_book_exp: "",
+                    seaman_book_file: ""
                 };
                 this.showAddModal = true;
             },
@@ -207,18 +96,18 @@
                 this.form = {
                     id_kru: crew.id,
                     nama_lengkap: crew.nama,
-                    jabatan: crew.posisi,
-                    kontak: crew.kontak || '',
-                    domisili: crew.domisili || '',
-                    sertif_nomor: crew.sertif_nomor || '',
-                    sertif_exp: crew.sertif_exp || '',
-                    sertif_file: crew.sertif_file || '',
-                    mcu_nomor: crew.mcu_nomor || '',
-                    mcu_exp: crew.mcu_exp || '',
-                    mcu_file: crew.mcu_file || '',
-                    seaman_book_nomor: crew.seaman_book_nomor || '',
-                    seaman_book_exp: crew.seaman_book_exp || '',
-                    seaman_book_file: crew.seaman_book_file || ''
+                    posisi: crew.posisi,
+                    kontak: (crew.kontak || "").replace(/[^0-9]/g, ""),
+                    domisili: crew.domisili || "",
+                    sertif_nomor: crew.sertif_nomor || "",
+                    sertif_exp: crew.sertif_exp_raw || "",
+                    sertif_file: crew.sertif_file || "",
+                    mcu_nomor: crew.mcu_nomor || "",
+                    mcu_exp: crew.mcu_exp_raw || "",
+                    mcu_file: crew.mcu_file || "",
+                    seaman_book_nomor: crew.seaman_book_nomor || "",
+                    seaman_book_exp: crew.seaman_book_exp_raw || "",
+                    seaman_book_file: crew.seaman_book_file || ""
                 };
                 this.showAddModal = true;
             },
@@ -226,31 +115,44 @@
                 this.crewToDelete = crew;
                 this.showDeleteModal = true;
             },
-            deleteCrew() {
+            async deleteCrew() {
                 if (!this.crewToDelete) return;
-                const nama = this.crewToDelete.nama;
-                this.crews = this.crews.filter(c => c.id !== this.crewToDelete.id);
-                this.showDeleteModal = false;
-                this.crewToDelete = null;
-                this.toast.message = 'Data kru ' + nama + ' berhasil dihapus!';
-                this.toast.show = true;
-                setTimeout(() => this.toast.show = false, 4500);
+                const target = this.crewToDelete;
+                try {
+                    const res = await fetch(`/staff-crewing/kru/${target.id}`, {
+                        method: "DELETE",
+                        headers: { "Accept": "application/json", "X-CSRF-TOKEN": this.csrfToken }
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        alert(data.message || "Gagal menghapus kru.");
+                        return;
+                    }
+                    this.crews = this.crews.filter(c => c.id !== target.id);
+                    this.showDeleteModal = false;
+                    this.crewToDelete = null;
+                    this.toast.message = data.message;
+                    this.toast.show = true;
+                    setTimeout(() => this.toast.show = false, 4500);
+                } catch (e) {
+                    alert("Gagal menghapus data kru.");
+                }
             },
-            detectJabatan() {
-                const n = (this.form.nama_lengkap || '').toLowerCase();
-                if (n.includes('capt') || n.includes('kapten') || n.includes('nakhoda') || n.includes('nahkoda')) this.form.jabatan = 'Nahkoda';
-                else if (n.includes('chief off') || n.includes('ch off') || n.includes('mualim 1')) this.form.jabatan = 'Chief Officer';
-                else if (n.includes('2nd off') || n.includes('mualim 2')) this.form.jabatan = 'Second Officer';
-                else if (n.includes('chief eng') || n.includes('kkm')) this.form.jabatan = 'Chief Engineer';
-                else if (n.includes('2nd eng') || n.includes('masinis 2')) this.form.jabatan = 'Second Engineer';
-                else if (n.includes('3rd eng') || n.includes('masinis 3')) this.form.jabatan = 'Third Engineer';
-                else if (n.includes('bosun') || n.includes('serang')) this.form.jabatan = 'Bosun';
-                else if (n.includes('ab ') || n.includes('able')) this.form.jabatan = 'Able Seaman';
-                else if (n.includes('oiler') || n.includes('juru minyak')) this.form.jabatan = 'Oiler';
-                else if (n.includes('chef') || n.includes('cook') || n.includes('koki')) this.form.jabatan = 'Chef';
-                else if (n.includes('mess') || n.includes('steward')) this.form.jabatan = 'Mess Man';
-                else if (n.includes('cadet deck')) this.form.jabatan = 'Cadet Deck';
-                else if (n.includes('cadet eng')) this.form.jabatan = 'Cadet Engine';
+            detectPosisi() {
+                const n = (this.form.nama_lengkap || "").toLowerCase();
+                if (n.includes("capt") || n.includes("kapten") || n.includes("nakhoda") || n.includes("nahkoda")) this.form.posisi = "Nahkoda";
+                else if (n.includes("chief off") || n.includes("ch off") || n.includes("mualim 1")) this.form.posisi = "Chief Officer";
+                else if (n.includes("2nd off") || n.includes("mualim 2")) this.form.posisi = "Second Officer";
+                else if (n.includes("chief eng") || n.includes("kkm")) this.form.posisi = "Chief Engineer";
+                else if (n.includes("2nd eng") || n.includes("masinis 2")) this.form.posisi = "Second Engineer";
+                else if (n.includes("3rd eng") || n.includes("masinis 3")) this.form.posisi = "Third Engineer";
+                else if (n.includes("bosun") || n.includes("serang")) this.form.posisi = "Bosun";
+                else if (n.includes("ab ") || n.includes("able")) this.form.posisi = "Able Seaman";
+                else if (n.includes("oiler") || n.includes("juru minyak")) this.form.posisi = "Oiler";
+                else if (n.includes("chef") || n.includes("cook") || n.includes("koki")) this.form.posisi = "Chef";
+                else if (n.includes("mess") || n.includes("steward")) this.form.posisi = "Mess Man";
+                else if (n.includes("cadet deck")) this.form.posisi = "Cadet Deck";
+                else if (n.includes("cadet eng")) this.form.posisi = "Cadet Engine";
             },
             closeAddCrewModal() {
                 this.showAddModal = false;
@@ -265,178 +167,74 @@
             },
             openWaModal(crew) {
                 this.waData.crew = crew;
-                let cleanPhone = (crew.kontak || '').replace(/[^0-9]/g, '');
-                if (cleanPhone.startsWith('0')) {
-                    cleanPhone = '62' + cleanPhone.substring(1);
+                let cleanPhone = (crew.kontak || "").replace(/[^0-9]/g, "");
+                if (cleanPhone.startsWith("0")) {
+                    cleanPhone = "62" + cleanPhone.substring(1);
                 }
                 this.waData.phone = cleanPhone;
 
-                let docStatusMsg = '';
-                if (crew.alertType === 'expired') {
-                    docStatusMsg = '⚠️ PEMBERITAHUAN PENTING: Dokumen Anda (' + crew.alertTitle + ') telah KEDALUWARSA.\nRincian: ' + crew.alertDesc + '.\n\nMohon segera melakukan perpanjangan dokumen atau MCU ulang ke kantor Crewing PT Andalan.';
-                } else if (crew.alertType === 'warning') {
-                    docStatusMsg = '⏳ PERINGATAN MASA BERLAKU: Dokumen Anda (' + crew.alertTitle + ') akan SEGERA BERAKHIR.\nRincian: ' + crew.alertDesc + '.\n\nHarap segera memproses perpanjangan berkas agar jadwal penugasan berlayar Anda tetap lancar.';
+                let docStatusMsg = "";
+                if (crew.alertType === "expired") {
+                    docStatusMsg = "PEMBERITAHUAN PENTING: Dokumen Anda (" + crew.alertTitle + ") telah KEDALUWARSA.\nRincian: " + crew.alertDesc + ".\n\nMohon segera melakukan perpanjangan dokumen atau MCU ulang ke kantor Crewing PT Andalan.";
+                } else if (crew.alertType === "warning") {
+                    docStatusMsg = "PERINGATAN MASA BERLAKU: Dokumen Anda (" + crew.alertTitle + ") akan SEGERA BERAKHIR.\nRincian: " + crew.alertDesc + ".\n\nHarap segera memproses perpanjangan berkas agar jadwal penugasan berlayar Anda tetap lancar.";
                 } else {
-                    docStatusMsg = '✅ INFORMASI: Seluruh dokumen kepelautan Anda saat ini masih aktif dan memenuhi syarat (STCW, MCU, dan Buku Pelaut Valid).';
+                    docStatusMsg = "INFORMASI: Seluruh dokumen kepelautan Anda saat ini masih aktif dan memenuhi syarat (STCW, MCU, dan Buku Pelaut Valid).";
                 }
 
-                this.waData.message = 'Halo ' + crew.nama + ' (' + crew.posisi + '),\n\nKami dari Tim Crewing PT Andalan menginformasikan perihal status dokumen kepelautan Anda:\n\n' + docStatusMsg + '\n\nTerima kasih atas kerja samanya.\nSalam,\nTim Operasional & Crewing PT Andalan';
-
+                this.waData.message = "Halo " + crew.nama + " (" + crew.posisi + "),\n\nKami dari Tim Crewing PT Andalan menginformasikan perihal status dokumen kepelautan Anda:\n\n" + docStatusMsg + "\n\nTerima kasih atas kerja samanya.\nSalam,\nTim Operasional & Crewing PT Andalan";
                 this.showWaModal = true;
             },
             sendWaMessage() {
                 if (!this.waData.phone) {
-                    alert('Nomor WhatsApp pelaut tidak terdaftar!');
+                    alert("Nomor WhatsApp pelaut tidak terdaftar!");
                     return;
                 }
-                const url = 'https://api.whatsapp.com/send?phone=' + encodeURIComponent(this.waData.phone) + '&text=' + encodeURIComponent(this.waData.message);
-                window.open(url, '_blank');
+                const url = "https://api.whatsapp.com/send?phone=" + encodeURIComponent(this.waData.phone) + "&text=" + encodeURIComponent(this.waData.message);
+                window.open(url, "_blank");
                 this.showWaModal = false;
-                this.toast.message = 'Pesan pengingat WhatsApp untuk ' + this.waData.crew.nama + ' berhasil disiapkan!';
+                this.toast.message = "Pesan pengingat WhatsApp untuk " + this.waData.crew.nama + " berhasil disiapkan!";
                 this.toast.show = true;
                 setTimeout(() => this.toast.show = false, 4500);
             },
-            saveCrew() {
-                if (!this.form.nama_lengkap.trim()) {
-                    alert('Mohon masukkan Nama Lengkap Pelaut.');
-                    return;
-                }
-                if (!this.form.jabatan) {
-                    alert('Mohon pilih Jabatan / Posisi Pelaut.');
-                    return;
-                }
-                if (!this.form.kontak.trim()) {
-                    alert('Mohon masukkan Nomor Telepon / WhatsApp.');
-                    return;
-                }
-                if (!this.form.domisili.trim()) {
-                    alert('Mohon masukkan Kota Domisili Pelaut.');
-                    return;
-                }
-                if (!this.form.sertif_nomor.trim() || !this.form.sertif_exp) {
-                    alert('Mohon lengkapi Nomor dan Tanggal Berakhir Sertifikat COC/COP.');
-                    return;
-                }
-                if (!this.isEdit && !this.form.sertif_file) {
-                    alert('Mohon unggah berkas Sertifikat COC/COP.');
-                    return;
-                }
-                if (!this.form.mcu_nomor.trim() || !this.form.mcu_exp) {
-                    alert('Mohon lengkapi Nomor dan Tanggal Berakhir MCU Fit to Work.');
-                    return;
-                }
-                if (!this.isEdit && !this.form.mcu_file) {
-                    alert('Mohon unggah berkas MCU Fit to Work.');
-                    return;
-                }
-                if (!this.form.seaman_book_nomor.trim() || !this.form.seaman_book_exp) {
-                    alert('Mohon lengkapi Nomor dan Tanggal Berakhir Buku Pelaut.');
-                    return;
-                }
-                if (!this.isEdit && !this.form.seaman_book_file) {
-                    alert('Mohon unggah berkas Buku Pelaut.');
-                    return;
-                }
+            async saveCrew() {
+                try {
+                    const url = this.isEdit
+                        ? `/staff-crewing/kru/${this.form.id_kru}`
+                        : "{{ route("staff-crewing.kru.store") }}";
+                    const method = this.isEdit ? "PUT" : "POST";
 
-                const nameParts = this.form.nama_lengkap.trim().split(' ');
-                const initials = nameParts.length > 1 
-                    ? (nameParts[0][0] + nameParts[1][0]).toUpperCase() 
-                    : nameParts[0].substring(0, 2).toUpperCase();
-
-                // Evaluasi status dokumen berdasarkan tanggal berakhir
-                const today = new Date();
-                const sertifDate = new Date(this.form.sertif_exp);
-                const mcuDate = new Date(this.form.mcu_exp);
-                const sbDate = new Date(this.form.seaman_book_exp);
-
-                let statusDok = 'Lengkap & Valid';
-                let aType = 'valid';
-                let aTitle = 'Seluruh Dokumen Memenuhi Syarat';
-                let aDesc = 'Sertifikat, MCU, dan Buku Pelaut aktif terverifikasi';
-
-                if (sertifDate < today || mcuDate < today || sbDate < today) {
-                    statusDok = 'Kedaluwarsa';
-                    aType = 'expired';
-                    if (mcuDate < today) {
-                        aTitle = 'MCU Fit to Work Kedaluwarsa!';
-                        aDesc = 'Masa berlaku berakhir pada ' + this.form.mcu_exp;
-                    } else if (sbDate < today) {
-                        aTitle = 'Buku Pelaut Kedaluwarsa!';
-                        aDesc = 'Masa aktif berakhir pada ' + this.form.seaman_book_exp;
+                    const res = await fetch(url, {
+                        method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json",
+                            "X-CSRF-TOKEN": this.csrfToken
+                        },
+                        body: JSON.stringify(this.form)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan data kru.");
+                        alert(err);
+                        return;
+                    }
+                    if (this.isEdit) {
+                        const idx = this.crews.findIndex(c => c.id === data.crew.id);
+                        if (idx !== -1) this.crews[idx] = data.crew;
                     } else {
-                        aTitle = 'Sertifikat STCW Kedaluwarsa!';
-                        aDesc = 'Masa berlaku habis pada ' + this.form.sertif_exp;
-                    }
-                } else {
-                    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-                    if ((mcuDate - today < thirtyDays) || (sbDate - today < thirtyDays) || (sertifDate - today < thirtyDays)) {
-                        statusDok = 'Segera Berakhir';
-                        aType = 'warning';
-                        aTitle = 'Dokumen Segera Berakhir (< 30 Hari)!';
-                        aDesc = 'Harap segera proses perpanjangan dokumen pelaut';
-                    }
-                }
-
-                if (this.isEdit) {
-                    const idx = this.crews.findIndex(c => c.id === this.form.id_kru);
-                    if (idx !== -1) {
-                        this.crews[idx].nama = this.form.nama_lengkap;
-                        this.crews[idx].initials = initials;
-                        this.crews[idx].posisi = this.form.jabatan;
-                        this.crews[idx].kontak = this.form.kontak;
-                        this.crews[idx].domisili = this.form.domisili;
-                        this.crews[idx].sertif_nomor = this.form.sertif_nomor;
-                        this.crews[idx].sertif_exp = this.form.sertif_exp;
-                        if (this.form.sertif_file) this.crews[idx].sertif_file = this.form.sertif_file;
-                        this.crews[idx].mcu_nomor = this.form.mcu_nomor;
-                        this.crews[idx].mcu_exp = this.form.mcu_exp;
-                        if (this.form.mcu_file) this.crews[idx].mcu_file = this.form.mcu_file;
-                        this.crews[idx].seaman_book_nomor = this.form.seaman_book_nomor;
-                        this.crews[idx].seaman_book_exp = this.form.seaman_book_exp;
-                        if (this.form.seaman_book_file) this.crews[idx].seaman_book_file = this.form.seaman_book_file;
-                        this.crews[idx].statusDokumen = statusDok;
-                        this.crews[idx].alertType = aType;
-                        this.crews[idx].alertTitle = aTitle;
-                        this.crews[idx].alertDesc = aDesc;
+                        this.crews.unshift(data.crew);
                     }
                     this.showAddModal = false;
                     this.isEdit = false;
-                    this.toast.message = 'Data kru ' + this.form.nama_lengkap + ' berhasil diperbarui!';
+                    this.toast.message = data.message;
                     this.toast.show = true;
                     setTimeout(() => this.toast.show = false, 4500);
-                } else {
-                    const cleanId = this.form.id_kru || ('BRL' + (1170 + this.crews.length));
-                    const newCrew = {
-                        id: cleanId,
-                        nama: this.form.nama_lengkap,
-                        initials: initials,
-                        color: 'bg-emerald-100 text-emerald-800',
-                        posisi: this.form.jabatan,
-                        kontak: this.form.kontak,
-                        domisili: this.form.domisili,
-                        sertif_nomor: this.form.sertif_nomor,
-                        sertif_exp: this.form.sertif_exp,
-                        sertif_file: this.form.sertif_file || 'Sertifikat_' + this.form.nama_lengkap.replace(/\s+/g, '') + '.pdf',
-                        mcu_nomor: this.form.mcu_nomor,
-                        mcu_exp: this.form.mcu_exp,
-                        mcu_file: this.form.mcu_file || 'MCU_' + this.form.nama_lengkap.replace(/\s+/g, '') + '.pdf',
-                        seaman_book_nomor: this.form.seaman_book_nomor,
-                        seaman_book_exp: this.form.seaman_book_exp,
-                        seaman_book_file: this.form.seaman_book_file || 'SeamanBook_' + this.form.nama_lengkap.replace(/\s+/g, '') + '.pdf',
-                        statusDokumen: statusDok,
-                        alertType: aType,
-                        alertTitle: aTitle,
-                        alertDesc: aDesc
-                    };
-
-                    this.crews.unshift(newCrew);
-                    this.showAddModal = false;
-                    this.toast.message = 'Data kru ' + this.form.nama_lengkap + ' berhasil ditambahkan!';
-                    this.toast.show = true;
-                    setTimeout(() => this.toast.show = false, 4500);
+                } catch (e) {
+                    alert("Terjadi kesalahan jaringan saat menyimpan kru.");
                 }
             }
-        }">
+        }'>
 
         <!-- Toast Notification (Auto-hide) -->
         <div x-cloak x-show="toast.show" x-transition.opacity.duration.300ms
@@ -497,7 +295,7 @@
                     <p class="text-xs text-slate-500 mt-0.5">Pantau identitas seluruh pelaut dan status kelayakan dokumen
                         hukum maritim.</p>
                 </div>
-                <button @click="openAddCrewModal()"
+                <button type="button" dusk="btn-tambah-kru" @click="openAddCrewModal()"
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-xl shadow-sm transition self-start sm:self-auto cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -516,7 +314,7 @@
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                     <input type="text" x-model="filterSearch"
-                        placeholder="Cari nama pelaut, jabatan, atau domisili..."
+                        placeholder="Cari nama pelaut, posisi, atau domisili..."
                         class="w-full pl-10 pr-4 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] shadow-sm font-medium text-slate-800 placeholder-slate-400">
                 </div>
 
@@ -546,7 +344,7 @@
                                 <tr
                                     class="border-b border-slate-900 text-[10px] font-extrabold uppercase tracking-wider text-white">
                                     <th class="py-3.5 px-5 w-28 text-slate-100">ID PELAUT</th>
-                                    <th class="py-3.5 px-4 min-w-[200px] text-slate-100">IDENTITAS & JABATAN</th>
+                                    <th class="py-3.5 px-4 min-w-[200px] text-slate-100">IDENTITAS & POSISI</th>
                                     <th class="py-3.5 px-4 w-40 text-slate-100">STATUS KELAYAKAN</th>
                                     <th class="py-3.5 px-4 min-w-[320px] text-slate-100">DETAIL DOKUMEN & PERINGATAN
                                         KEDALUWARSA</th>
@@ -563,7 +361,7 @@
                                                 x-text="crew.id"></span>
                                         </td>
 
-                                        <!-- Kolom 2: Identitas & Jabatan -->
+                                        <!-- Kolom 2: Identitas & Posisi -->
                                         <td class="py-4 px-4">
                                             <div class="flex items-center gap-3">
                                                 <div class="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200"
@@ -658,13 +456,13 @@
                                         </td>
 
                                         <!-- Kolom 5: Aksi -->
-                                        <td class="py-4 px-5 text-center font-medium">
-                                            <div class="inline-flex items-center gap-1.5 justify-center">
+                                        <td class="py-4 px-5 text-center font-medium whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1.5 justify-center whitespace-nowrap">
                                                 <!-- Tombol Hubungi WA Pengingat Dokumen -->
                                                 <button @click="openWaModal(crew)"
                                                     title="Kirim Pesan Pengingat WhatsApp Dokumen"
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition shadow-sm cursor-pointer text-white bg-emerald-600 hover:bg-emerald-700">
-                                                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition shadow-sm cursor-pointer text-white bg-emerald-600 hover:bg-emerald-700 whitespace-nowrap shrink-0">
+                                                    <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
                                                         <path
                                                             d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
                                                     </svg>
@@ -754,7 +552,7 @@
                                     <div>
                                         <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Identitas
                                             Pelaut</h4>
-                                        <p class="text-[11px] text-slate-500">Informasi nama lengkap, jabatan maritim,
+                                        <p class="text-[11px] text-slate-500">Informasi nama lengkap, posisi maritim,
                                             kontak, dan domisili (wajib diisi).</p>
                                     </div>
                                 </div>
@@ -762,49 +560,20 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Nama Lengkap Pelaut
-                                            <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal text-[11px]">(Rekomendasi nama &amp; jabatan otomatis)</span></label>
-                                        <input type="text" list="kruCadanganList" x-model="form.nama_lengkap" @input="detectJabatan()" placeholder="Ketik nama pelaut (misal: Muhammad Ridwan)..."
+                                            <span class="text-rose-500">*</span></label>
+                                        <input type="text" dusk="kru-nama" x-model="form.nama_lengkap" @input="detectPosisi()" placeholder="Ketik nama lengkap pelaut..."
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm"
                                             required>
-                                        <datalist id="kruCadanganList">
-                                            <option value="Capt. Surya Darmawan">Nahkoda</option>
-                                            <option value="Capt. Hendro Santoso">Nahkoda</option>
-                                            <option value="Ahmad Fauzan">Chief Officer</option>
-                                            <option value="Irwan Setiawan">Chief Officer</option>
-                                            <option value="Agus Wijaya">Second Officer</option>
-                                            <option value="Bambang Sudibyo">Chief Engineer</option>
-                                            <option value="Hendra Wijaya">Second Engineer</option>
-                                            <option value="Diki Pratama">Second Engineer</option>
-                                            <option value="Rizky Maulana">Second Engineer</option>
-                                            <option value="Yanto Suroso">Third Engineer</option>
-                                            <option value="Eko Prasetyo">Bosun</option>
-                                            <option value="Joko Susilo">Able Seaman</option>
-                                            <option value="Budi Santoso">Able Seaman</option>
-                                            <option value="Fajar Maulana">Oiler</option>
-                                            <option value="Dedi Kurniawan">Oiler</option>
-                                            <option value="Rudi Hartono">Chef</option>
-                                            <option value="Teguh Wibowo">Mess Man</option>
-                                            <option value="Dimas Pratama">Cadet Deck</option>
-                                        </datalist>
                                     </div>
                                     <div>
-                                        <label class="block font-bold text-slate-800 mb-1.5 text-xs">Jabatan / Posisi
-                                            Maritim <span class="text-rose-500">*</span></label>
-                                        <select x-model="form.jabatan" required
+                                        <label class="block font-bold text-slate-800 mb-1.5 text-xs">Posisi
+                                            <span class="text-rose-500">*</span></label>
+                                        <select dusk="kru-posisi" x-model="form.posisi" required
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 transition shadow-sm cursor-pointer">
-                                            <option value="Nahkoda">Nahkoda</option>
-                                            <option value="Chief Officer">Chief Officer</option>
-                                            <option value="Second Officer">Second Officer</option>
-                                            <option value="Chief Engineer">Chief Engineer</option>
-                                            <option value="Second Engineer">Second Engineer</option>
-                                            <option value="Third Engineer">Third Engineer</option>
-                                            <option value="Bosun">Bosun</option>
-                                            <option value="Able Seaman">Able Seaman</option>
-                                            <option value="Oiler">Oiler</option>
-                                            <option value="Chef">Chef</option>
-                                            <option value="Mess Man">Mess Man</option>
-                                            <option value="Cadet Deck">Cadet Deck</option>
-                                            <option value="Cadet Engine">Cadet Engine</option>
+                                            <option value="" disabled>-- Pilih Posisi --</option>
+                                            @foreach ($posisiList as $pos)
+                                                <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -813,14 +582,17 @@
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Nomor Telepon /
                                             WhatsApp <span class="text-rose-500">*</span></label>
-                                        <input type="text" x-model="form.kontak" placeholder="Contoh: +62 812-3456-7890"
+                                        <input type="tel" dusk="kru-kontak" inputmode="numeric" pattern="[0-9]+" x-model="form.kontak"
+                                            @input="form.kontak = $event.target.value.replace(/[^0-9]/g, '')"
+                                            placeholder="Contoh: 081234567890"
+                                            title="Nomor telepon hanya boleh berisi angka"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm"
                                             required>
                                     </div>
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Kota Domisili (Home
                                             Base) <span class="text-rose-500">*</span></label>
-                                        <input type="text" x-model="form.domisili"
+                                        <input type="text" dusk="kru-domisili" x-model="form.domisili"
                                             placeholder="Contoh: Surabaya / Jakarta / Balikpapan"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm"
                                             required>
@@ -828,16 +600,15 @@
                                 </div>
                             </div>
 
-                            <!-- Section 2: Sertifikat Kepelautan (COC / COP) -->
+                            <!-- Section 2: Sertifikat Kepelautan -->
                             <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
                                 <div class="flex items-center gap-2.5 pb-3 border-b border-slate-200">
                                     <span
                                         class="w-6 h-6 rounded-lg bg-[#0B1E36] text-white flex items-center justify-center text-xs font-bold shrink-0">2</span>
                                     <div>
                                         <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                                            Sertifikat Kepelautan (COC / COP)</h4>
-                                        <p class="text-[11px] text-slate-500">Ijazah keahlian kepelautan sesuai kualifikasi
-                                            STCW maritim (wajib diisi).</p>
+                                            Sertifikat Kepelautan</h4>
+                                        <p class="text-[11px] text-slate-500">Sertifikat keahlian kepelautan pelaut (wajib diisi).</p>
                                     </div>
                                 </div>
 
@@ -845,14 +616,14 @@
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Nomor Dokumen
                                             Sertifikat <span class="text-rose-500">*</span></label>
-                                        <input type="text" x-model="form.sertif_nomor" placeholder="Contoh: COC-IDN-882910"
+                                        <input type="text" dusk="kru-sertif-nomor" x-model="form.sertif_nomor" placeholder="Contoh: SRT-IDN-882910"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-mono font-medium text-slate-800 transition shadow-sm"
                                             required>
                                     </div>
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Tanggal Berakhir
                                             Sertifikat <span class="text-rose-500">*</span></label>
-                                        <input type="date" x-model="form.sertif_exp"
+                                        <input type="date" dusk="kru-sertif-exp" x-model="form.sertif_exp"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm cursor-pointer"
                                             required>
                                     </div>
@@ -863,7 +634,7 @@
                                         (PDF / Foto) <span class="text-rose-500">*</span></label>
                                     <div
                                         class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
-                                        <input type="file"
+                                        <input type="file" dusk="kru-sertif-file"
                                             @change="form.sertif_file = $event.target.files[0] ? $event.target.files[0].name : ''"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                                             :required="!isEdit && !form.sertif_file" accept=".pdf,.jpg,.jpeg,.png">
@@ -897,14 +668,14 @@
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Nomor Sertifikat MCU
                                             <span class="text-rose-500">*</span></label>
-                                        <input type="text" x-model="form.mcu_nomor" placeholder="Contoh: MCU-2026-7712"
+                                        <input type="text" dusk="kru-mcu-nomor" x-model="form.mcu_nomor" placeholder="Contoh: MCU-2026-7712"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-mono font-medium text-slate-800 transition shadow-sm"
                                             required>
                                     </div>
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Tanggal Berakhir MCU
                                             <span class="text-rose-500">*</span></label>
-                                        <input type="date" x-model="form.mcu_exp"
+                                        <input type="date" dusk="kru-mcu-exp" x-model="form.mcu_exp"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm cursor-pointer"
                                             required>
                                     </div>
@@ -915,7 +686,7 @@
                                         Foto) <span class="text-rose-500">*</span></label>
                                     <div
                                         class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
-                                        <input type="file"
+                                        <input type="file" dusk="kru-mcu-file"
                                             @change="form.mcu_file = $event.target.files[0] ? $event.target.files[0].name : ''"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                                             :required="!isEdit && !form.mcu_file" accept=".pdf,.jpg,.jpeg,.png">
@@ -949,7 +720,7 @@
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Nomor Buku Pelaut <span
                                                 class="text-rose-500">*</span></label>
-                                        <input type="text" x-model="form.seaman_book_nomor"
+                                        <input type="text" dusk="kru-sb-nomor" x-model="form.seaman_book_nomor"
                                             placeholder="Contoh: SP-774129-A"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-mono font-medium text-slate-800 transition shadow-sm"
                                             required>
@@ -957,7 +728,7 @@
                                     <div>
                                         <label class="block font-bold text-slate-800 mb-1.5 text-xs">Tanggal Berakhir Masa
                                             Berlaku <span class="text-rose-500">*</span></label>
-                                        <input type="date" x-model="form.seaman_book_exp"
+                                        <input type="date" dusk="kru-sb-exp" x-model="form.seaman_book_exp"
                                             class="w-full text-xs sm:text-sm py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 transition shadow-sm cursor-pointer"
                                             required>
                                     </div>
@@ -968,7 +739,7 @@
                                         (PDF / Foto) <span class="text-rose-500">*</span></label>
                                     <div
                                         class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
-                                        <input type="file"
+                                        <input type="file" dusk="kru-sb-file"
                                             @change="form.seaman_book_file = $event.target.files[0] ? $event.target.files[0].name : ''"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                                             :required="!isEdit && !form.seaman_book_file" accept=".pdf,.jpg,.jpeg,.png">
@@ -994,7 +765,7 @@
                                 class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
-                            <button type="submit"
+                            <button type="submit" dusk="btn-simpan-kru"
                                 class="px-5 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer">
                                 <span x-text="isEdit ? 'Simpan Perubahan' : 'Simpan Data Kru'"></span>
                             </button>
@@ -1043,7 +814,7 @@
                                             x-text="selectedCrew.id"></strong>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 block">Jabatan / Posisi:</span>
+                                        <span class="text-slate-500 block">Posisi:</span>
                                         <strong class="font-bold text-slate-900" x-text="selectedCrew.posisi"></strong>
                                     </div>
                                     <div>
@@ -1062,7 +833,7 @@
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
                                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                        <span class="font-bold text-slate-900 text-xs">Sertifikat COC / COP (STCW)</span>
+                                        <span class="font-bold text-slate-900 text-xs">Sertifikat</span>
                                     </div>
                                     <span
                                         class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Terverifikasi</span>

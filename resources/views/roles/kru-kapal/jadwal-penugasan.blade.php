@@ -5,53 +5,28 @@
 @section('page-subtitle', 'Riwayat dinas kapal (Sea Service Record) dan agenda rotasi mendatang.')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        filterStatus: 'semua',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        searchQuery: "",
+        filterStatus: "semua",
 
-        assignments: [
-            {
-                no: 1,
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglOnboard: '20 Agustus 2026',
-                tglOffboard: '19 November 2026 (Estimasi)',
-                status: 'Sedang Berjalan'
-            },
-            {
-                no: 2,
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglOnboard: '10 Januari 2026',
-                tglOffboard: '15 Juni 2026',
-                status: 'Selesai Kontrak'
-            },
-            {
-                no: 3,
-                kapal: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglOnboard: '05 Juli 2025',
-                tglOffboard: '20 Desember 2025',
-                status: 'Selesai Kontrak'
-            }
-        ],
+        assignments: @json($assignments, JSON_HEX_APOS),
 
         get filteredAssignments() {
             return this.assignments.filter(a => {
                 const q = this.searchQuery.toLowerCase();
-                const matchSearch = q === '' ||
+                const matchSearch = q === "" ||
                     a.kapal.toLowerCase().includes(q) ||
                     a.pelabuhan.toLowerCase().includes(q);
-                const matchStatus = this.filterStatus === 'semua' || a.status === this.filterStatus;
+                const matchStatus = this.filterStatus === "semua" || a.status === this.filterStatus;
                 return matchSearch && matchStatus;
             });
         },
 
         resetFilter() {
-            this.searchQuery = '';
-            this.filterStatus = 'semua';
+            this.searchQuery = "";
+            this.filterStatus = "semua";
         }
-    }">
+    }'>
 
         <!-- Standalone Card -->
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden">

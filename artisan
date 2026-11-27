@@ -6,6 +6,12 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+if (in_array('dusk', $_SERVER['argv'] ?? [], true)) {
+    putenv('PAO_DISABLE=1');
+    $_ENV['PAO_DISABLE'] = '1';
+    $_SERVER['PAO_DISABLE'] = '1';
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 

@@ -6,77 +6,44 @@
 
 @section('main-content')
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-            periode: 'November 2026',
-            filterKapal: 'semua',
-            filterPosisi: 'semua',
-            filterStatusKru: 'semua',
+        periode: 'November 2026',
+        filterKapal: 'semua',
+        filterPosisi: 'semua',
+        filterStatusKru: 'semua',
 
-            // Table 1: Dokumen Kru Perlu Tindak Lanjut
-            dokumenList: [
-                { no: 1, nama: 'Andi Pratama', kapal: 'MV Baruna Jaya', posisi: 'Second Officer', jenis: 'MCU (Fit to Work)', tgl: '20 November 2026', sisa: '8 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 2, nama: 'Budi Santoso', kapal: 'MV Laut Sejahtera', posisi: 'Able Seaman', jenis: 'Buku Pelaut', tgl: '25 November 2026', sisa: '13 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 3, nama: 'Rizky Hidayat', kapal: 'MV Samudra Raya', posisi: 'Second Engineer', jenis: 'COC (Class II Engine)', tgl: '28 November 2026', sisa: '16 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 4, nama: 'Dedi Kurniawan', kapal: 'MV Samudra Raya', posisi: 'Oiler', jenis: 'MCU (Fit to Work)', tgl: '15 November 2026', sisa: '3 hari', status: 'Hampir Kedaluwarsa', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
-                { no: 5, nama: 'Eko Prasetyo', kapal: 'MV Baruna Jaya', posisi: 'Bosun', jenis: 'Buku Pelaut', tgl: '10 November 2026', sisa: '-2 hari', status: 'Kedaluwarsa', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-                { no: 6, nama: 'Hendra Wijaya', kapal: 'MV Samudra Raya', posisi: 'Third Engineer', jenis: 'MCU (Fit to Work)', tgl: '02 Desember 2026', sisa: '20 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 7, nama: 'Capt. Surya Darmawan', kapal: 'MV Laut Sejahtera', posisi: 'Nahkoda', jenis: 'COC (Master Mariner)', tgl: '05 Desember 2026', sisa: '23 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 8, nama: 'Dimas Pratama', kapal: 'MV Baruna Jaya', posisi: 'Cadet Deck', jenis: 'MCU (Fit to Work)', tgl: '08 Desember 2026', sisa: '26 hari', status: 'Perlu Review', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-                { no: 9, nama: 'Ahmad Fauzan', kapal: 'MV Baruna Jaya', posisi: 'Chief Officer', jenis: 'Buku Pelaut', tgl: '10 Desember 2026', sisa: '28 hari', status: 'Perlu Review', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-                { no: 10, nama: 'Fajar Nugraha', kapal: 'MV Samudra Raya', posisi: 'Able Seaman', jenis: 'MCU (Fit to Work)', tgl: '12 Desember 2026', sisa: '30 hari', status: 'Segera Berakhir', badge: 'bg-amber-50 text-amber-700 border-amber-200' }
-            ],
+        // Live DB Table 1: Dokumen Kru Perlu Tindak Lanjut
+        dokumenList: {{ \Illuminate\Support\Js::from($dokumenList) }},
 
-            // Table 2: Kru Mendekati Jadwal Offboard (<= 30 Hari)
-            offboardList: [
-                { no: 1, nama: 'Agus Wijaya', kapal: 'MV Baruna Jaya', posisi: 'Second Officer', tgl: '20 November 2026', sisa: '8 hari' },
-                { no: 2, nama: 'Dedi Kurniawan', kapal: 'MV Samudra Raya', posisi: 'Oiler', tgl: '25 November 2026', sisa: '13 hari' },
-                { no: 3, nama: 'Yanto Suroso', kapal: 'MV Laut Sejahtera', posisi: 'Third Engineer', tgl: '30 November 2026', sisa: '18 hari' },
-                { no: 4, nama: 'Rudi Hartono', kapal: 'MV Baruna Jaya', posisi: 'Able Seaman', tgl: '02 Desember 2026', sisa: '20 hari' },
-                { no: 5, nama: 'Fajar Maulana', kapal: 'MV Samudra Raya', posisi: 'Oiler', tgl: '05 Desember 2026', sisa: '23 hari' },
-                { no: 6, nama: 'Hendra Wijaya', kapal: 'MV Samudra Raya', posisi: 'Second Engineer', tgl: '08 Desember 2026', sisa: '26 hari' },
-                { no: 7, nama: 'Joko Susilo', kapal: 'MV Laut Sejahtera', posisi: 'Able Seaman', tgl: '10 Desember 2026', sisa: '28 hari' },
-                { no: 8, nama: 'Ardiansyah Pratama', kapal: 'MV Baruna Jaya', posisi: 'Cadet Deck', tgl: '12 Desember 2026', sisa: '30 hari' },
-                { no: 9, nama: 'Syamsul Bahri', kapal: 'MV Laut Sejahtera', posisi: 'Chief Engineer', tgl: '14 Desember 2026', sisa: '32 hari' },
-                { no: 10, nama: 'Teguh Wibowo', kapal: 'MV Samudra Raya', posisi: 'Mess Man', tgl: '15 Desember 2026', sisa: '33 hari' }
-            ],
+        // Live DB Table 2: Kru Mendekati Jadwal Offboard
+        offboardList: {{ \Illuminate\Support\Js::from($offboardList) }},
 
-            // Table 3: Pengajuan Plotting Kru
-            plottingList: [
-                { no: 1, nama: 'Agus Wijaya', posisi: 'Second Officer', kapal: 'MV Baruna Jaya', tgl: '20 November 2026', status: 'Menunggu Persetujuan', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 2, nama: 'Dedi Kurniawan', posisi: 'Oiler', kapal: 'MV Samudra Raya', tgl: '25 November 2026', status: 'Menunggu Persetujuan', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 3, nama: 'Yanto Suroso', posisi: 'Third Engineer', kapal: 'MV Laut Sejahtera', tgl: '30 November 2026', status: 'Disetujui', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-                { no: 4, nama: 'Rudi Hartono', posisi: 'Able Seaman', kapal: 'MV Baruna Jaya', tgl: '02 Desember 2026', status: 'Perlu Revisi', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
-                { no: 5, nama: 'Rizky Maulana', posisi: 'Second Engineer', kapal: 'MV Samudra Raya', tgl: '05 Desember 2026', status: 'Menunggu Persetujuan', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 6, nama: 'Budi Santoso', posisi: 'Able Seaman', kapal: 'MV Laut Sejahtera', tgl: '08 Desember 2026', status: 'Disetujui', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-                { no: 7, nama: 'Dimas Pratama', posisi: 'Cadet Deck', kapal: 'MV Baruna Jaya', tgl: '10 Desember 2026', status: 'Draf Plotting', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-                { no: 8, nama: 'Irwan Setiawan', posisi: 'Chief Officer', kapal: 'MV Samudra Raya', tgl: '12 Desember 2026', status: 'Menunggu Persetujuan', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-                { no: 9, nama: 'Wahyu Hidayat', posisi: 'Oiler', kapal: 'MV Laut Sejahtera', tgl: '15 Desember 2026', status: 'Disetujui', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-                { no: 10, nama: 'Siti Rahma', posisi: 'Chef', kapal: 'MV Baruna Jaya', tgl: '18 Desember 2026', status: 'Menunggu Persetujuan', badge: 'bg-amber-50 text-amber-700 border-amber-200' }
-            ],
+        // Live DB Table 3: Pengajuan Plotting Kru
+        plottingList: {{ \Illuminate\Support\Js::from($plottingList) }},
 
-            get filteredDokumen() {
-                return this.dokumenList.filter(item => {
-                    const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                    const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                    return matchKapal && matchPosisi;
-                });
-            },
+        get filteredDokumen() {
+            return this.dokumenList.filter(item => {
+                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
+                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
+                return matchKapal && matchPosisi;
+            });
+        },
 
-            get filteredOffboard() {
-                return this.offboardList.filter(item => {
-                    const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                    const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                    return matchKapal && matchPosisi;
-                });
-            },
+        get filteredOffboard() {
+            return this.offboardList.filter(item => {
+                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
+                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
+                return matchKapal && matchPosisi;
+            });
+        },
 
-            get filteredPlotting() {
-                return this.plottingList.filter(item => {
-                    const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                    const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                    return matchKapal && matchPosisi;
-                });
-            }
-        }">
+        get filteredPlotting() {
+            return this.plottingList.filter(item => {
+                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
+                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
+                return matchKapal && matchPosisi;
+            });
+        }
+    }">
 
         <!-- Filter Bar (Di Bawah Header) -->
         <div
@@ -108,9 +75,9 @@
                     <select x-model="filterKapal"
                         class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
                         <option value="semua" selected>Semua Kapal</option>
-                        <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                        <option value="MV Samudra Raya">MV Samudra Raya</option>
-                        <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
+                        @foreach ($kapalNames as $kn)
+                            <option value="{{ $kn }}">{{ $kn }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -120,19 +87,9 @@
                     <select x-model="filterPosisi"
                         class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
                         <option value="semua" selected>Semua Posisi</option>
-                        <option value="Nahkoda">Nahkoda</option>
-                        <option value="Chief Officer">Chief Officer</option>
-                        <option value="Second Officer">Second Officer</option>
-                        <option value="Chief Engineer">Chief Engineer</option>
-                        <option value="Second Engineer">Second Engineer</option>
-                        <option value="Third Engineer">Third Engineer</option>
-                        <option value="Bosun">Bosun</option>
-                        <option value="Able Seaman">Able Seaman</option>
-                        <option value="Oiler">Oiler</option>
-                        <option value="Chef">Chef</option>
-                        <option value="Mess Man">Mess Man</option>
-                        <option value="Cadet Deck">Cadet Deck</option>
-                        <option value="Cadet Engine">Cadet Engine</option>
+                        @foreach ($posisiNames as $pn)
+                            <option value="{{ $pn }}">{{ $pn }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -169,7 +126,7 @@
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Total Kru</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
-                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">128</span>
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalKru }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
                 </div>
@@ -184,15 +141,11 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                         </svg>
                     </div>
-                    <span
-                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        &uarr; +3%
-                    </span>
                 </div>
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Kru Onboard</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
-                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">92</span>
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $kruOnboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
                 </div>
@@ -208,15 +161,11 @@
                                 d="M12 4v16m0 0l-4-4m4 4l4-4m-4-12a3 3 0 100-6 3 3 0 000 6zM4 14h16" />
                         </svg>
                     </div>
-                    <span
-                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        &uarr; +9%
-                    </span>
                 </div>
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Kru Offboard</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
-                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">36</span>
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $kruOffboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
                 </div>
@@ -237,7 +186,7 @@
                     <span class="text-xs font-semibold text-slate-700 block truncate"
                         title="Kru Mendekati Offboard (<= 30 Hari)">Kru Mendekati Offboard (&le; 30 Hari)</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
-                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">5</span>
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $mendekatiOffboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
                 </div>
@@ -258,7 +207,7 @@
                     <span class="text-xs font-semibold text-slate-700 block truncate"
                         title="Pengajuan Plotting Menunggu Persetujuan">Plotting Tunggu Approval</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
-                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">6</span>
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $plottingPendingCount }}</span>
                         <span class="text-xs text-slate-900 font-normal">pengajuan</span>
                     </div>
                 </div>
@@ -286,25 +235,25 @@
                             <canvas id="crewCompositionChart"></canvas>
                             <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                 <span class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Total</span>
-                                <span class="text-3xl font-extrabold text-slate-900 leading-none my-0.5">128</span>
+                                <span class="text-3xl font-extrabold text-slate-900 leading-none my-0.5">{{ $totalKru }}</span>
                                 <span class="text-xs text-slate-500 font-medium">orang</span>
                             </div>
                         </div>
 
-                        <!-- Custom Donut Legends (Matching Mockup) -->
+                        <!-- Custom Donut Legends -->
                         <div class="space-y-3.5 text-xs">
                             <div class="flex items-center gap-3">
                                 <span class="w-3.5 h-3.5 rounded-sm bg-[#0284c7] shrink-0"></span>
                                 <div>
                                     <span class="font-bold text-slate-900 block">Onboard</span>
-                                    <span class="text-slate-500 text-[11px]">92 orang (71,9%)</span>
+                                    <span class="text-slate-500 text-[11px]">{{ $kruOnboard }} orang ({{ $onboardPct }}%)</span>
                                 </div>
                             </div>
                             <div class="flex items-center gap-3">
                                 <span class="w-3.5 h-3.5 rounded-sm bg-[#93c5fd] shrink-0"></span>
                                 <div>
                                     <span class="font-bold text-slate-900 block">Offboard</span>
-                                    <span class="text-slate-500 text-[11px]">36 orang (28,1%)</span>
+                                    <span class="text-slate-500 text-[11px]">{{ $kruOffboard }} orang ({{ $offboardPct }}%)</span>
                                 </div>
                             </div>
                         </div>
@@ -325,7 +274,7 @@
                                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
                         </div>
-                        <h3 class="text-sm font-bold text-slate-900">Dokumen Mendekati Kedaluwarsa (&le; 30 Hari)</h3>
+                        <h3 class="text-sm font-bold text-slate-900">Dokumen Perlu Tindak Lanjut</h3>
                     </div>
 
                     <div class="h-48 relative">
@@ -333,8 +282,8 @@
                     </div>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span>Skala 0 - 5 &bull; Jumlah Dokumen</span>
-                    <span class="text-rose-500 font-semibold">Total 10 dokumen kritis</span>
+                    <span>MCU &bull; Buku Pelaut &bull; Sertifikat</span>
+                    <span class="text-rose-500 font-semibold">Total {{ array_sum($docChartCounts) }} dokumen perlu tindak lanjut</span>
                 </p>
             </div>
         </div>
@@ -541,9 +490,14 @@
         </div>
     </main>
 
-    <!-- Chart.js Initialization Scripts -->
+    <!-- Chart.js Initialization Scripts (100% Live DB) -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const totalKru = {{ (int) $totalKru }};
+            const onboardCount = {{ (int) $kruOnboard }};
+            const offboardCount = {{ (int) $kruOffboard }};
+            const docCounts = @json($docChartCounts);
+
             // 1. Donut Chart: Komposisi Kru Berdasarkan Status
             const crewCtx = document.getElementById('crewCompositionChart');
             if (crewCtx) {
@@ -552,7 +506,7 @@
                     data: {
                         labels: ['Onboard', 'Offboard'],
                         datasets: [{
-                            data: [92, 36],
+                            data: totalKru > 0 ? [onboardCount, offboardCount] : [0, 0],
                             backgroundColor: ['#0284c7', '#93c5fd'],
                             borderWidth: 3,
                             borderColor: '#ffffff',
@@ -568,9 +522,8 @@
                             tooltip: {
                                 callbacks: {
                                     label: function (context) {
-                                        const total = 128;
                                         const val = context.parsed;
-                                        const pct = ((val / total) * 100).toFixed(1);
+                                        const pct = totalKru > 0 ? ((val / totalKru) * 100).toFixed(1) : '0.0';
                                         return ' ' + context.label + ': ' + val + ' orang (' + pct + '%)';
                                     }
                                 }
@@ -580,17 +533,18 @@
                 });
             }
 
-            // 2. Horizontal Bar Chart: Dokumen Mendekati Kedaluwarsa
+            // 2. Horizontal Bar Chart: Dokumen Perlu Tindak Lanjut (3 Jenis: MCU, Buku Pelaut, Sertifikat)
             const docCtx = document.getElementById('documentExpiryChart');
             if (docCtx) {
+                const maxDoc = Math.max(5, ...docCounts);
                 new Chart(docCtx.getContext('2d'), {
                     type: 'bar',
                     data: {
-                        labels: ['MCU', 'Buku Pelaut', 'COC'],
+                        labels: ['MCU', 'Buku Pelaut', 'Sertifikat'],
                         datasets: [{
                             axis: 'y',
                             label: 'Jumlah Dokumen',
-                            data: [5, 3, 2],
+                            data: docCounts,
                             fill: false,
                             backgroundColor: ['#0284c7', '#38bdf8', '#93c5fd'],
                             borderRadius: 6,
@@ -607,7 +561,7 @@
                         scales: {
                             x: {
                                 beginAtZero: true,
-                                max: 5,
+                                suggestedMax: maxDoc,
                                 grid: { color: '#f1f5f9' },
                                 ticks: {
                                     stepSize: 1,

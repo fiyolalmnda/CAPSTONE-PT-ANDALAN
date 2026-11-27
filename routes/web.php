@@ -1,24 +1,39 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CrewingExecutiveController;
+use App\Http\Controllers\CrewingManagerController;
+use App\Http\Controllers\HeadSupportController;
+use App\Http\Controllers\KruKapalController;
+use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\StaffCrewingController;
+use App\Http\Controllers\SuperAdminController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Public Routes
+| Public & Authentication Routes
 |--------------------------------------------------------------------------
 */
 Route::get('/', function () {
     return view('landing');
 })->name('home');
 
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/forgot-password', [AuthController::class, 'resetPassword'])->name('password.reset.self');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Default general dashboard redirect to Staff Crewing
-Route::get('/dashboard', function () {
-    return view('roles.staff-crewing.dashboard');
-})->name('dashboard');
+// Web Notifications API (semua role)
+Route::prefix('notifikasi')->name('notifikasi.')->group(function () {
+    Route::get('/', [NotifikasiController::class, 'index'])->name('index');
+    Route::patch('/read-all', [NotifikasiController::class, 'markAllRead'])->name('read-all');
+    Route::patch('/{notifikasi}/read', [NotifikasiController::class, 'markRead'])->name('read');
+    Route::delete('/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('destroy');
+});
+
+// Default general dashboard
+Route::get('/dashboard', [StaffCrewingController::class, 'dashboard'])->name('dashboard');
 
 /*
 |--------------------------------------------------------------------------
@@ -26,42 +41,35 @@ Route::get('/dashboard', function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('staff-crewing')->name('staff-crewing.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.staff-crewing.dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [StaffCrewingController::class, 'dashboard'])->name('dashboard');
 
-    Route::get('/kru', function () {
-        return view('roles.staff-crewing.kru');
-    })->name('kru');
+    Route::get('/kru', [StaffCrewingController::class, 'kru'])->name('kru');
+    Route::post('/kru', [StaffCrewingController::class, 'storeKru'])->name('kru.store');
+    Route::put('/kru/{kru}', [StaffCrewingController::class, 'updateKru'])->name('kru.update');
+    Route::delete('/kru/{kru}', [StaffCrewingController::class, 'destroyKru'])->name('kru.destroy');
 
-    Route::get('/kapal', function () {
-        return view('roles.staff-crewing.kapal');
-    })->name('kapal');
+    Route::get('/kapal', [StaffCrewingController::class, 'kapal'])->name('kapal');
+    Route::post('/kapal', [StaffCrewingController::class, 'storeKapal'])->name('kapal.store');
+    Route::patch('/kapal/{kapal}/toggle-status', [StaffCrewingController::class, 'toggleKapalStatus'])->name('kapal.toggle');
 
-    Route::get('/dokumen', function () {
-        return view('roles.staff-crewing.dokumen');
-    })->name('dokumen');
+    Route::get('/dokumen', [StaffCrewingController::class, 'dokumen'])->name('dokumen');
+    Route::post('/dokumen', [StaffCrewingController::class, 'storeDokumen'])->name('dokumen.store');
 
-    Route::get('/roster', function () {
-        return view('roles.staff-crewing.roster');
-    })->name('roster');
+    Route::get('/roster', [StaffCrewingController::class, 'roster'])->name('roster');
+    Route::post('/roster', [StaffCrewingController::class, 'storeRoster'])->name('roster.store');
+    Route::put('/roster/{crewChange}', [StaffCrewingController::class, 'updateRoster'])->name('roster.update');
+    Route::patch('/roster/{crewChange}/publish', [StaffCrewingController::class, 'publishRoster'])->name('roster.publish');
+    Route::delete('/roster/{crewChange}', [StaffCrewingController::class, 'destroyRoster'])->name('roster.destroy');
 
-    Route::get('/laporan', function () {
-        return redirect()->route('staff-crewing.dashboard');
-    })->name('laporan');
+    Route::get('/laporan', fn () => redirect()->route('staff-crewing.dashboard'))->name('laporan');
 });
 
-// Shortcuts for convenience
-Route::get('/kru', function () {
-    return view('roles.staff-crewing.kru'); })->name('kru.index');
-Route::get('/kapal', function () {
-    return view('roles.staff-crewing.kapal'); })->name('kapal.index');
-Route::get('/dokumen', function () {
-    return view('roles.staff-crewing.dokumen'); })->name('dokumen.index');
-Route::get('/roster', function () {
-    return view('roles.staff-crewing.roster'); })->name('roster.index');
-Route::get('/laporan', function () {
-    return redirect()->route('staff-crewing.dashboard'); })->name('laporan.index');
+// Shortcuts
+Route::get('/kru', [StaffCrewingController::class, 'kru'])->name('kru.index');
+Route::get('/kapal', [StaffCrewingController::class, 'kapal'])->name('kapal.index');
+Route::get('/dokumen', [StaffCrewingController::class, 'dokumen'])->name('dokumen.index');
+Route::get('/roster', [StaffCrewingController::class, 'roster'])->name('roster.index');
+Route::get('/laporan', fn () => redirect()->route('staff-crewing.dashboard'))->name('laporan.index');
 
 /*
 |--------------------------------------------------------------------------
@@ -69,30 +77,16 @@ Route::get('/laporan', function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('crewing-manager')->name('crewing-manager.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.crewing-manager.dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [CrewingManagerController::class, 'dashboard'])->name('dashboard');
+    Route::get('/review-plotting', [CrewingManagerController::class, 'reviewPlotting'])->name('review-plotting');
+    Route::post('/review-plotting/{crewChange}/approve', [CrewingManagerController::class, 'approvePlotting'])->name('review-plotting.approve');
+    Route::post('/review-plotting/{crewChange}/revise', [CrewingManagerController::class, 'revisePlotting'])->name('review-plotting.revise');
+    Route::get('/riwayat-review', [CrewingManagerController::class, 'riwayatReview'])->name('riwayat-review');
 
-    Route::get('/review-plotting', function () {
-        return view('roles.crewing-manager.review-plotting');
-    })->name('review-plotting');
-
-    Route::get('/riwayat-review', function () {
-        return view('roles.crewing-manager.riwayat-review');
-    })->name('riwayat-review');
-
-    // Legacy route redirects for backward-compatibility
-    Route::get('/persetujuan-plotting', function () {
-        return redirect()->route('crewing-manager.review-plotting');
-    })->name('approval');
-
-    Route::get('/monitoring-armada', function () {
-        return redirect()->route('crewing-manager.dashboard');
-    })->name('armada');
-
-    Route::get('/evaluasi-kru', function () {
-        return redirect()->route('crewing-manager.riwayat-review');
-    })->name('evaluasi');
+    // Legacy redirects
+    Route::get('/persetujuan-plotting', fn () => redirect()->route('crewing-manager.review-plotting'))->name('approval');
+    Route::get('/monitoring-armada', fn () => redirect()->route('crewing-manager.dashboard'))->name('armada');
+    Route::get('/evaluasi-kru', fn () => redirect()->route('crewing-manager.riwayat-review'))->name('evaluasi');
 });
 
 /*
@@ -101,21 +95,16 @@ Route::prefix('crewing-manager')->name('crewing-manager.')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('kru-kapal')->name('kru-kapal.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.kru-kapal.dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [KruKapalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/jadwal-penugasan', [KruKapalController::class, 'jadwal'])->name('jadwal');
 
-    Route::get('/jadwal-penugasan', function () {
-        return view('roles.kru-kapal.jadwal-penugasan');
-    })->name('jadwal');
+    Route::get('/dokumen-saya', [KruKapalController::class, 'dokumen'])->name('dokumen');
+    Route::post('/dokumen-saya', [KruKapalController::class, 'storeDokumen'])->name('dokumen.store');
+    Route::put('/dokumen-saya/{dokumen}', [KruKapalController::class, 'updateDokumen'])->name('dokumen.update');
+    Route::delete('/dokumen-saya/{dokumen}', [KruKapalController::class, 'destroyDokumen'])->name('dokumen.destroy');
 
-    Route::get('/dokumen-saya', function () {
-        return view('roles.kru-kapal.dokumen-saya');
-    })->name('dokumen');
-
-    Route::get('/profil-pelaut', function () {
-        return view('roles.kru-kapal.profil-pelaut');
-    })->name('profil');
+    Route::get('/profil-pelaut', [KruKapalController::class, 'profil'])->name('profil');
+    Route::put('/profil-pelaut', [KruKapalController::class, 'updateProfil'])->name('profil.update');
 });
 
 /*
@@ -124,42 +113,21 @@ Route::prefix('kru-kapal')->name('kru-kapal.')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('crewing-executive')->name('crewing-executive.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.crewing-executive.dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [CrewingExecutiveController::class, 'dashboard'])->name('dashboard');
+    Route::get('/plotting-kru', [CrewingExecutiveController::class, 'plottingKru'])->name('plotting-kru');
 
-    // 1. Informasi Plotting Kru Kapal yang diajukan Staff
-    Route::get('/plotting-kru', function () {
-        return view('roles.crewing-executive.plotting-kru');
-    })->name('plotting-kru');
+    Route::get('/surat-mutasi', [CrewingExecutiveController::class, 'suratMutasi'])->name('surat-mutasi');
+    Route::post('/surat-mutasi', [CrewingExecutiveController::class, 'storeSuratMutasi'])->name('surat-mutasi.store');
 
-    // 2. Pembuatan Surat Mutasi
-    Route::get('/surat-mutasi', function () {
-        return view('roles.crewing-executive.surat-mutasi');
-    })->name('surat-mutasi');
+    Route::get('/calling-kru', [CrewingExecutiveController::class, 'callingKru'])->name('calling-kru');
+    Route::patch('/calling-kru/{calling}', [CrewingExecutiveController::class, 'updateCallingKru'])->name('calling-kru.update');
 
-    // 3. Calling Kru Onboard via WhatsApp
-    Route::get('/calling-kru', function () {
-        return view('roles.crewing-executive.calling-kru');
-    })->name('calling-kru');
+    Route::get('/riwayat-mutasi', [CrewingExecutiveController::class, 'riwayatMutasi'])->name('riwayat-mutasi');
 
-    // 4. Riwayat Mutasi (Surat Mutasi)
-    Route::get('/riwayat-mutasi', function () {
-        return view('roles.crewing-executive.riwayat-mutasi');
-    })->name('riwayat-mutasi');
-
-    // Legacy route redirects for backward-compatibility
-    Route::get('/persetujuan-final', function () {
-        return redirect()->route('crewing-executive.surat-mutasi');
-    })->name('approval');
-
-    Route::get('/analitik-strategis', function () {
-        return redirect()->route('crewing-executive.calling-kru');
-    })->name('analitik');
-
-    Route::get('/laporan', function () {
-        return redirect()->route('crewing-executive.riwayat-mutasi');
-    })->name('laporan');
+    // Legacy redirects
+    Route::get('/persetujuan-final', fn () => redirect()->route('crewing-executive.surat-mutasi'))->name('approval');
+    Route::get('/analitik-strategis', fn () => redirect()->route('crewing-executive.calling-kru'))->name('analitik');
+    Route::get('/laporan', fn () => redirect()->route('crewing-executive.riwayat-mutasi'))->name('laporan');
 });
 
 /*
@@ -168,22 +136,15 @@ Route::prefix('crewing-executive')->name('crewing-executive.')->group(function (
 |--------------------------------------------------------------------------
 */
 Route::prefix('super-admin')->name('super-admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.super-admin.dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard');
 
-    Route::get('/manajemen-pengguna', function () {
-        return view('roles.super-admin.manajemen-pengguna');
-    })->name('users');
+    Route::get('/manajemen-pengguna', [SuperAdminController::class, 'users'])->name('users');
+    Route::post('/manajemen-pengguna', [SuperAdminController::class, 'storeUser'])->name('users.store');
+    Route::patch('/manajemen-pengguna/{user}/toggle', [SuperAdminController::class, 'toggleUserStatus'])->name('users.toggle');
+    Route::delete('/manajemen-pengguna/{user}', [SuperAdminController::class, 'destroyUser'])->name('users.destroy');
 
-    Route::get('/log-aktivitas', function () {
-        return view('roles.super-admin.log-aktivitas');
-    })->name('logs');
-
-    // Legacy redirect
-    Route::get('/audit-log', function () {
-        return redirect()->route('super-admin.logs');
-    })->name('audit');
+    Route::get('/log-aktivitas', [SuperAdminController::class, 'logs'])->name('logs');
+    Route::get('/audit-log', fn () => redirect()->route('super-admin.logs'))->name('audit');
 });
 
 /*
@@ -192,11 +153,6 @@ Route::prefix('super-admin')->name('super-admin.')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('head-support')->name('head-support.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('roles.head-support.dashboard');
-    })->name('dashboard');
-
-    Route::get('/monitoring-mcu', function () {
-        return view('roles.head-support.monitoring-mcu');
-    })->name('medis');
+    Route::get('/dashboard', [HeadSupportController::class, 'dashboard'])->name('dashboard');
+    Route::get('/monitoring-mcu', [HeadSupportController::class, 'monitoringMcu'])->name('medis');
 });

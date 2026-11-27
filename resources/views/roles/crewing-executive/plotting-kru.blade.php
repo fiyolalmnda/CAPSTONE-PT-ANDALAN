@@ -34,106 +34,7 @@
             this.notify('Filter berhasil direset.');
         },
 
-        plottings: [
-            {
-                id: 'ROT-2026-001',
-                kapal: 'MV Baruna Jaya',
-                tipeKapal: 'Offshore Supply Vessel',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tanggalEst: '25 November 2026',
-                bulan: '11',
-                diajukanOleh: 'Andi Saputra (Staff Crewing)',
-                tanggalPengajuan: '20 November 2026',
-                statusReviewManager: 'Disetujui Manager',
-                statusOtorisasi: 'Menunggu Surat Mutasi',
-                statusBadge: 'amber',
-                urgensi: 'Tinggi (H-2)',
-                kruExchange: [
-                    { posisi: 'Cadet Deck', offName: 'Ardiansyah Pratama', onName: 'Dimas Pratama', offStatus: 'Selesai Kontrak 6 Bulan', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' },
-                    { posisi: 'Able Seaman', offName: 'Rudi Hartono', onName: 'Fajar Nugraha', offStatus: 'Cuti Tahunan', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' }
-                ],
-                catatanStaff: 'Usulan rotasi perwira muda dan AB sesuai draf jadwal crew change Q4. Kru pengganti telah melewati briefing operasional.',
-                catatanManager: 'Dokumen STCW & MCU telah diverifikasi valid. Diteruskan ke Crewing Executive untuk penerbitan Surat Perintah Mutasi.'
-            },
-            {
-                id: 'ROT-2026-002',
-                kapal: 'MV Samudra Raya',
-                tipeKapal: 'Container Vessel',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tanggalEst: '28 November 2026',
-                bulan: '11',
-                diajukanOleh: 'Andi Saputra (Staff Crewing)',
-                tanggalPengajuan: '21 November 2026',
-                statusReviewManager: 'Disetujui Manager',
-                statusOtorisasi: 'Menunggu Surat Mutasi',
-                statusBadge: 'amber',
-                urgensi: 'Sedang (H-5)',
-                kruExchange: [
-                    { posisi: 'Second Engineer', offName: 'Hendra Wijaya', onName: 'Rizky Maulana', offStatus: 'Rotasi Rutin', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' },
-                    { posisi: 'Oiler', offName: 'Dedi Kurniawan', onName: 'Wahyu Hidayat', offStatus: 'Masa Kontrak Berakhir', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' }
-                ],
-                catatanStaff: 'Pergantian mesin departemen engine room. Kru pengganti memiliki pengalaman 3 tahun di kapal kontainer sejenis.',
-                catatanManager: 'Sertifikat COP Engine & CoC Class II valid hingga 2028. Rekomendasi approval executive.'
-            },
-            {
-                id: 'ROT-2026-003',
-                kapal: 'MV Laut Sejahtera',
-                tipeKapal: 'Bulk Carrier',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tanggalEst: '02 Desember 2026',
-                bulan: '12',
-                diajukanOleh: 'Rian Firmansyah (Staff Crewing)',
-                tanggalPengajuan: '22 November 2026',
-                statusReviewManager: 'Disetujui Manager',
-                statusOtorisasi: 'Siap Terbit SPM',
-                statusBadge: 'emerald',
-                urgensi: 'Normal',
-                kruExchange: [
-                    { posisi: 'Chief Officer', offName: 'Ahmad Fauzan', onName: 'Irfan Setiawan', offStatus: 'Promosi / Mutasi', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' },
-                    { posisi: 'Bosun', offName: 'Joko Susilo', onName: 'Budi Santoso', offStatus: 'Cuti Sakit', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' }
-                ],
-                catatanStaff: 'Pengajuan rotasi perwira dek senior untuk rute pelayaran antar pulau rute Priok - Banjarmasin.',
-                catatanManager: 'Port clearance dan endorsement perwira dek telah dikonfirmasi kantor syahbandar.'
-            },
-            {
-                id: 'ROT-2026-004',
-                kapal: 'MV Baruna Jaya',
-                tipeKapal: 'Offshore Supply Vessel',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tanggalEst: '08 Desember 2026',
-                bulan: '12',
-                diajukanOleh: 'Andi Saputra (Staff Crewing)',
-                tanggalPengajuan: '23 November 2026',
-                statusReviewManager: 'Review Manager',
-                statusOtorisasi: 'Menunggu Review Manager',
-                statusBadge: 'blue',
-                urgensi: 'Normal',
-                kruExchange: [
-                    { posisi: 'Cook', offName: 'Teguh Wibowo', onName: 'Dhi Rahma', offStatus: 'Habis Masa Kontrak', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' }
-                ],
-                catatanStaff: 'Draf pergantian staf catering offshore.',
-                catatanManager: 'Sedang tahap verifikasi sertifikat Food Handling & Hygiene.'
-            },
-            {
-                id: 'ROT-2026-005',
-                kapal: 'MV Samudra Raya',
-                tipeKapal: 'Container Vessel',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tanggalEst: '12 Desember 2026',
-                bulan: '12',
-                diajukanOleh: 'Andi Saputra (Staff Crewing)',
-                tanggalPengajuan: '19 November 2026',
-                statusReviewManager: 'Disetujui Manager',
-                statusOtorisasi: 'Surat Mutasi Terbit',
-                statusBadge: 'sky',
-                urgensi: 'Selesai',
-                kruExchange: [
-                    { posisi: 'Second Officer', offName: 'Agus Wijaya', onName: 'Indra Permana', offStatus: 'Rotasi Rutin', onDocStatus: 'Lengkap & Valid', onMcu: 'Fit for Sea Duty' }
-                ],
-                catatanStaff: 'SPM telah diterbitkan sebelumnya (SPM No. 039/SPM-AML/CREW/XI/2026).',
-                catatanManager: 'Proses serah terima jabatan perwira navigasi selesai.'
-            }
-        ],
+        plottings: {{ \Illuminate\Support\Js::from($initialPlottings) }},
 
         get filteredPlottings() {
             return this.plottings.filter(p => {
@@ -168,19 +69,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Plotting Diajukan</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">5</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="plottings.length">{{ count($initialPlottings) }}</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Diusulkan oleh Staff Crewing</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Menunggu Surat Mutasi</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">3</div>
+                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Siap Terbit Surat Mutasi</span>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="plottings.filter(p => p.statusOtorisasi === 'Siap Terbit SPM').length">{{ collect($initialPlottings)->where('statusOtorisasi', 'Siap Terbit SPM')->count() }}</div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Telah disetujui Crewing Manager</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Surat Mutasi Terbit</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">2</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="plottings.filter(p => p.statusOtorisasi === 'Surat Mutasi Terbit').length">{{ collect($initialPlottings)->where('statusOtorisasi', 'Surat Mutasi Terbit')->count() }}</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">SPM resmi telah diterbitkan</span>
             </div>
         </div>
@@ -218,9 +119,9 @@
                         <select x-model="selectedKapal"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Kapal</option>
-                            <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                            <option value="MV Samudra Raya">MV Samudra Raya</option>
-                            <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
+                            @foreach ($kapalNames as $kn)
+                                <option value="{{ $kn }}">{{ $kn }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -412,7 +313,7 @@
                                                 <div class="text-xs font-bold text-slate-900 mt-1" x-text="kru.onName">
                                                 </div>
                                                 <div class="text-[11px] text-slate-700 font-medium mt-0.5"
-                                                    x-text="'Jabatan: ' + kru.posisi"></div>
+                                                    x-text="'Posisi: ' + kru.posisi"></div>
                                                 <div class="text-[11px] text-slate-600 mt-0.5"
                                                     x-text="'Dokumen: ' + kru.onDocStatus + ' (' + kru.onMcu + ')'"></div>
                                             </div>
@@ -423,7 +324,7 @@
                                                 <div class="text-xs font-bold text-slate-900 mt-1" x-text="kru.offName">
                                                 </div>
                                                 <div class="text-[11px] text-slate-700 font-medium mt-0.5"
-                                                    x-text="'Jabatan: ' + kru.posisi"></div>
+                                                    x-text="'Posisi: ' + kru.posisi"></div>
                                                 <div class="text-[11px] text-slate-600 mt-0.5"
                                                     x-text="'Alasan: ' + kru.offStatus"></div>
                                             </div>

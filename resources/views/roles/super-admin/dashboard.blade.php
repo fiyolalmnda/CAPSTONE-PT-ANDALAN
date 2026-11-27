@@ -5,31 +5,15 @@
 @section('page-subtitle', 'Kelola pengguna dan data master sistem manajemen kru PT Andalan.')
 
 @section('main-content')
-    @include('partials.andalan-user-store')
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        users: @json($recentUsers, JSON_HEX_APOS),
+        logs: @json($recentLogs, JSON_HEX_APOS),
+        masterItems: @json($masterItems, JSON_HEX_APOS),
+        activeMasterModal: null
+    }'>
 
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        users: [],
-        logs: [],
-        activeMasterModal: null,
-
-        masterItems: [
-            { key: 'kapal', title: 'Data Kapal', count: '4 Kapal', desc: 'MV Baruna Jaya, MV Samudra Raya, MV Laut Sejahtera, MV Nusantara Bahari.' },
-            { key: 'kru', title: 'Data Kru', count: '128 Orang', desc: 'Daftar lengkap pelaut aktif, cadangan, dan riwayat penugasan armada.' },
-            { key: 'posisi', title: 'Data Posisi', count: '12 Jabatan', desc: 'Nahkoda, Chief Officer, Mualim II, Masinis II, Masinis III, Oiler, Juru Mudi, Koki.' },
-            { key: 'dokumen', title: 'Data Dokumen', count: '3 Kategori', desc: 'Sertifikat Keahlian & Keterampilan, Medical Check Up (MCU), dan Buku Pelaut.' },
-            { key: 'mutasi', title: 'Data Mutasi', count: '42 Surat', desc: 'Arsip surat mutasi resmi penempatan dan pergantian kru antar kapal.' },
-            { key: 'penugasan', title: 'Data Penugasan', count: '18 Jadwal', desc: 'Jadwal onboard, offboard, dan rencana rotasi kru aktif bulan berjalan.' }
-        ],
-
-        init() {
-            this.users = window.ANDALAN_STORE.getUsers();
-            this.logs = window.ANDALAN_STORE.getLogs();
-        }
-    }">
-
-        <!-- 4 Top KPI Summary Cards -->
+        <!-- 4 Top KPI Summary Cards (Live DB Counts) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <!-- Total Pengguna -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -38,12 +22,11 @@
                 </div>
                 <div>
                     <p class="text-xs font-semibold text-slate-500">Total Pengguna</p>
-                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5" x-text="users.length"></p>
+                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">{{ $totalUsers }}</p>
                     <p class="text-[11px] text-slate-500 font-medium">akun</p>
                 </div>
             </div>
 
-            <!-- Total Kapal -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -52,12 +35,11 @@
                 </div>
                 <div>
                     <p class="text-xs font-semibold text-slate-500">Total Kapal</p>
-                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">4</p>
+                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">{{ $totalKapal }}</p>
                     <p class="text-[11px] text-slate-500 font-medium">kapal</p>
                 </div>
             </div>
 
-            <!-- Total Kru -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -66,12 +48,11 @@
                 </div>
                 <div>
                     <p class="text-xs font-semibold text-slate-500">Total Kru</p>
-                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">128</p>
+                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">{{ $totalKru }}</p>
                     <p class="text-[11px] text-slate-500 font-medium">orang</p>
                 </div>
             </div>
 
-            <!-- Total Data Master -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -80,7 +61,7 @@
                 </div>
                 <div>
                     <p class="text-xs font-semibold text-slate-500">Total Data Master</p>
-                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">6</p>
+                    <p class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">{{ $totalMaster }}</p>
                     <p class="text-[11px] text-slate-500 font-medium">kategori</p>
                 </div>
             </div>
@@ -88,7 +69,6 @@
 
         <!-- Middle Grid: Manajemen Pengguna (View-Only) & Manajemen Data Master -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <!-- Left: Manajemen Pengguna -->
             <div class="xl:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
@@ -105,7 +85,6 @@
                     </a>
                 </div>
 
-                <!-- Curved Table Container -->
                 <div class="p-4 sm:p-5 bg-slate-50/40 flex-1">
                     <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-xs bg-white">
                         <div class="overflow-x-auto">
@@ -119,7 +98,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                                    <template x-for="(u, idx) in users.slice(0, 5)" :key="u.id">
+                                    <template x-for="(u, idx) in users" :key="u.id">
                                         <tr class="hover:bg-slate-50/80 transition-colors">
                                             <td class="py-3 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>
                                             <td class="py-3 px-4">
@@ -141,7 +120,6 @@
                 </div>
             </div>
 
-            <!-- Right: Manajemen Data Master -->
             <div class="xl:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
@@ -184,7 +162,7 @@
             </div>
         </div>
 
-        <!-- Bottom Section: Log Aktivitas Terbaru (Full Width) -->
+        <!-- Bottom Section: Log Aktivitas Terbaru -->
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
@@ -201,7 +179,6 @@
                 </a>
             </div>
 
-            <!-- Curved Table Container -->
             <div class="p-4 sm:p-5 bg-slate-50/40">
                 <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-xs bg-white">
                     <div class="overflow-x-auto">
@@ -216,7 +193,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                                <template x-for="(log, idx) in logs.slice(0, 5)" :key="log.id">
+                                <template x-for="(log, idx) in logs" :key="log.id">
                                     <tr class="hover:bg-slate-50/80 transition-colors">
                                         <td class="py-3 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>
                                         <td class="py-3 px-4 text-slate-600 whitespace-nowrap" x-text="log.timestamp"></td>

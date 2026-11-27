@@ -13,7 +13,7 @@
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <span class="text-xs font-bold text-slate-900">PKL-2026-1102 &bull; MV Laut Sejahtera</span>
-                <p class="text-xs text-slate-600 mt-1">Kru: Budi Santoso &bull; Jabatan: Able Seaman</p>
+                <p class="text-xs text-slate-600 mt-1">Kru: Budi Santoso &bull; Posisi: Able Seaman</p>
             </div>
             <button onclick="alert('Kontrak Laut Berhasil Disahkan!')" class="px-4 py-2 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-lg shadow-sm">
                 Sahkan Kontrak

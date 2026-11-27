@@ -5,155 +5,70 @@
 @section('page-subtitle', 'Pantau lokasi kapal penugasan kru saat ini, jadwal tanggal offboard, serta kelengkapan operasional pelaut.')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        filterKapal: 'semua',
-        filterPelabuhan: 'semua',
-        filterStatus: 'semua',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        searchQuery: "",
+        filterKapal: "semua",
+        filterPelabuhan: "semua",
+        filterStatus: "semua",
         showDetailModal: false,
         selectedCrew: null,
 
-        crews: [
-            {
-                no: 1,
-                nama: 'Andi Pratama',
-                jabatan: 'Mualim II (Second Officer)',
-                noBukuPelaut: 'SB-IDN-102933',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglOnboard: '15 Mei 2026',
-                tglOffboard: '20 November 2026',
-                durasiKontrak: '6 Bulan',
-                status: 'Overstay (5 Hari)',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 14 Januari 2027)',
-                catatan: 'Menunggu kedatangan kru pengganti di Pelabuhan Kalimantan.'
-            },
-            {
-                no: 2,
-                nama: 'Budi Santoso',
-                jabatan: 'Oiler',
-                noBukuPelaut: 'SB-IDN-449102',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglOnboard: '16 Mei 2026',
-                tglOffboard: '21 November 2026',
-                durasiKontrak: '6 Bulan',
-                status: 'Overstay (4 Hari)',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 12 September 2027)',
-                catatan: 'Sudah dijadwalkan rotasi bersama tim engine.'
-            },
-            {
-                no: 3,
-                nama: 'Rizky Hidayat',
-                jabatan: 'Masinis III (Third Engineer)',
-                noBukuPelaut: 'SB-IDN-203843',
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglOnboard: '22 Mei 2026',
-                tglOffboard: '22 November 2026',
-                durasiKontrak: '6 Bulan',
-                status: 'Overstay (3 Hari)',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 02 Desember 2026)',
-                catatan: 'Menunggu sandar kapal di Pelabuhan Banyuwangi.'
-            },
-            {
-                no: 4,
-                nama: 'Ahmad Fauzan',
-                jabatan: 'Chief Officer',
-                noBukuPelaut: 'SB-IDN-774129',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglOnboard: '10 Juni 2026',
-                tglOffboard: '10 Desember 2026',
-                durasiKontrak: '6 Bulan',
-                status: 'Mendekati Offboard',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 03 November 2027)',
-                catatan: 'Jadwal crew change sudah masuk plotting Staff Crewing.'
-            },
-            {
-                no: 5,
-                nama: 'Capt. Surya Darmawan',
-                jabatan: 'Nahkoda (Master)',
-                noBukuPelaut: 'SB-IDN-109281',
-                kapal: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglOnboard: '01 Juli 2026',
-                tglOffboard: '01 Januari 2027',
-                durasiKontrak: '6 Bulan',
-                status: 'Onboard Aktif',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 20 Mei 2028)',
-                catatan: 'Bertugas penuh rute Tanjung Priok - Kalimantan.'
-            },
-            {
-                no: 6,
-                nama: 'Dedi Kurniawan',
-                jabatan: 'Oiler',
-                noBukuPelaut: 'SB-IDN-304106',
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglOnboard: '15 Juli 2026',
-                tglOffboard: '15 Januari 2027',
-                durasiKontrak: '6 Bulan',
-                status: 'Onboard Aktif',
-                mcuStatus: 'Fit to Sea Duty (Berlaku s/d 19 Maret 2029)',
-                catatan: 'Seluruh sertifikat dan dokumen dalam kondisi aktif.'
-            }
-        ],
+        crews: @json($initialCrews, JSON_HEX_APOS),
 
         get filteredCrews() {
             return this.crews.filter(c => {
                 const q = this.searchQuery.toLowerCase();
-                const matchSearch = q === '' ||
+                const matchSearch = q === "" ||
                     c.nama.toLowerCase().includes(q) ||
-                    c.jabatan.toLowerCase().includes(q) ||
+                    c.posisi.toLowerCase().includes(q) ||
                     c.kapal.toLowerCase().includes(q) ||
                     c.pelabuhan.toLowerCase().includes(q);
-                const matchKapal = this.filterKapal === 'semua' || c.kapal === this.filterKapal;
-                const matchPelabuhan = this.filterPelabuhan === 'semua' || c.pelabuhan === this.filterPelabuhan;
-                const matchStatus = this.filterStatus === 'semua' ||
-                    (this.filterStatus === 'overstay' && c.status.includes('Overstay')) ||
-                    (this.filterStatus === 'mendekati' && c.status === 'Mendekati Offboard') ||
-                    (this.filterStatus === 'aktif' && c.status === 'Onboard Aktif');
+                const matchKapal = this.filterKapal === "semua" || c.kapal === this.filterKapal;
+                const matchPelabuhan = this.filterPelabuhan === "semua" || c.pelabuhan === this.filterPelabuhan;
+                const matchStatus = this.filterStatus === "semua" ||
+                    (this.filterStatus === "overstay" && c.status.includes("Overstay")) ||
+                    (this.filterStatus === "mendekati" && c.status === "Mendekati Offboard") ||
+                    (this.filterStatus === "aktif" && c.status === "Onboard Aktif");
                 return matchSearch && matchKapal && matchPelabuhan && matchStatus;
             });
         },
 
         resetFilter() {
-            this.searchQuery = '';
-            this.filterKapal = 'semua';
-            this.filterPelabuhan = 'semua';
-            this.filterStatus = 'semua';
+            this.searchQuery = "";
+            this.filterKapal = "semua";
+            this.filterPelabuhan = "semua";
+            this.filterStatus = "semua";
         },
 
         openDetail(crew) {
             this.selectedCrew = crew;
             this.showDetailModal = true;
         }
-    }">
+    }'>
 
-        <!-- 4 KPI Summary Cards (Konsisten dengan Roster) -->
+        <!-- 4 KPI Summary Cards (100% Live DB) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Kru Onboard</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">128</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="crews.length">{{ count($initialCrews) }}</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Tersebar di seluruh armada aktif</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Onboard Normal</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">117</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="crews.filter(c => c.status === 'Onboard Aktif').length">{{ collect($initialCrews)->where('status', 'Onboard Aktif')->count() }}</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Masa kontrak berjalan normal</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Mendekati Offboard</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">8</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="crews.filter(c => c.status === 'Mendekati Offboard').length">{{ collect($initialCrews)->where('status', 'Mendekati Offboard')->count() }}</div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Jadwal turun dalam &le; 30 hari</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-rose-700 font-bold uppercase tracking-wider block">Kru Overstay</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5">3</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5" x-text="crews.filter(c => c.status.includes('Overstay')).length">{{ collect($initialCrews)->filter(fn ($c) => str_contains($c['status'], 'Overstay'))->count() }}</div>
                 <span class="text-[11px] text-rose-500 font-medium block mt-1">Melewati batas tanggal offboard</span>
             </div>
         </div>
@@ -166,7 +81,7 @@
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    <input type="text" x-model="searchQuery" placeholder="Cari nama kru, jabatan, kapal, atau pelabuhan..."
+                    <input type="text" x-model="searchQuery" placeholder="Cari nama kru, posisi, kapal, atau pelabuhan..."
                         class="w-full pl-10 pr-4 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] shadow-sm font-medium text-slate-800 placeholder-slate-400">
                 </div>
 
@@ -175,9 +90,9 @@
                         <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Kapal:</span>
                         <select x-model="filterKapal" class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Kapal</option>
-                            <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                            <option value="MV Samudra Raya">MV Samudra Raya</option>
-                            <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
+                            @foreach ($kapalNames as $kn)
+                                <option value="{{ $kn }}">{{ $kn }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -216,7 +131,7 @@
                             <thead>
                                 <tr class="bg-[#0B1E36] border-b border-slate-900 text-white font-bold uppercase text-[9px] tracking-wider">
                                     <th class="py-3 px-4 w-10 text-center">NO</th>
-                                    <th class="py-3 px-4">NAMA KRU &amp; JABATAN</th>
+                                    <th class="py-3 px-4">NAMA KRU &amp; POSISI</th>
                                     <th class="py-3 px-4">KAPAL SAAT INI</th>
                                     <th class="py-3 px-4">PELABUHAN</th>
                                     <th class="py-3 px-4">TANGGAL ONBOARD</th>
@@ -231,7 +146,7 @@
                                         <td class="py-3.5 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>
                                         <td class="py-3.5 px-4">
                                             <div class="font-bold text-slate-900" x-text="crew.nama"></div>
-                                            <div class="text-[11px] text-slate-600 mt-0.5" x-text="crew.jabatan"></div>
+                                            <div class="text-[11px] text-slate-600 mt-0.5" x-text="crew.posisi"></div>
                                             <div class="text-[10px] text-slate-400 font-mono" x-text="crew.noBukuPelaut"></div>
                                         </td>
                                         <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap" x-text="crew.kapal"></td>
@@ -269,7 +184,7 @@
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div>
                             <h4 class="text-base font-bold text-slate-900" x-text="selectedCrew ? selectedCrew.nama : ''"></h4>
-                            <p class="text-xs text-slate-500 mt-0.5" x-text="selectedCrew ? (selectedCrew.jabatan + ' • ' + selectedCrew.noBukuPelaut) : ''"></p>
+                            <p class="text-xs text-slate-500 mt-0.5" x-text="selectedCrew ? (selectedCrew.posisi + ' • ' + selectedCrew.noBukuPelaut) : ''"></p>
                         </div>
                         <button @click="showDetailModal = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>
                     </div>

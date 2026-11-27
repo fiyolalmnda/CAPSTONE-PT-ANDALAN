@@ -45,140 +45,7 @@
             this.notify(`Membuka WhatsApp untuk mengirim salinan SPM ke ${spm.kruOn}...`);
         },
 
-        spmList: [
-            {
-                noSurat: '042/SPM-AML/CREW/XI/2026',
-                refPlotting: 'ROT-2026-001',
-                tglSurat: '23 November 2026',
-                bulan: '11',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglEfektif: '25 November 2026',
-                jenisMutasi: 'Rotasi Antar Kru',
-                kruOn: 'Dimas Pratama',
-                jabatanOn: 'Cadet Deck',
-                noBukuPelautOn: 'SB-IDN-994102',
-                kruOff: 'Ardiansyah Pratama',
-                jabatanOff: 'Cadet Deck',
-                noBukuPelautOff: 'SB-IDN-102935',
-                alasanOff: 'Selesai Masa Kontrak',
-                waRaw: '6281234567801',
-                statusPelaksanaan: 'Menunggu Onboard',
-                statusBadge: 'amber',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            },
-            {
-                noSurat: '041/SPM-AML/CREW/XI/2026',
-                refPlotting: 'ROT-2026-001',
-                tglSurat: '22 November 2026',
-                bulan: '11',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglEfektif: '25 November 2026',
-                jenisMutasi: 'Rotasi Antar Kru',
-                kruOn: 'Fajar Nugraha',
-                jabatanOn: 'Able Seaman',
-                noBukuPelautOn: 'SB-IDN-449102',
-                kruOff: 'Rudi Hartono',
-                jabatanOff: 'Able Seaman',
-                noBukuPelautOff: 'SB-IDN-304104',
-                alasanOff: 'Cuti Tahunan',
-                waRaw: '6281234567802',
-                statusPelaksanaan: 'Menunggu Onboard',
-                statusBadge: 'amber',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            },
-            {
-                noSurat: '040/SPM-AML/CREW/XI/2026',
-                refPlotting: 'ROT-2026-000',
-                tglSurat: '15 November 2026',
-                bulan: '11',
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglEfektif: '18 November 2026',
-                jenisMutasi: 'Onboard',
-                kruOn: 'Capt. Haryanto',
-                jabatanOn: 'Master / Captain',
-                noBukuPelautOn: 'SB-IDN-110294',
-                kruOff: 'Capt. Bambang S.',
-                jabatanOff: 'Master / Captain',
-                noBukuPelautOff: 'SB-IDN-109281',
-                alasanOff: 'Rotasi Antar Armada',
-                waRaw: '6281234567810',
-                statusPelaksanaan: 'Selesai (Sudah Onboard)',
-                statusBadge: 'emerald',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            },
-            {
-                noSurat: '039/SPM-AML/CREW/XI/2026',
-                refPlotting: 'ROT-2026-005',
-                tglSurat: '10 November 2026',
-                bulan: '11',
-                kapal: 'MV Laut Sejahtera',
-                pelabuhan: 'Pelabuhan Tanjung Priok',
-                tglEfektif: '14 November 2026',
-                jenisMutasi: 'Rotasi Antar Kru',
-                kruOn: 'Indra Permana',
-                jabatanOn: 'Second Officer',
-                noBukuPelautOn: 'SB-IDN-881920',
-                kruOff: 'Agus Wijaya',
-                jabatanOff: 'Second Officer',
-                noBukuPelautOff: 'SB-IDN-102933',
-                alasanOff: 'Cuti Menikah',
-                waRaw: '6281234567811',
-                statusPelaksanaan: 'Selesai (Sudah Onboard)',
-                statusBadge: 'emerald',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            },
-            {
-                noSurat: '038/SPM-AML/CREW/X/2026',
-                refPlotting: 'ROT-2026-OCT-04',
-                tglSurat: '28 Oktober 2026',
-                bulan: '10',
-                kapal: 'MV Baruna Jaya',
-                pelabuhan: 'Pelabuhan Kalimantan',
-                tglEfektif: '01 November 2026',
-                jenisMutasi: 'Offboard',
-                kruOn: '-',
-                jabatanOn: '-',
-                noBukuPelautOn: '-',
-                kruOff: 'Rian Setyawan',
-                jabatanOff: 'Oiler',
-                noBukuPelautOff: 'SB-IDN-304109',
-                alasanOff: 'Pengunduran Diri (Resign)',
-                waRaw: '6281234567812',
-                statusPelaksanaan: 'Selesai (Offboard)',
-                statusBadge: 'slate',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            },
-            {
-                noSurat: '037/SPM-AML/CREW/X/2026',
-                refPlotting: 'ROT-2026-OCT-02',
-                tglSurat: '15 Oktober 2026',
-                bulan: '10',
-                kapal: 'MV Samudra Raya',
-                pelabuhan: 'Pelabuhan Banyuwangi',
-                tglEfektif: '20 Oktober 2026',
-                jenisMutasi: 'Rotasi Antar Kru',
-                kruOn: 'Syamsul Bahri',
-                jabatanOn: 'Chief Engineer',
-                noBukuPelautOn: 'SB-IDN-330192',
-                kruOff: 'Irwan Setiadi',
-                jabatanOff: 'Chief Engineer',
-                noBukuPelautOff: 'SB-IDN-203841',
-                alasanOff: 'Pensiun Normal',
-                waRaw: '6281234567813',
-                statusPelaksanaan: 'Selesai (Sudah Onboard)',
-                statusBadge: 'emerald',
-                penandatangan: 'Ir. Budi Hartono',
-                jabatanTtd: 'Crewing Executive & VP Marine HR'
-            }
-        ],
+        spmList: {{ \Illuminate\Support\Js::from($initialSpm) }},
 
         get filteredSpm() {
             return this.spmList.filter(s => {
@@ -187,7 +54,7 @@
                     s.kapal.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     s.kruOn.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     s.kruOff.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-                    s.jabatanOn.toLowerCase().includes(this.searchQuery.toLowerCase());
+                    s.posisiOn.toLowerCase().includes(this.searchQuery.toLowerCase());
 
                 const matchKapal = this.selectedKapal === 'semua' || s.kapal === this.selectedKapal;
                 const matchJenis = this.selectedJenis === 'semua' || s.jenisMutasi === this.selectedJenis;
@@ -212,19 +79,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total SPM Diterbitkan</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">42</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="spmList.length">{{ count($initialSpm) }}</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Arsip legal penugasan pelaut</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">SPM Bulan Ini</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5">4</div>
-                <span class="text-[11px] text-amber-600 font-medium block mt-1">2 SPM dalam proses onboard</span>
+                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">SPM Dalam Proses Onboard</span>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="spmList.filter(s => s.dbStatus !== 'Selesai' && s.dbStatus !== 'Dibatalkan').length">{{ collect($initialSpm)->whereNotIn('dbStatus', ['Selesai', 'Dibatalkan'])->count() }}</div>
+                <span class="text-[11px] text-amber-600 font-medium block mt-1">Menunggu pelaksanaan onboard kru</span>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Pelaut Berhasil Dimutasi</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">38</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="spmList.filter(s => s.dbStatus === 'Selesai').length">{{ collect($initialSpm)->where('dbStatus', 'Selesai')->count() }}</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Handover kapal berlangsung tertib</span>
             </div>
         </div>
@@ -262,9 +129,9 @@
                         <select x-model="selectedKapal"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Kapal</option>
-                            <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                            <option value="MV Samudra Raya">MV Samudra Raya</option>
-                            <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
+                            @foreach ($kapalNames as $kn)
+                                <option value="{{ $kn }}">{{ $kn }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -341,7 +208,7 @@
                                         <!-- Kru Naik (Onboard) -->
                                         <td class="py-3.5 px-4">
                                             <div class="font-bold text-slate-900" x-text="spm.kruOn"></div>
-                                            <div class="text-[11px] text-slate-600 font-medium" x-text="spm.jabatanOn">
+                                            <div class="text-[11px] text-slate-600 font-medium" x-text="spm.posisiOn">
                                             </div>
                                             <div class="text-[10px] text-slate-400 font-mono" x-text="spm.noBukuPelautOn">
                                             </div>
@@ -350,7 +217,7 @@
                                         <!-- Kru Turun (Offboard) -->
                                         <td class="py-3.5 px-4">
                                             <div class="font-bold text-slate-900" x-text="spm.kruOff"></div>
-                                            <div class="text-[11px] text-slate-600 font-medium" x-text="spm.jabatanOff">
+                                            <div class="text-[11px] text-slate-600 font-medium" x-text="spm.posisiOff">
                                             </div>
                                             <div class="text-[10px] text-slate-400 font-mono" x-text="spm.noBukuPelautOff">
                                             </div>
@@ -475,14 +342,14 @@
                                 <div>
                                     <span class="text-slate-400 block text-[10px]">Nama Kru Naik (Onboard):</span>
                                     <strong class="text-slate-900 text-sm" x-text="selectedSpm.kruOn"></strong>
-                                    <div class="text-slate-600 font-semibold" x-text="selectedSpm.jabatanOn"></div>
+                                    <div class="text-slate-600 font-semibold" x-text="selectedSpm.posisiOn"></div>
                                     <div class="text-[10px] text-slate-400 font-mono"
                                         x-text="'Buku Pelaut: ' + selectedSpm.noBukuPelautOn"></div>
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block text-[10px]">Kru Turun (Offboard):</span>
                                     <strong class="text-slate-900 text-sm" x-text="selectedSpm.kruOff"></strong>
-                                    <div class="text-slate-600 font-semibold" x-text="selectedSpm.jabatanOff"></div>
+                                    <div class="text-slate-600 font-semibold" x-text="selectedSpm.posisiOff"></div>
                                     <div class="text-[10px] text-slate-400 font-mono"
                                         x-text="'Buku Pelaut: ' + selectedSpm.noBukuPelautOff"></div>
                                 </div>
@@ -535,7 +402,7 @@
 
                                 <div class="text-xs font-bold text-slate-900 underline" x-text="selectedSpm.penandatangan">
                                 </div>
-                                <div class="text-[10px] text-slate-500 font-semibold" x-text="selectedSpm.jabatanTtd"></div>
+                                <div class="text-[10px] text-slate-500 font-semibold" x-text="selectedSpm.posisiTtd"></div>
                             </div>
                         </div>
                     </div>

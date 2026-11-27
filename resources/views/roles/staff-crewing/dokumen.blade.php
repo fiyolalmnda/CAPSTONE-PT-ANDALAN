@@ -5,145 +5,41 @@
 @section('page-subtitle', 'Monitoring masa berlaku dokumen sertifikasi pelaut (MCU, Sertifikat, Buku Pelaut).')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        filterJenis: 'semua',
-        filterStatus: 'semua',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        searchQuery: "",
+        filterJenis: "semua",
+        filterStatus: "semua",
         showAddModal: false,
         showDetailModal: false,
         selectedDoc: null,
-        toast: { show: false, message: '' },
+        toast: { show: false, message: "" },
+        csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
         form: {
-            kru: '',
-            jabatan: 'Deck Cadet',
-            jenis: 'MCU',
-            nomor: '',
-            expired: '',
-            status: 'Valid Aktif'
+            kru: "",
+            posisi: "",
+            jenis: "",
+            nomor: "",
+            expired: "",
+            status: ""
         },
-        docs: [
-            {
-                id: 1,
-                kru: 'Dimas Pratama (Deck Cadet)',
-                nama_kru: 'Dimas Pratama',
-                jabatan: 'Deck Cadet',
-                jenis: 'MCU',
-                nomor: 'MCU-2025-8812',
-                expired: '01 November 2026',
-                expiredDetail: '01 November 2026 (Lewat 2 hari)',
-                status: 'Kedaluwarsa',
-                file: 'MCU_DimasPratama_2025.pdf',
-                catatan: 'Pemeriksaan kesehatan tahunan pelaut kedaluwarsa. Perlu MCU ulang.'
-            },
-            {
-                id: 2,
-                kru: 'Fajar Nugraha (Electrician)',
-                nama_kru: 'Fajar Nugraha',
-                jabatan: 'Electrician',
-                jenis: 'Buku Pelaut',
-                nomor: 'SB-IDN-449102',
-                expired: '15 November 2026',
-                expiredDetail: '15 November 2026 (12 hari lagi)',
-                status: 'Segera Berakhir',
-                file: 'SeamanBook_FajarNugraha.pdf',
-                catatan: 'Masa berlaku buku pelaut tersisa kurang dari 30 hari, segera proses endorsement.'
-            },
-            {
-                id: 3,
-                kru: 'Ahmad Fauzan (Chief Officer)',
-                nama_kru: 'Ahmad Fauzan',
-                jabatan: 'Chief Officer',
-                jenis: 'Sertifikat',
-                nomor: 'BST-STCW-9921',
-                expired: '14 Agustus 2028',
-                expiredDetail: '14 Agustus 2028',
-                status: 'Valid Aktif',
-                file: 'BST_AhmadFauzan.pdf',
-                catatan: 'Sertifikat standar keselamatan dasar STCW aktif dan terverifikasi.'
-            },
-            {
-                id: 4,
-                kru: 'Rizky Maulana (2nd Engineer)',
-                nama_kru: 'Rizky Maulana',
-                jabatan: '2nd Engineer',
-                jenis: 'Sertifikat',
-                nomor: 'X1289410',
-                expired: '22 Mei 2029',
-                expiredDetail: '22 Mei 2029',
-                status: 'Valid Aktif',
-                file: 'Paspor_RizkyMaulana.pdf',
-                catatan: 'Paspor pelaut internasional berlaku untuk penugasan luar negeri.'
-            },
-            {
-                id: 5,
-                kru: 'Hendra Wijaya (Chief Engineer)',
-                nama_kru: 'Hendra Wijaya',
-                jabatan: 'Chief Engineer',
-                jenis: 'Sertifikat',
-                nomor: 'COC-CLASS-I-9011',
-                expired: '10 Oktober 2027',
-                expiredDetail: '10 Oktober 2027',
-                status: 'Valid Aktif',
-                file: 'CoC_Class1_HendraWijaya.pdf',
-                catatan: 'Ijazah Pelaut Ahli Teknika Tingkat I (ATT-I) terverifikasi di Dirjen Perhubungan Laut.'
-            },
-            {
-                id: 6,
-                kru: 'Budi Santoso (Able Seaman)',
-                nama_kru: 'Budi Santoso',
-                jabatan: 'Able Seaman',
-                jenis: 'Buku Pelaut',
-                nomor: 'SB-IDN-331209',
-                expired: '05 Desember 2026',
-                expiredDetail: '05 Desember 2026 (18 hari lagi)',
-                status: 'Segera Berakhir',
-                file: 'SeamanBook_BudiSantoso.pdf',
-                catatan: 'Harap koordinasi dengan syahbandar setempat untuk perpanjangan masa aktif.'
-            },
-            {
-                id: 7,
-                kru: 'Capt. Bambang S. (Master)',
-                nama_kru: 'Capt. Bambang S.',
-                jabatan: 'Master / Nakhoda',
-                jenis: 'MCU',
-                nomor: 'MCU-2026-1102',
-                expired: '28 Oktober 2026',
-                expiredDetail: '28 Oktober 2026 (Lewat 5 hari)',
-                status: 'Kedaluwarsa',
-                file: 'MCU_CaptBambang.pdf',
-                catatan: 'Wajib menyerahkan surat keterangan Fit to Work terbaru dari klinik rujukan.'
-            },
-            {
-                id: 8,
-                kru: 'Dedi Kurniawan (Oiler)',
-                nama_kru: 'Dedi Kurniawan',
-                jabatan: 'Oiler',
-                jenis: 'Sertifikat',
-                nomor: 'BST-STCW-8820',
-                expired: '19 Maret 2029',
-                expiredDetail: '19 Maret 2029',
-                status: 'Valid Aktif',
-                file: 'BST_DediKurniawan.pdf',
-                catatan: 'Pelatihan keselamatan STCW valid untuk 5 tahun ke depan.'
-            }
-        ],
+        docs: @json($initialDocs, JSON_HEX_APOS),
         get filteredDocs() {
             return this.docs.filter(doc => {
-                const matchesSearch = !this.searchQuery || 
+                const matchesSearch = !this.searchQuery ||
                     doc.kru.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     doc.jenis.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
                     doc.nomor.toLowerCase().includes(this.searchQuery.toLowerCase());
 
-                const matchesJenis = (this.filterJenis === 'semua') || (doc.jenis === this.filterJenis);
-                const matchesStatus = (this.filterStatus === 'semua') || (doc.status === this.filterStatus);
+                const matchesJenis = (this.filterJenis === "semua") || (doc.jenis === this.filterJenis);
+                const matchesStatus = (this.filterStatus === "semua") || (doc.status === this.filterStatus);
 
                 return matchesSearch && matchesJenis && matchesStatus;
             });
         },
         resetFilters() {
-            this.searchQuery = '';
-            this.filterJenis = 'semua';
-            this.filterStatus = 'semua';
+            this.searchQuery = "";
+            this.filterJenis = "semua";
+            this.filterStatus = "semua";
         },
         openDetail(doc) {
             this.selectedDoc = doc;
@@ -159,42 +55,37 @@
             this.toast.show = true;
             setTimeout(() => this.toast.show = false, 4000);
         },
-        saveDocument() {
-            if (!this.form.kru || !this.form.nomor || !this.form.expired) {
-                alert('Mohon lengkapi Nama Kru, Nomor Sertifikat, dan Tanggal Berakhir.');
-                return;
+        openAddModal() {
+            this.form = { kru: "", posisi: "", jenis: "", nomor: "", expired: "", status: "" };
+            this.showAddModal = true;
+        },
+        async saveDocument() {
+            try {
+                const res = await fetch("{{ route("staff-crewing.dokumen.store") }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": this.csrfToken
+                    },
+                    body: JSON.stringify(this.form)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan dokumen.");
+                    alert(err);
+                    return;
+                }
+                this.docs.unshift(data.doc);
+                this.showAddModal = false;
+                this.toast.message = data.message;
+                this.toast.show = true;
+                setTimeout(() => this.toast.show = false, 4000);
+            } catch (e) {
+                alert("Gagal menyimpan dokumen ke database.");
             }
-
-            const newId = this.docs.length + 1;
-            this.docs.unshift({
-                id: newId,
-                kru: `${this.form.kru} (${this.form.jabatan})`,
-                nama_kru: this.form.kru,
-                jabatan: this.form.jabatan,
-                jenis: this.form.jenis,
-                nomor: this.form.nomor,
-                expired: this.form.expired,
-                expiredDetail: this.form.expired,
-                status: this.form.status,
-                file: `${this.form.jenis.replace(/[^a-zA-Z0-9]/g, '_')}_${this.form.kru.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
-                catatan: 'Dokumen baru diverifikasi oleh Staff Crewing.'
-            });
-
-            this.showAddModal = false;
-            this.toast.message = `Dokumen ${this.form.jenis} untuk ${this.form.kru} berhasil diverifikasi!`;
-            this.toast.show = true;
-            setTimeout(() => this.toast.show = false, 4000);
-
-            this.form = {
-                kru: '',
-                jabatan: 'Deck Cadet',
-                jenis: 'MCU',
-                nomor: '',
-                expired: '',
-                status: 'Valid Aktif'
-            };
         }
-    }">
+    }'>
 
         <!-- Toast Notification (Pojok kanan atas, auto-hide) -->
         <div x-cloak x-show="toast.show" x-transition.opacity.duration.300ms
@@ -215,7 +106,7 @@
 
         <!-- Action Row (Hanya Tombol Verifikasi Dokumen Baru di Kanan) -->
         <div class="flex items-center justify-end">
-            <button @click="showAddModal = true"
+            <button @click="openAddModal()"
                 class="inline-flex items-center gap-2 px-4 py-2 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-semibold rounded-lg shadow-sm transition cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -402,29 +293,31 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-800 mb-1">Nama Kru <span class="text-rose-500">*</span></label>
-                                <input type="text" x-model="form.kru" required placeholder="Contoh: Dimas Pratama"
+                                <input type="text" list="kruDokumenDbList" x-model="form.kru" required placeholder="Ketik atau pilih nama kru..."
                                     class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800">
+                                <datalist id="kruDokumenDbList">
+                                    @foreach ($kruOptions as $ko)
+                                        <option value="{{ $ko['nama'] }}">{{ $ko['posisi'] }}</option>
+                                    @endforeach
+                                </datalist>
                             </div>
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-800 mb-1">Posisi / Jabatan <span class="text-rose-500">*</span></label>
-                                    <select x-model="form.jabatan"
+                                    <label class="block text-xs font-bold text-slate-800 mb-1">Posisi <span class="text-rose-500">*</span></label>
+                                    <select x-model="form.posisi" required
                                         class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800">
-                                        <option>Deck Cadet</option>
-                                        <option>Electrician</option>
-                                        <option>Chief Officer</option>
-                                        <option>2nd Engineer</option>
-                                        <option>Chief Engineer</option>
-                                        <option>Able Seaman</option>
-                                        <option>Master / Nakhoda</option>
-                                        <option>Oiler</option>
+                                        <option value="" disabled>-- Pilih Posisi --</option>
+                                        @foreach ($posisiList as $pos)
+                                            <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-800 mb-1">Jenis Dokumen <span class="text-rose-500">*</span></label>
-                                    <select x-model="form.jenis"
+                                    <select x-model="form.jenis" required
                                         class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800">
+                                        <option value="" disabled>-- Pilih Jenis --</option>
                                         <option value="MCU">MCU</option>
                                         <option value="Sertifikat">Sertifikat</option>
                                         <option value="Buku Pelaut">Buku Pelaut</option>
@@ -447,8 +340,9 @@
 
                             <div>
                                 <label class="block text-xs font-bold text-slate-800 mb-1">Status Kelayakan Awal</label>
-                                <select x-model="form.status"
+                                <select x-model="form.status" required
                                     class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800">
+                                    <option value="" disabled>-- Pilih Status --</option>
                                     <option value="Valid Aktif">Valid Aktif</option>
                                     <option value="Segera Berakhir">Segera Berakhir</option>
                                     <option value="Kedaluwarsa">Kedaluwarsa</option>

@@ -5,11 +5,11 @@
 @section('page-subtitle', 'Ringkasan kebutuhan, ketersediaan kru, hasil plotting, dan rencana crew change.')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        periode: 'November 2026',
-        filterKapal: 'semua',
-        filterPosisi: 'semua',
-        toastMessage: '',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        periode: "November 2026",
+        filterKapal: "semua",
+        filterPosisi: "semua",
+        toastMessage: "",
         showToast: false,
 
         notify(msg) {
@@ -19,42 +19,32 @@
         },
 
         resetFilter() {
-            this.periode = 'November 2026';
-            this.filterKapal = 'semua';
-            this.filterPosisi = 'semua';
-            this.notify('Filter dashboard berhasil direset.');
+            this.periode = "November 2026";
+            this.filterKapal = "semua";
+            this.filterPosisi = "semua";
+            this.notify("Filter dashboard berhasil direset.");
         },
 
-        plottingList: [
-            { no: 1, nama: 'Agus Wijaya', posisi: 'Mualim II', kapal: 'MV Baruna Jaya', kapalLabel: 'MV Baruna Jaya (Kapal A)', tanggal: '20 November 2026', status: 'Menunggu Persetujuan' },
-            { no: 2, nama: 'Dedi Kurniawan', posisi: 'Oiler', kapal: 'MV Samudra Raya', kapalLabel: 'MV Samudra Raya (Kapal B)', tanggal: '25 November 2026', status: 'Menunggu Persetujuan' },
-            { no: 3, nama: 'Yanto Suroso', posisi: 'Masinis III', kapal: 'MV Laut Sejahtera', kapalLabel: 'MV Laut Sejahtera (Kapal C)', tanggal: '30 November 2026', status: 'Disetujui' },
-            { no: 4, nama: 'Rudi Hartono', posisi: 'Juru Mudi', kapal: 'MV Baruna Jaya', kapalLabel: 'MV Baruna Jaya (Kapal A)', tanggal: '02 Desember 2026', status: 'Perlu Revisi' }
-        ],
+        plottingList: @json($plottingList, JSON_HEX_APOS),
 
-        crewChangeList: [
-            { no: 1, tanggal: '20 November 2026', kapal: 'MV Baruna Jaya', kapalLabel: 'MV Baruna Jaya (Kapal A)', posisi: 'Mualim II', kruKeluar: 'Agus Wijaya', kruPengganti: 'Budi Santoso', status: 'Terjadwal' },
-            { no: 2, tanggal: '25 November 2026', kapal: 'MV Samudra Raya', kapalLabel: 'MV Samudra Raya (Kapal B)', posisi: 'Oiler', kruKeluar: 'Dedi Kurniawan', kruPengganti: '-', status: 'Belum Ditentukan' },
-            { no: 3, tanggal: '30 November 2026', kapal: 'MV Laut Sejahtera', kapalLabel: 'MV Laut Sejahtera (Kapal C)', posisi: 'Masinis III', kruKeluar: 'Rudi Hartono', kruPengganti: 'Eko Prasetyo', status: 'Terjadwal' },
-            { no: 4, tanggal: '05 Desember 2026', kapal: 'MV Baruna Jaya', kapalLabel: 'MV Baruna Jaya (Kapal A)', posisi: 'Juru Mudi', kruKeluar: 'Yanto Suroso', kruPengganti: '-', status: 'Belum Ditentukan' }
-        ],
+        crewChangeList: @json($crewChangeList, JSON_HEX_APOS),
 
         get filteredPlotting() {
             return this.plottingList.filter(item => {
-                const matchKapal = this.filterKapal === 'semua' || item.kapal === this.filterKapal;
-                const matchPosisi = this.filterPosisi === 'semua' || item.posisi === this.filterPosisi;
+                const matchKapal = this.filterKapal === "semua" || item.kapal === this.filterKapal;
+                const matchPosisi = this.filterPosisi === "semua" || item.posisi === this.filterPosisi;
                 return matchKapal && matchPosisi;
             });
         },
 
         get filteredCrewChange() {
             return this.crewChangeList.filter(item => {
-                const matchKapal = this.filterKapal === 'semua' || item.kapal === this.filterKapal;
-                const matchPosisi = this.filterPosisi === 'semua' || item.posisi === this.filterPosisi;
+                const matchKapal = this.filterKapal === "semua" || item.kapal === this.filterKapal;
+                const matchPosisi = this.filterPosisi === "semua" || item.posisi === this.filterPosisi;
                 return matchKapal && matchPosisi;
             });
         }
-    }">
+    }'>
 
         <!-- Toast Notification -->
         <div x-cloak x-show="showToast" x-transition
@@ -98,9 +88,9 @@
                     <span class="text-slate-500 font-medium">Kapal:</span>
                     <select x-model="filterKapal" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
                         <option value="semua">Semua Kapal</option>
-                        <option value="MV Baruna Jaya">MV Baruna Jaya (Kapal A)</option>
-                        <option value="MV Samudra Raya">MV Samudra Raya (Kapal B)</option>
-                        <option value="MV Laut Sejahtera">MV Laut Sejahtera (Kapal C)</option>
+                        @foreach ($kapalNames as $kn)
+                            <option value="{{ $kn }}">{{ $kn }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -109,11 +99,9 @@
                     <span class="text-slate-500 font-medium">Posisi:</span>
                     <select x-model="filterPosisi" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
                         <option value="semua">Semua Posisi</option>
-                        <option value="Mualim II">Mualim II</option>
-                        <option value="Masinis III">Masinis III</option>
-                        <option value="Oiler">Oiler</option>
-                        <option value="Juru Mudi">Juru Mudi</option>
-                        <option value="Nahkoda">Nahkoda</option>
+                        @foreach ($posisiNames as $pn)
+                            <option value="{{ $pn }}">{{ $pn }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -142,7 +130,7 @@
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Kebutuhan Kru</span>
                     <div class="text-2xl font-black text-slate-900 mt-0.5">
-                        12 <span class="text-xs font-normal text-slate-900">kebutuhan</span>
+                        {{ $kebutuhanKru }} <span class="text-xs font-normal text-slate-900">kebutuhan</span>
                     </div>
                 </div>
             </div>
@@ -162,7 +150,7 @@
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Kru Tersedia</span>
                     <div class="text-2xl font-black text-slate-900 mt-0.5">
-                        35 <span class="text-xs font-normal text-slate-900">orang</span>
+                        {{ $kruTersedia }} <span class="text-xs font-normal text-slate-900">orang</span>
                     </div>
                 </div>
             </div>
@@ -182,7 +170,7 @@
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Pengganti Belum Ditentukan</span>
                     <div class="text-2xl font-black text-slate-900 mt-0.5">
-                        5 <span class="text-xs font-normal text-slate-900">rencana</span>
+                        {{ $belumDitentukan }} <span class="text-xs font-normal text-slate-900">rencana</span>
                     </div>
                 </div>
             </div>
@@ -205,7 +193,7 @@
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block">Crew Change Mendatang</span>
                     <div class="text-2xl font-black text-slate-900 mt-0.5">
-                        8 <span class="text-xs font-normal text-slate-900">jadwal</span>
+                        {{ $crewChangeMendatang }} <span class="text-xs font-normal text-slate-900">jadwal</span>
                     </div>
                 </div>
             </div>
@@ -223,55 +211,31 @@
                         </svg>
                         Kebutuhan Kru Berdasarkan Posisi
                     </h3>
-                    <span class="text-[10px] text-slate-400 font-semibold">Total: 12 Kebutuhan</span>
+                    <span class="text-[10px] text-slate-400 font-semibold">Total: {{ $kebutuhanKru }} Kebutuhan</span>
                 </div>
 
                 <div class="py-5">
-                    <div class="flex items-end justify-between gap-4 h-44 px-5 border-b border-slate-200 relative">
-                        <!-- Y-Axis Labels -->
-                        <div class="absolute left-0 top-0 bottom-0 flex flex-col justify-between text-[10px] text-slate-400 select-none">
-                            <span>5</span>
-                            <span>4</span>
-                            <span>3</span>
-                            <span>2</span>
-                            <span>1</span>
-                            <span>0</span>
+                    @if ($posisiChartItems->isEmpty())
+                        <div class="h-44 flex items-center justify-center text-xs text-slate-400 font-medium">
+                            Belum ada data kebutuhan posisi pada pengajuan plotting.
+                        </div>
+                    @else
+                        <div class="flex items-end justify-between gap-4 h-44 px-5 border-b border-slate-200 relative">
+                            @foreach ($posisiChartItems as $item)
+                                @php $barPct = max(12, (int) round(($item['count'] / $maxPosisiNeed) * 100)); @endphp
+                                <div class="flex-1 flex flex-col items-center h-full justify-end">
+                                    <span class="text-[11px] font-bold text-slate-800 mb-1">{{ $item['count'] }}</span>
+                                    <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: {{ $barPct }}%;"></div>
+                                </div>
+                            @endforeach
                         </div>
 
-                        <!-- Mualim II: 4/5 = 80% -->
-                        <div class="flex-1 flex flex-col items-center h-full justify-end">
-                            <span class="text-[11px] font-bold text-slate-800 mb-1">4</span>
-                            <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: 80%;"></div>
+                        <div class="flex items-center justify-between text-center pt-2 px-5 text-[10px] font-semibold text-slate-700">
+                            @foreach ($posisiChartItems as $item)
+                                <div class="flex-1 truncate px-1" title="{{ $item['label'] }}">{{ $item['label'] }}</div>
+                            @endforeach
                         </div>
-                        <!-- Masinis III: 3/5 = 60% -->
-                        <div class="flex-1 flex flex-col items-center h-full justify-end">
-                            <span class="text-[11px] font-bold text-slate-800 mb-1">3</span>
-                            <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: 60%;"></div>
-                        </div>
-                        <!-- Oiler: 2/5 = 40% -->
-                        <div class="flex-1 flex flex-col items-center h-full justify-end">
-                            <span class="text-[11px] font-bold text-slate-800 mb-1">2</span>
-                            <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: 40%;"></div>
-                        </div>
-                        <!-- Juru Mudi: 2/5 = 40% -->
-                        <div class="flex-1 flex flex-col items-center h-full justify-end">
-                            <span class="text-[11px] font-bold text-slate-800 mb-1">2</span>
-                            <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: 40%;"></div>
-                        </div>
-                        <!-- Nahkoda: 1/5 = 20% -->
-                        <div class="flex-1 flex flex-col items-center h-full justify-end">
-                            <span class="text-[11px] font-bold text-slate-800 mb-1">1</span>
-                            <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: 20%;"></div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between text-center pt-2 px-5 text-[11px] font-semibold text-slate-700">
-                        <div class="flex-1">Mualim II</div>
-                        <div class="flex-1">Masinis III</div>
-                        <div class="flex-1">Oiler</div>
-                        <div class="flex-1">Juru Mudi</div>
-                        <div class="flex-1">Nahkoda</div>
-                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -286,7 +250,7 @@
                             Ketersediaan dan Kebutuhan Kru per Kapal
                         </h3>
                         <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span> Ketersediaan</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span> Onboard</span>
                             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-purple-400"></span> Kebutuhan</span>
                             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Selisih</span>
                         </div>
@@ -298,65 +262,38 @@
                                 <thead>
                                     <tr class="bg-[#0B1E36] text-white font-bold uppercase text-[9px] tracking-wider border-b border-slate-800">
                                         <th rowspan="2" class="py-2.5 px-3 text-left border-r border-slate-800">KAPAL</th>
-                                        <th colspan="5" class="py-2 px-2 border-r border-slate-800">POSISI (TERSEDIA / KEBUTUHAN)</th>
+                                        <th colspan="{{ $matrixPosisiList->count() }}" class="py-2 px-2 border-r border-slate-800">POSISI (ONBOARD / KEBUTUHAN)</th>
                                         <th colspan="3" class="py-2 px-2">TOTAL</th>
                                     </tr>
                                     <tr class="bg-[#0B1E36] text-slate-200 font-semibold text-[9px] border-b border-slate-900">
-                                        <th class="py-2 px-2">Mualim II</th>
-                                        <th class="py-2 px-2">Masinis III</th>
-                                        <th class="py-2 px-2">Oiler</th>
-                                        <th class="py-2 px-2">Juru Mudi</th>
-                                        <th class="py-2 px-2 border-r border-slate-800">Nahkoda</th>
-                                        <th class="py-2 px-2">Tersedia</th>
+                                        @foreach ($matrixPosisiList as $pos)
+                                            <th class="py-2 px-2 {{ $loop->last ? 'border-r border-slate-800' : '' }}">{{ $pos->nama_posisi }}</th>
+                                        @endforeach
+                                        <th class="py-2 px-2">Onboard</th>
                                         <th class="py-2 px-2">Kebutuhan</th>
                                         <th class="py-2 px-2">Selisih</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">MV Baruna Jaya (Kapal A)</td>
-                                        <td class="py-2.5 px-2">3 / 2</td>
-                                        <td class="py-2.5 px-2">2 / 1</td>
-                                        <td class="py-2.5 px-2">4 / 2</td>
-                                        <td class="py-2.5 px-2">2 / 1</td>
-                                        <td class="py-2.5 px-2 border-r border-slate-100">1 / 1</td>
-                                        <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">12</td>
-                                        <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">7</td>
-                                        <td class="py-2.5 px-2 font-bold text-emerald-700 bg-emerald-50/40">+5</td>
-                                    </tr>
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">MV Samudra Raya (Kapal B)</td>
-                                        <td class="py-2.5 px-2">1 / 1</td>
-                                        <td class="py-2.5 px-2">2 / 2</td>
-                                        <td class="py-2.5 px-2">2 / 1</td>
-                                        <td class="py-2.5 px-2">1 / 1</td>
-                                        <td class="py-2.5 px-2 border-r border-slate-100">0 / 0</td>
-                                        <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">6</td>
-                                        <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">5</td>
-                                        <td class="py-2.5 px-2 font-bold text-emerald-700 bg-emerald-50/40">+1</td>
-                                    </tr>
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">MV Laut Sejahtera (Kapal C)</td>
-                                        <td class="py-2.5 px-2">2 / 1</td>
-                                        <td class="py-2.5 px-2">1 / 0</td>
-                                        <td class="py-2.5 px-2">3 / 1</td>
-                                        <td class="py-2.5 px-2">1 / 0</td>
-                                        <td class="py-2.5 px-2 border-r border-slate-100">1 / 0</td>
-                                        <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">8</td>
-                                        <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">2</td>
-                                        <td class="py-2.5 px-2 font-bold text-emerald-700 bg-emerald-50/40">+6</td>
-                                    </tr>
-                                    <tr class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
-                                        <td class="py-2.5 px-3 text-left border-r border-slate-200">Total</td>
-                                        <td class="py-2.5 px-2">6 / 4</td>
-                                        <td class="py-2.5 px-2">5 / 3</td>
-                                        <td class="py-2.5 px-2">9 / 4</td>
-                                        <td class="py-2.5 px-2">4 / 2</td>
-                                        <td class="py-2.5 px-2 border-r border-slate-200">2 / 1</td>
-                                        <td class="py-2.5 px-2 text-blue-800 bg-blue-100/50">26</td>
-                                        <td class="py-2.5 px-2 text-purple-800 bg-purple-100/50">12</td>
-                                        <td class="py-2.5 px-2 text-emerald-800 bg-emerald-100/50">+14</td>
-                                    </tr>
+                                    @forelse ($kapalMatrix as $row)
+                                        <tr class="hover:bg-slate-50/80 transition">
+                                            <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">{{ $row['kapal'] }}</td>
+                                            @foreach ($row['cells'] as $cell)
+                                                <td class="py-2.5 px-2 {{ $loop->last ? 'border-r border-slate-100' : '' }}">{{ $cell['onboard'] }} / {{ $cell['need'] }}</td>
+                                            @endforeach
+                                            <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">{{ $row['totalTersedia'] }}</td>
+                                            <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">{{ $row['totalKebutuhan'] }}</td>
+                                            <td class="py-2.5 px-2 font-bold {{ $row['selisih'] >= 0 ? 'text-emerald-700 bg-emerald-50/40' : 'text-rose-700 bg-rose-50/40' }}">
+                                                {{ $row['selisih'] > 0 ? '+' . $row['selisih'] : $row['selisih'] }}
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="{{ $matrixPosisiList->count() + 4 }}" class="py-6 text-center text-slate-400 font-medium">
+                                                Belum ada data kapal terdaftar di database.
+                                            </td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
                         </div>

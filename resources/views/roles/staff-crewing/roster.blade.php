@@ -30,42 +30,21 @@
                 get detailAllCrews() {
                     if (!this.selectedRoster) return [];
                     const roster = this.selectedRoster;
-                    const replaced = [];
-                    const usedNames = new Set();
 
-                    (roster.crews || []).forEach(c => {
-                        const isRep = Boolean(c.diganti || (c.kruOnboard && c.kruOffboard && c.kruOnboard !== c.kruOffboard));
-                        if (isRep) {
-                            const offName = (c.kruOffboard || c.nama || '-').trim();
-                            const onName = (c.kruOnboard || c.kruPengganti || '-').trim();
-                            replaced.push({
-                                posisi: c.posisi || 'Crew',
-                                kruOffboard: offName,
-                                kruOnboard: onName,
-                                isReplaced: true,
-                                statusText: 'Diganti'
-                            });
-                            if (offName && offName !== '-') usedNames.add(offName.toLowerCase());
-                            if (onName && onName !== '-') usedNames.add(onName.toLowerCase());
-                        }
+                    return (roster.crews || []).map((c, idx) => {
+                        const offName = (c.kruOffboard || '-').trim();
+                        const onName = (c.kruOnboard && c.kruOnboard !== '-' ? c.kruOnboard : (c.nama || '-')).trim();
+                        const isRep = Boolean(c.diganti || (offName && offName !== '-' && onName && onName !== '-' && onName !== offName));
+
+                        return {
+                            no: idx + 1,
+                            posisi: c.posisi || '-',
+                            kruOffboard: isRep ? offName : '-',
+                            kruOnboard: onName,
+                            isReplaced: isRep,
+                            statusText: isRep ? 'Diganti' : 'Onboard'
+                        };
                     });
-
-                    const staying = [];
-                    const fullList = this.getFullCrewList(roster);
-                    fullList.forEach(fc => {
-                        const lower = (fc.nama || '').trim().toLowerCase();
-                        if (usedNames.has(lower)) return;
-                        usedNames.add(lower);
-                        staying.push({
-                            posisi: fc.posisi,
-                            kruOffboard: '-',
-                            kruOnboard: fc.nama,
-                            isReplaced: false,
-                            statusText: 'Tetap Onboard'
-                        });
-                    });
-
-                    return [...replaced, ...staying].map((row, idx) => ({ ...row, no: idx + 1 }));
                 },
                 get detailReplacedCount() {
                     return this.detailAllCrews.filter(c => c.isReplaced).length;
@@ -91,16 +70,11 @@
                     return list;
                 },
                 getMasterName(item) {
-                    if (!item) return 'Capt. Surya Darmawan';
-                    if (item.master) return item.master;
-                    const found = (item.crews || []).find(c => c.posisi === 'Nahkoda');
-                    return found ? (found.nama || found.kruOnboard || found.kruOffboard) : 'Capt. Surya Darmawan';
-                },
-                getChiefEngName(item) {
-                    if (!item) return 'Bambang Sudibyo';
-                    if (item.kkm) return item.kkm;
-                    const found = (item.crews || []).find(c => c.posisi === 'Chief Engineer');
-                    return found ? (found.nama || found.kruOnboard || found.kruOffboard) : 'Bambang Sudibyo';
+                    if (!item) return 'Belum Ada Nahkoda';
+                    if (item.nahkoda) return 'Nahkoda: ' + item.nahkoda;
+                    const found = (item.crews || []).find(c => (c.posisi || '').trim().toLowerCase() === 'nahkoda');
+                    const name = found ? (found.kruOnboard && found.kruOnboard !== '-' ? found.kruOnboard : found.nama) : '';
+                    return name && name !== '-' ? ('Nahkoda: ' + name) : 'Belum Ada Nahkoda';
                 },
                 openViewAllCrewModal(item) {
                     this.selectedRosterForCrewList = item;
@@ -110,61 +84,15 @@
                 },
                 getFullCrewList(item) {
                     if (!item) return [];
-                    if (item.fullCrewList && item.fullCrewList.length > 0) return item.fullCrewList;
-
-                    const master = this.getMasterName(item);
-                    const kkm = this.getChiefEngName(item);
-
-                    const list = [
-                        // Deck Officers
-                        { no: 1, dept: 'deck', posisi: 'Nahkoda (Master)', nama: master, seamanBook: 'SP-102931-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 2, dept: 'deck', posisi: 'Chief Officer', nama: 'Ahmad Fauzan', seamanBook: 'SP-102932-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 3, dept: 'deck', posisi: 'Second Officer', nama: 'Agus Wijaya', seamanBook: 'SP-102933-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 4, dept: 'deck', posisi: 'Third Officer', nama: 'Surya Saputra', seamanBook: 'SP-102934-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 5, dept: 'deck', posisi: 'Deck Cadet', nama: 'Ardiansyah Pratama', seamanBook: 'SP-102935-C', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-
-                        // Engine Officers
-                        { no: 6, dept: 'engine', posisi: 'Chief Engineer (KKM)', nama: kkm, seamanBook: 'SP-203841-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 7, dept: 'engine', posisi: 'Second Engineer', nama: 'Hendra Wijaya', seamanBook: 'SP-203842-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 8, dept: 'engine', posisi: 'Third Engineer', nama: 'Yanto Suroso', seamanBook: 'SP-203843-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 9, dept: 'engine', posisi: 'Fourth Engineer', nama: 'Wahyu Hidayat', seamanBook: 'SP-203844-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 10, dept: 'engine', posisi: 'Electrician', nama: 'Rian Hidayat', seamanBook: 'SP-203845-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-
-                        // Deck Ratings
-                        { no: 11, dept: 'deck', posisi: 'Bosun', nama: 'Eko Prasetyo', seamanBook: 'SP-304101-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 12, dept: 'deck', posisi: 'Able Seaman 1', nama: 'Joko Susilo', seamanBook: 'SP-304102-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 13, dept: 'deck', posisi: 'Able Seaman 2', nama: 'Budi Santoso', seamanBook: 'SP-304103-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 14, dept: 'deck', posisi: 'Able Seaman 3', nama: 'Rudi Hartono', seamanBook: 'SP-304104-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 15, dept: 'deck', posisi: 'Able Seaman 4', nama: 'Wahyu Setiawan', seamanBook: 'SP-304105-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 16, dept: 'deck', posisi: 'Able Seaman 5', nama: 'Dedi Kurniawan', seamanBook: 'SP-304106-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 17, dept: 'deck', posisi: 'Ordinary Seaman 1', nama: 'Ilham Fauzi', seamanBook: 'SP-304107-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 18, dept: 'deck', posisi: 'Ordinary Seaman 2', nama: 'Asep Sunarya', seamanBook: 'SP-304108-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 19, dept: 'deck', posisi: 'Ordinary Seaman 3', nama: 'Doni Tata', seamanBook: 'SP-304109-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                        { no: 20, dept: 'deck', posisi: 'Ordinary Seaman 4', nama: 'Bagus Prakoso', seamanBook: 'SP-304110-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-                    ];
-
-                    const namesPool = ['Slamet Riyadi', 'Bambang Irawan', 'Fajar Maulana', 'Fajar Nugraha', 'Dimas Wahyudi', 'Arif Rahman', 'Teguh Wibowo', 'Rio Pratama', 'Hadi Sucipto', 'Gilang Ramadhan', 'Bayu Pratama', 'Indra Kusuma', 'Rizky Kurnia', 'Aditya Nugroho', 'Farhan Ramadhan', 'Kevin Sanjaya', 'Dodi Setiawan', 'Siti Rahma', 'Ratna Sari', 'Dewi Lestari', 'Agus Salim', 'Herman Susanto', 'Tri Wahyudi', 'Yusuf Habibi', 'Lukman Hakim', 'Soni Prasetya', 'Dani Ramdani', 'Galih Permana', 'Reza Pahlevi', 'Anwar Sadat', 'Ridwan Kamil', 'Tommy Gunawan', 'Irwan Siregar', 'Zainal Abidin', 'Mulyono', 'Subagyo', 'Darsono', 'Supardi', 'Hariyanto', 'Sugeng'];
-
-                    for (let i = 21; i <= 60; i++) {
-                        const isEngine = i <= 45;
-                        const dept = isEngine ? 'engine' : (i <= 55 ? 'deck' : 'catering');
-                        const pos = isEngine
-                            ? (i <= 35 ? 'Oiler ' + (i - 20) : 'Wiper ' + (i - 35))
-                            : (i <= 55 ? 'Rating Dek ' + (i - 45) : 'Steward / Cook ' + (i - 55));
-                        const pName = namesPool[(i - 21) % namesPool.length] + (i > 40 ? ' ' + String.fromCharCode(65 + (i % 26)) : '');
-                        list.push({
-                            no: i,
-                            dept: dept,
-                            posisi: pos,
-                            nama: pName,
-                            seamanBook: 'SP-' + (304000 + i) + '-B',
-                            mcu: 'Fit to Sea Duty',
-                            status: 'Onboard'
-                        });
-                    }
-
-                    item.fullCrewList = list;
-                    return list;
+                    return (item.crews || []).map((c, idx) => ({
+                        no: idx + 1,
+                        dept: (c.dept || 'deck').toLowerCase(),
+                        posisi: c.posisi || '-',
+                        nama: (c.kruOnboard && c.kruOnboard !== '-' ? c.kruOnboard : (c.nama || '-')),
+                        seamanBook: c.seamanBook || '-',
+                        mcu: c.mcu || 'Belum Ada',
+                        status: 'Terjadwal'
+                    }));
                 },
                 get modalCrewList() {
                     if (!this.selectedRosterForCrewList) return [];
@@ -182,164 +110,27 @@
                     }
                     return list;
                 },
-                dataKru: [
-                    { nama: 'Capt. Surya Darmawan', posisi: 'Nahkoda', status: 'Onboard' },
-                    { nama: 'Capt. Hendro Santoso', posisi: 'Nahkoda', status: 'Offboard' },
-                    { nama: 'Ahmad Fauzan', posisi: 'Chief Officer', status: 'Onboard' },
-                    { nama: 'Irwan Setiawan', posisi: 'Chief Officer', status: 'Offboard' },
-                    { nama: 'Agus Wijaya', posisi: 'Second Officer', status: 'Onboard' },
-                    { nama: 'Surya Saputra', posisi: 'Second Officer', status: 'Offboard' },
-                    { nama: 'Bambang Sudibyo', posisi: 'Chief Engineer', status: 'Onboard' },
-                    { nama: 'Kurniawan Pratama', posisi: 'Chief Engineer', status: 'Offboard' },
-                    { nama: 'Hendra Wijaya', posisi: 'Second Engineer', status: 'Onboard' },
-                    { nama: 'Rizky Maulana', posisi: 'Second Engineer', status: 'Offboard' },
-                    { nama: 'Diki Pratama', posisi: 'Second Engineer', status: 'Offboard' },
-                    { nama: 'Yanto Suroso', posisi: 'Third Engineer', status: 'Onboard' },
-                    { nama: 'Wahyu Hidayat', posisi: 'Third Engineer', status: 'Offboard' },
-                    { nama: 'Eko Prasetyo', posisi: 'Bosun', status: 'Onboard' },
-                    { nama: 'Bambang Irawan', posisi: 'Bosun', status: 'Offboard' },
-                    { nama: 'Joko Susilo', posisi: 'Able Seaman', status: 'Onboard' },
-                    { nama: 'Budi Santoso', posisi: 'Able Seaman', status: 'Offboard' },
-                    { nama: 'Diki Prasetyo', posisi: 'Able Seaman', status: 'Offboard' },
-                    { nama: 'Fajar Maulana', posisi: 'Oiler', status: 'Onboard' },
-                    { nama: 'Dedi Kurniawan', posisi: 'Oiler', status: 'Offboard' },
-                    { nama: 'Fajar Nugraha', posisi: 'Oiler', status: 'Offboard' },
-                    { nama: 'Rudi Hartono', posisi: 'Chef', status: 'Onboard' },
-                    { nama: 'Siti Rahma', posisi: 'Chef', status: 'Offboard' },
-                    { nama: 'Teguh Wibowo', posisi: 'Mess Man', status: 'Onboard' },
-                    { nama: 'Ilham Fauzi', posisi: 'Mess Man', status: 'Offboard' },
-                    { nama: 'Ardiansyah', posisi: 'Cadet Deck', status: 'Onboard' },
-                    { nama: 'Dimas Pratama', posisi: 'Cadet Deck', status: 'Offboard' },
-                    { nama: 'Dimas Wahyudi', posisi: 'Cadet Engine', status: 'Onboard' },
-                    { nama: 'Arif Rahman', posisi: 'Cadet Engine', status: 'Offboard' }
-                ],
-                quickInput: {
-                    nama: '',
-                    posisi: 'Able Seaman'
+                kapalMaster: @json($kapalMaster),
+                dataKru: @json($crewMasterList),
+                get selectedKapalInfo() {
+                    if (!this.form.kapal) return null;
+                    return this.kapalMaster.find(k => k.nama_kapal === this.form.kapal || k.id === this.form.kapal) || null;
                 },
-                showSuggestions: false,
-                suggestionList: [],
-                highlightedIndex: -1,
-                quickFeedback: {
-                    show: false,
-                    text: ''
+                get selectedKapalCapacity() {
+                    return this.selectedKapalInfo ? Number(this.selectedKapalInfo.kapasitas_kru || 0) : 0;
                 },
-                filterSuggestions() {
-                    const q = (this.quickInput.nama || '').trim().toLowerCase();
-                    if (q.length === 0) {
-                        this.suggestionList = this.dataKru.slice(0, 6);
-                    } else {
-                        this.suggestionList = this.dataKru.filter(k =>
-                            k.nama.toLowerCase().includes(q) ||
-                            k.posisi.toLowerCase().includes(q)
-                        ).slice(0, 8);
-                    }
-                    this.highlightedIndex = -1;
-                    const exactMatch = this.dataKru.find(k => k.nama.toLowerCase() === q);
-                    if (exactMatch && exactMatch.posisi) {
-                        this.quickInput.posisi = exactMatch.posisi;
-                    }
+                get existingEditCrewCount() {
+                    if (!this.form.isEdit || !this.form.id) return 0;
+                    const existing = this.rosters.find(r => r.id === this.form.id);
+                    return existing && existing.crews ? existing.crews.length : 0;
                 },
-                chooseSuggestion(item) {
-                    this.quickInput.nama = item.nama;
-                    if (item.posisi) {
-                        this.quickInput.posisi = item.posisi;
+                get activeInputCrewCount() {
+                    if (this.form.isEdit && this.form.editMode === 'ganti') {
+                        return (this.form.replaceCrews || []).filter(r => (r.nama || '').trim() || (r.kruPengganti || '').trim()).length;
                     }
-                    this.showSuggestions = false;
-                    this.$nextTick(() => {
-                        if (this.$refs.quickCrewInput) {
-                            this.$refs.quickCrewInput.focus();
-                        }
-                    });
+                    const filled = (this.form.crews || []).filter(c => (c.nama || '').trim() !== '').length;
+                    return this.form.isEdit ? (this.existingEditCrewCount + filled) : filled;
                 },
-                selectNextSuggestion() {
-                    if (!this.showSuggestions || this.suggestionList.length === 0) {
-                        this.showSuggestions = true;
-                        this.filterSuggestions();
-                        return;
-                    }
-                    if (this.highlightedIndex < this.suggestionList.length - 1) {
-                        this.highlightedIndex++;
-                    } else {
-                        this.highlightedIndex = 0;
-                    }
-                    if (this.suggestionList[this.highlightedIndex]) {
-                        this.quickInput.nama = this.suggestionList[this.highlightedIndex].nama;
-                        this.quickInput.posisi = this.suggestionList[this.highlightedIndex].posisi;
-                    }
-                },
-                selectPrevSuggestion() {
-                    if (!this.showSuggestions || this.suggestionList.length === 0) return;
-                    if (this.highlightedIndex > 0) {
-                        this.highlightedIndex--;
-                    } else {
-                        this.highlightedIndex = this.suggestionList.length - 1;
-                    }
-                    if (this.suggestionList[this.highlightedIndex]) {
-                        this.quickInput.nama = this.suggestionList[this.highlightedIndex].nama;
-                        this.quickInput.posisi = this.suggestionList[this.highlightedIndex].posisi;
-                    }
-                },
-                handleQuickEnter() {
-                    const rawNama = (this.quickInput.nama || '').trim();
-                    if (!rawNama) {
-                        if (this.$refs.quickCrewInput) this.$refs.quickCrewInput.focus();
-                        return;
-                    }
-
-                    item.fullCrewList = list;
-                    return list;
-                },
-                get modalCrewList() {
-                    if (!this.selectedRosterForCrewList) return [];
-                    let list = this.getFullCrewList(this.selectedRosterForCrewList);
-                    if (this.crewListDept !== 'semua') {
-                        list = list.filter(c => c.dept === this.crewListDept);
-                    }
-                    if (this.crewListSearch && this.crewListSearch.trim() !== '') {
-                        const q = this.crewListSearch.toLowerCase().trim();
-                        list = list.filter(c =>
-                            c.nama.toLowerCase().includes(q) ||
-                            c.posisi.toLowerCase().includes(q) ||
-                            (c.seamanBook && c.seamanBook.toLowerCase().includes(q))
-                        );
-                    }
-                    return list;
-                },
-                dataKru: [
-                    { nama: 'Capt. Surya Darmawan', posisi: 'Nahkoda', status: 'Onboard' },
-                    { nama: 'Capt. Hendro Santoso', posisi: 'Nahkoda', status: 'Offboard' },
-                    { nama: 'Ahmad Fauzan', posisi: 'Chief Officer', status: 'Onboard' },
-                    { nama: 'Irwan Setiawan', posisi: 'Chief Officer', status: 'Offboard' },
-                    { nama: 'Agus Wijaya', posisi: 'Second Officer', status: 'Onboard' },
-                    { nama: 'Surya Saputra', posisi: 'Second Officer', status: 'Offboard' },
-                    { nama: 'Rizky Billar', posisi: 'Second Officer', status: 'Offboard' },
-                    { nama: 'Bambang Sudibyo', posisi: 'Chief Engineer', status: 'Onboard' },
-                    { nama: 'Kurniawan Pratama', posisi: 'Chief Engineer', status: 'Offboard' },
-                    { nama: 'Hendra Wijaya', posisi: 'Second Engineer', status: 'Onboard' },
-                    { nama: 'Rizky Maulana', posisi: 'Second Engineer', status: 'Offboard' },
-                    { nama: 'Diki Pratama', posisi: 'Second Engineer', status: 'Offboard' },
-                    { nama: 'Yanto Suroso', posisi: 'Third Engineer', status: 'Onboard' },
-                    { nama: 'Wahyu Hidayat', posisi: 'Third Engineer', status: 'Offboard' },
-                    { nama: 'Eko Prasetyo', posisi: 'Bosun', status: 'Onboard' },
-                    { nama: 'Bambang Irawan', posisi: 'Bosun', status: 'Offboard' },
-                    { nama: 'Joko Susilo', posisi: 'Able Seaman', status: 'Onboard' },
-                    { nama: 'Budi Santoso', posisi: 'Able Seaman', status: 'Offboard' },
-                    { nama: 'Diki Prasetyo', posisi: 'Able Seaman', status: 'Offboard' },
-                    { nama: 'Rizky Ridho', posisi: 'Able Seaman', status: 'Offboard' },
-                    { nama: 'Fajar Maulana', posisi: 'Oiler', status: 'Onboard' },
-                    { nama: 'Dedi Kurniawan', posisi: 'Oiler', status: 'Offboard' },
-                    { nama: 'Rizky Ramadhan', posisi: 'Oiler', status: 'Offboard' },
-                    { nama: 'Fajar Nugraha', posisi: 'Oiler', status: 'Offboard' },
-                    { nama: 'Rudi Hartono', posisi: 'Chef', status: 'Onboard' },
-                    { nama: 'Siti Rahma', posisi: 'Chef', status: 'Offboard' },
-                    { nama: 'Teguh Wibowo', posisi: 'Mess Man', status: 'Onboard' },
-                    { nama: 'Ilham Fauzi', posisi: 'Mess Man', status: 'Offboard' },
-                    { nama: 'Ardiansyah', posisi: 'Cadet Deck', status: 'Onboard' },
-                    { nama: 'Dimas Pratama', posisi: 'Cadet Deck', status: 'Offboard' },
-                    { nama: 'Dimas Wahyudi', posisi: 'Cadet Engine', status: 'Onboard' },
-                    { nama: 'Arif Rahman', posisi: 'Cadet Engine', status: 'Offboard' }
-                ],
                 crewSearchQuery: '',
                 showSuggestions: false,
                 suggestionList: [],
@@ -391,6 +182,14 @@
 
                     if (isAlreadyInList) {
                         alert(`Kru '${cleanName}' sudah ada di dalam daftar formasi kapal ini! Tidak dapat menambahkan kru yang sama lebih dari satu kali.`);
+                        this.crewSearchQuery = '';
+                        this.showSuggestions = false;
+                        this.suggestionList = [];
+                        this.highlightedIndex = -1;
+                        return;
+                    }
+                    if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount >= this.selectedKapalCapacity) {
+                        alert(`Jumlah kru sudah mencapai kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru). Tidak dapat menambahkan kru melebihi kapasitas kapal.`);
                         this.crewSearchQuery = '';
                         this.showSuggestions = false;
                         this.suggestionList = [];
@@ -482,12 +281,16 @@
                     this.addEmptyCrew();
                 },
                 addEmptyCrew() {
+                    if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount >= this.selectedKapalCapacity) {
+                        alert(`Jumlah kru sudah mencapai kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru).`);
+                        return;
+                    }
                     this.form.crews.push({
-                        posisi: 'Able Seaman',
+                        posisi: '',
                         nama: '',
                         diganti: false,
                         kruPengganti: '',
-                        posisiPengganti: 'Able Seaman',
+                        posisiPengganti: '',
                         isNew: this.form.isEdit ? true : false
                     });
                 },
@@ -525,204 +328,18 @@
                     id: null,
                     isEdit: false,
                     editMode: 'tambah',
-                    kapal: 'MV Samudra Raya',
-                    pelabuhan: 'Pelabuhan Tanjung Priok',
-                    tanggal: '2026-11-28',
-                    durasi: '3 Bulan',
+                    kapal: '',
+                    pelabuhan: '',
+                    tanggal: '',
+                    durasi: '',
                     alasan: '',
                     catatan: '',
-                    crews: [
-                        { posisi: 'Nahkoda', nama: '', diganti: false, kruPengganti: '', alasan: '' }
-                    ],
+                    crews: [],
                     replaceCrews: []
                 },
-                rosters: [
-                    {
-                        id: 'ROT-2026-001',
-                        kapal: 'MV Samudra Raya',
-                        pelabuhan: 'Pelabuhan Kalimantan',
-                        tanggal: '21 November 2026',
-                        rawDate: '2026-11-21',
-                        bulan: '2026-11',
-                        bulanLabel: 'November 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Selesai Masa Kontrak Normal',
-                        catatan: 'Dokumen MCU Fit to Work dan STCW kru onboard telah terverifikasi lengkap.',
-                        status: 'Review Manager',
-                        badgeClass: 'bg-sky-50 text-sky-700 border-sky-100',
-                        crews: [
-                            { posisi: 'Second Engineer', kruOffboard: 'Hendra Wijaya', kruOnboard: 'Rizky Maulana' },
-                            { posisi: 'Oiler', kruOffboard: 'Fajar Maulana', kruOnboard: 'Dedi Kurniawan' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-002',
-                        kapal: 'MV Laut Sejahtera',
-                        pelabuhan: 'Pelabuhan Tanjung Priok',
-                        tanggal: '23 November 2026',
-                        rawDate: '2026-11-23',
-                        bulan: '2026-11',
-                        bulanLabel: 'November 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Rotasi Terjadwal Reguler',
-                        catatan: 'Koordinasi serah terima tugas perwira & rating dek di dermaga barat.',
-                        status: 'Approval Executive',
-                        badgeClass: 'bg-amber-50 text-amber-700 border-amber-100',
-                        crews: [
-                            { posisi: 'Able Seaman', kruOffboard: 'Joko Susilo', kruOnboard: 'Budi Santoso' },
-                            { posisi: 'Third Engineer', kruOffboard: 'Yanto Suroso', kruOnboard: 'Wahyu Hidayat' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-003',
-                        kapal: 'MV Baruna Jaya',
-                        pelabuhan: 'Pelabuhan Banyuwangi',
-                        tanggal: '25 November 2026',
-                        rawDate: '2026-11-25',
-                        bulan: '2026-11',
-                        bulanLabel: 'November 2026',
-                        durasi: '3 Bulan',
-                        alasan: 'Selesai Praktik / Cadet Exchange',
-                        catatan: 'Sertifikat BST Cadet Deck baru belum diunggah di modul dokumen.',
-                        status: 'Perlu Revisi',
-                        badgeClass: 'bg-rose-50 text-rose-700 border-rose-100',
-                        crews: [
-                            { posisi: 'Cadet Deck', kruOffboard: 'Ardiansyah', kruOnboard: 'Dimas Pratama' },
-                            { posisi: 'Able Seaman', kruOffboard: 'Rudi Hartono', kruOnboard: 'Fajar Nugraha' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-004',
-                        kapal: 'MV Trans Borneo',
-                        pelabuhan: 'Pelabuhan Kalimantan',
-                        tanggal: '05 Desember 2026',
-                        rawDate: '2026-12-05',
-                        bulan: '2026-12',
-                        bulanLabel: 'Desember 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Penugasan Formasi Penuh (Tanpa Rotasi)',
-                        catatan: 'Seluruh perwira dan rating kapal dalam kondisi fit to work dengan masa berlaku sertifikat STCW dan MCU aman hingga 2027. Jadwal pelayaran beroperasi penuh tanpa ada pergantian kru.',
-                        status: 'Disetujui',
-                        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        crews: [
-                            { posisi: 'Nahkoda', nama: 'Capt. Surya Darmawan', diganti: false, kruOffboard: 'Capt. Surya Darmawan', kruOnboard: 'Capt. Surya Darmawan' },
-                            { posisi: 'Chief Officer', nama: 'Ahmad Fauzan', diganti: false, kruOffboard: 'Ahmad Fauzan', kruOnboard: 'Ahmad Fauzan' },
-                            { posisi: 'Chief Engineer', nama: 'Bambang Sudibyo', diganti: false, kruOffboard: 'Bambang Sudibyo', kruOnboard: 'Bambang Sudibyo' },
-                            { posisi: 'Second Engineer', nama: 'Hendra Wijaya', diganti: false, kruOffboard: 'Hendra Wijaya', kruOnboard: 'Hendra Wijaya' },
-                            { posisi: 'Able Seaman', nama: 'Joko Susilo', diganti: false, kruOffboard: 'Joko Susilo', kruOnboard: 'Joko Susilo' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-005',
-                        kapal: 'MV Nusantara Satu',
-                        pelabuhan: 'Pelabuhan Tanjung Priok',
-                        tanggal: '12 Desember 2026',
-                        rawDate: '2026-12-12',
-                        bulan: '2026-12',
-                        bulanLabel: 'Desember 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Penugasan Formasi Penuh (Tanpa Rotasi)',
-                        catatan: 'Formasi kru kargo antar pulau lengkap, telah melewati verifikasi dokumen berkala dan siap berlayar tanpa pergantian personel.',
-                        status: 'Review Manager',
-                        badgeClass: 'bg-sky-50 text-sky-700 border-sky-100',
-                        crews: [
-                            { posisi: 'Nahkoda', nama: 'Capt. Hendro Santoso', diganti: false, kruOffboard: 'Capt. Hendro Santoso', kruOnboard: 'Capt. Hendro Santoso' },
-                            { posisi: 'Second Officer', nama: 'Surya Saputra', diganti: false, kruOffboard: 'Surya Saputra', kruOnboard: 'Surya Saputra' },
-                            { posisi: 'Third Engineer', nama: 'Wahyu Hidayat', diganti: false, kruOffboard: 'Wahyu Hidayat', kruOnboard: 'Wahyu Hidayat' },
-                            { posisi: 'Chef', nama: 'Rudi Hartono', diganti: false, kruOffboard: 'Rudi Hartono', kruOnboard: 'Rudi Hartono' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-006',
-                        kapal: 'MV Baruna Jaya',
-                        pelabuhan: 'Pelabuhan Banyuwangi',
-                        tanggal: '18 Desember 2026',
-                        rawDate: '2026-12-18',
-                        bulan: '2026-12',
-                        bulanLabel: 'Desember 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Rotasi Terjadwal Reguler',
-                        catatan: 'Pergantian perwira kamar mesin untuk persiapan docking rutin.',
-                        status: 'Review Manager',
-                        badgeClass: 'bg-sky-50 text-sky-700 border-sky-100',
-                        crews: [
-                            { posisi: 'Chief Engineer', kruOffboard: 'Bambang Sudibyo', kruOnboard: 'Kurniawan Pratama' },
-                            { posisi: 'Second Engineer', kruOffboard: 'Hendra Wijaya', kruOnboard: 'Rizky Maulana' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-007',
-                        kapal: 'MV Laut Sejahtera',
-                        pelabuhan: 'Pelabuhan Kalimantan',
-                        tanggal: '27 Desember 2026',
-                        rawDate: '2026-12-27',
-                        bulan: '2026-12',
-                        bulanLabel: 'Desember 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Rotasi Terjadwal Reguler',
-                        catatan: 'Sudah lolos review Crewing Manager, menunggu tanda tangan final Executive.',
-                        status: 'Approval Executive',
-                        badgeClass: 'bg-amber-50 text-amber-700 border-amber-100',
-                        crews: [
-                            { posisi: 'Bosun', kruOffboard: 'Eko Prasetyo', kruOnboard: 'Bambang Irawan' },
-                            { posisi: 'Able Seaman', kruOffboard: 'Joko Susilo', kruOnboard: 'Budi Santoso' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2027-001',
-                        kapal: 'MV Nusantara Satu',
-                        pelabuhan: 'Pelabuhan Banyuwangi',
-                        tanggal: '15 Januari 2027',
-                        rawDate: '2027-01-15',
-                        bulan: '2027-01',
-                        bulanLabel: 'Januari 2027',
-                        durasi: '6 Bulan',
-                        alasan: 'Selesai Masa Kontrak Normal',
-                        catatan: 'Penugasan awal tahun 2027 untuk rute perairan timur nusantara.',
-                        status: 'Review Manager',
-                        badgeClass: 'bg-sky-50 text-sky-700 border-sky-100',
-                        crews: [
-                            { posisi: 'Second Officer', kruOffboard: 'Agus Wijaya', kruOnboard: 'Surya Saputra' },
-                            { posisi: 'Oiler', kruOffboard: 'Fajar Maulana', kruOnboard: 'Dedi Kurniawan' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2027-002',
-                        kapal: 'MV Samudra Raya',
-                        pelabuhan: 'Pelabuhan Kalimantan',
-                        tanggal: '24 Januari 2027',
-                        rawDate: '2027-01-24',
-                        bulan: '2027-01',
-                        bulanLabel: 'Januari 2027',
-                        durasi: '3 Bulan',
-                        alasan: 'Selesai Praktik / Cadet Exchange',
-                        catatan: 'Draf usulan pertukaran kadet pelayaran gelombang I tahun 2027.',
-                        status: 'Draf',
-                        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-                        crews: [
-                            { posisi: 'Cadet Deck', kruOffboard: 'Ardiansyah', kruOnboard: 'Dimas Pratama' },
-                            { posisi: 'Cadet Engine', kruOffboard: 'Dimas Wahyudi', kruOnboard: 'Arif Rahman' }
-                        ]
-                    },
-                    {
-                        id: 'ROT-2026-000',
-                        kapal: 'MV Trans Borneo',
-                        pelabuhan: 'Pelabuhan Tanjung Priok',
-                        tanggal: '28 Oktober 2026',
-                        rawDate: '2026-10-28',
-                        bulan: '2026-10',
-                        bulanLabel: 'Oktober 2026',
-                        durasi: '6 Bulan',
-                        alasan: 'Rotasi Terjadwal Reguler',
-                        catatan: 'Rotasi bulan lalu telah disetujui penuh & kru sudah berlayar onboard.',
-                        status: 'Disetujui',
-                        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-                        crews: [
-                            { posisi: 'Chief Officer', kruOffboard: 'Ahmad Fauzan', kruOnboard: 'Irwan Setiawan' },
-                            { posisi: 'Third Engineer', kruOffboard: 'Yanto Suroso', kruOnboard: 'Wahyu Hidayat' }
-                        ]
-                    }
-                ],
+                rosters: @json($initialRosters),
+                csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
+                submitAsDraft: false,
                 init() {
                     if (new URLSearchParams(window.location.search).get('create') === '1') {
                         this.openCreateModal();
@@ -755,6 +372,9 @@
                         // Bulan Filter
                         if (this.filterBulan !== 'semua' && r.bulan !== this.filterBulan) return false;
 
+                        // Kapal Filter
+                        if (this.filterKapal !== 'semua' && r.kapal !== this.filterKapal) return false;
+
                         // Search Query
                         if (this.searchQuery && this.searchQuery.trim() !== '') {
                             const q = this.searchQuery.toLowerCase().trim();
@@ -780,14 +400,24 @@
                     this.filterKapal = 'semua';
                     this.searchQuery = '';
                 },
-                publishDraft(id) {
-                    const item = this.rosters.find(r => r.id === id);
-                    if (item) {
-                        item.status = 'Review Manager';
-                        item.badgeClass = 'bg-sky-50 text-sky-700 border-sky-100';
-                        this.toast.message = `Plotting draf ${item.kapal} (${item.id}) berhasil diajukan ke Crewing Manager!`;
+                async publishDraft(id) {
+                    try {
+                        const res = await fetch(`/staff-crewing/roster/${id}/publish`, {
+                            method: 'PATCH',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken }
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            alert(data.message || 'Gagal mengajukan plotting.');
+                            return;
+                        }
+                        const idx = this.rosters.findIndex(r => r.id === id);
+                        if (idx !== -1) this.rosters[idx] = data.roster;
+                        this.toast.message = data.message;
                         this.toast.show = true;
                         setTimeout(() => { this.toast.show = false; }, 4000);
+                    } catch (e) {
+                        alert('Gagal mengajukan draf ke Crewing Manager.');
                     }
                 },
                 openCreateModal() {
@@ -795,18 +425,19 @@
                     this.showSuggestions = false;
                     this.suggestionList = [];
                     this.highlightedIndex = -1;
+                    this.submitAsDraft = false;
                     this.form = {
                         id: null,
                         isEdit: false,
                         editMode: 'tambah',
-                        kapal: 'MV Samudra Raya',
-                        pelabuhan: 'Pelabuhan Tanjung Priok',
-                        tanggal: '2026-11-28',
-                        durasi: '3 Bulan',
+                        kapal: '',
+                        pelabuhan: '',
+                        tanggal: '',
+                        durasi: '',
                         alasan: '',
                         catatan: '',
                         crews: [
-                            { posisi: 'Nahkoda', nama: '', diganti: false, kruPengganti: '', alasan: '' }
+                            { posisi: '', nama: '', diganti: false, kruPengganti: '', alasan: '' }
                         ],
                         replaceCrews: []
                     };
@@ -827,7 +458,7 @@
                             nama: c.kruOffboard || c.nama || '',
                             kruPengganti: c.kruOnboard || c.kruPengganti || '',
                             posisiPengganti: c.posisiPengganti || c.posisi || 'Able Seaman',
-                            alasan: ['Cuti', 'Alasan Medis', 'Kontrak Berakhir'].includes(c.alasan) ? c.alasan : 'Kontrak Berakhir'
+                            alasan: ['Cuti', 'Selesai Kontrak', 'Sakit'].includes(c.alasan) ? c.alasan : 'Selesai Kontrak'
                         }));
 
                     this.form = {
@@ -836,15 +467,15 @@
                         editMode: existingReplaced.length > 0 ? 'ganti' : 'tambah',
                         kapal: roster.kapal,
                         pelabuhan: roster.pelabuhan,
-                        tanggal: roster.rawDate || '2026-11-28',
-                        durasi: '3 Bulan',
+                        tanggal: roster.rawDate || '',
+                        durasi: '',
                         alasan: '',
                         catatan: '',
                         crews: [
-                            { posisi: 'Able Seaman', nama: '', diganti: false, kruPengganti: '', posisiPengganti: 'Able Seaman', isNew: true }
+                            { posisi: '', nama: '', diganti: false, kruPengganti: '', posisiPengganti: '', isNew: true }
                         ],
                         replaceCrews: existingReplaced.length > 0 ? existingReplaced : [
-                            { posisi: 'Able Seaman', nama: '', kruPengganti: '', posisiPengganti: 'Able Seaman', alasan: 'Kontrak Berakhir' }
+                            { posisi: '', nama: '', kruPengganti: '', posisiPengganti: '', alasan: '' }
                         ]
                     };
                     this.showModal = true;
@@ -855,12 +486,16 @@
                     });
                 },
                 addReplaceCrew() {
+                    if (this.selectedKapalCapacity > 0 && this.form.replaceCrews.length >= this.selectedKapalCapacity) {
+                        alert(`Jumlah pergantian kru tidak dapat melebihi kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru).`);
+                        return;
+                    }
                     this.form.replaceCrews.push({
-                        posisi: 'Able Seaman',
+                        posisi: '',
                         nama: '',
                         kruPengganti: '',
-                        posisiPengganti: 'Able Seaman',
-                        alasan: 'Kontrak Berakhir'
+                        posisiPengganti: '',
+                        alasan: ''
                     });
                 },
                 removeReplaceCrew(index) {
@@ -868,11 +503,11 @@
                         this.form.replaceCrews.splice(index, 1);
                     } else {
                         this.form.replaceCrews = [{
-                            posisi: 'Able Seaman',
+                            posisi: '',
                             nama: '',
                             kruPengganti: '',
-                            posisiPengganti: 'Able Seaman',
-                            alasan: 'Kontrak Berakhir'
+                            posisiPengganti: '',
+                            alasan: ''
                         }];
                     }
                 },
@@ -880,12 +515,16 @@
                     this.showModal = false;
                 },
                 addCrew() {
+                    if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount >= this.selectedKapalCapacity) {
+                        alert(`Jumlah kru sudah mencapai kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru).`);
+                        return;
+                    }
                     this.form.crews.push({
-                        posisi: 'Able Seaman',
+                        posisi: '',
                         nama: '',
                         diganti: false,
                         kruPengganti: '',
-                        posisiPengganti: 'Able Seaman',
+                        posisiPengganti: '',
                         isNew: this.form.isEdit ? true : false
                     });
                 },
@@ -902,171 +541,98 @@
                 removeCrewPair(index) {
                     this.removeCrew(index);
                 },
-                submitSchedule(asDraft = false) {
+                async submitSchedule(asDraft = false) {
                     if (!this.form.kapal || !this.form.pelabuhan || !this.form.tanggal) {
                         alert('Mohon lengkapi kapal tujuan, pelabuhan, dan tanggal estimasi.');
                         return;
                     }
 
-                    const dateParts = this.form.tanggal.split('-');
-                    const year = dateParts[0] || '2026';
-                    const monthNum = dateParts[1] || '11';
-                    const day = dateParts[2] || '28';
-                    const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-                    const monthNamesLong = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-                    const mIdx = Math.max(0, Math.min(11, parseInt(monthNum, 10) - 1));
-                    const formattedDate = `${day} ${monthNamesLong[mIdx]} ${year}`;
-                    const bulanKey = `${year}-${monthNum}`;
-                    const bulanLabel = `${monthNamesLong[mIdx]} ${year}`;
-                    const newStatus = asDraft ? 'Draf' : 'Review Manager';
-                    const newBadge = asDraft ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-sky-50 text-sky-700 border-sky-100';
-
-                    if (this.form.isEdit && this.form.editMode === 'ganti') {
-                        for (let i = 0; i < this.form.replaceCrews.length; i++) {
-                            const r = this.form.replaceCrews[i];
-                            if (!r.nama || r.nama.trim() === '') {
-                                alert(`Mohon isi nama kru sebelumnya pada baris #${i + 1}.`);
-                                return;
-                            }
-                            if (!r.kruPengganti || r.kruPengganti.trim() === '') {
-                                alert(`Mohon isi nama kru pengganti pada baris #${i + 1}.`);
-                                return;
-                            }
-                            if (!r.alasan || r.alasan.trim() === '') {
-                                alert(`Mohon pilih alasan pergantian pada baris #${i + 1}.`);
-                                return;
-                            }
-                        }
-
-                        const processedReplaced = this.form.replaceCrews.map(r => ({
-                            posisi: r.posisi,
-                            nama: r.nama.trim(),
-                            diganti: true,
-                            kruPengganti: r.kruPengganti.trim(),
-                            posisiPengganti: r.posisiPengganti || r.posisi,
-                            kruOffboard: r.nama.trim(),
-                            kruOnboard: r.kruPengganti.trim(),
-                            alasan: r.alasan
-                        }));
-
-                        const index = this.rosters.findIndex(r => r.id === this.form.id);
-                        if (index !== -1) {
-                            this.rosters[index].kapal = this.form.kapal;
-                            this.rosters[index].pelabuhan = this.form.pelabuhan;
-                            this.rosters[index].tanggal = formattedDate;
-                            this.rosters[index].rawDate = this.form.tanggal;
-                            this.rosters[index].bulan = bulanKey;
-                            this.rosters[index].bulanLabel = bulanLabel;
-                            this.rosters[index].durasi = '3 Bulan';
-                            this.rosters[index].alasan = processedReplaced[0]?.alasan || '';
-                            if (this.form.catatan && this.form.catatan.trim() !== '') {
-                                this.rosters[index].catatan = this.form.catatan.trim();
-                            }
-                            this.rosters[index].crews = processedReplaced;
-                            this.rosters[index].fullCrewList = null;
-                            this.toast.message = `Pergantian kru untuk ${this.form.kapal} berhasil disimpan!`;
-                        }
-                        this.showModal = false;
-                        this.toast.show = true;
-                        setTimeout(() => { this.toast.show = false; }, 4500);
+                    const filledCrews = (this.form.crews || []).filter(c => (c.nama || '').trim() !== '');
+                    if (!this.form.isEdit && filledCrews.length === 0) {
+                        alert('Minimal harus ada 1 kru yang dimasukkan pada plotting ini.');
                         return;
                     }
 
-                    /* Validasi nama kru & cek duplikasi (Create atau Edit-Tambah) */
-                    const uniqueCrewNames = new Set();
-                    for (let i = 0; i < this.form.crews.length; i++) {
-                        const c = this.form.crews[i];
-                        if (!c.nama || c.nama.trim() === '') {
-                            alert(`Mohon pilih atau lengkapi nama kru #${i + 1}.`);
-                            return;
-                        }
-                        const lowerN = c.nama.trim().toLowerCase();
-                        if (uniqueCrewNames.has(lowerN)) {
-                            alert(`Terdapat duplikasi nama kru: '${c.nama}'. Setiap pelaut hanya boleh didaftarkan 1 kali dalam 1 kapal.`);
-                            return;
-                        }
-                        uniqueCrewNames.add(lowerN);
-                    }
-
-                    const processedCrews = this.form.crews.map(c => ({
-                        posisi: c.posisi,
-                        nama: c.nama.trim(),
-                        diganti: false,
-                        kruPengganti: '',
-                        posisiPengganti: '',
-                        kruOffboard: c.nama.trim(),
-                        kruOnboard: c.nama.trim(),
-                        alasan: ''
-                    }));
-
-                    if (this.form.isEdit) {
-                        const index = this.rosters.findIndex(r => r.id === this.form.id);
-                        if (index !== -1) {
-                            this.rosters[index].kapal = this.form.kapal;
-                            this.rosters[index].pelabuhan = this.form.pelabuhan;
-                            this.rosters[index].tanggal = formattedDate;
-                            this.rosters[index].rawDate = this.form.tanggal;
-                            this.rosters[index].bulan = bulanKey;
-                            this.rosters[index].bulanLabel = bulanLabel;
-                            this.rosters[index].durasi = '3 Bulan';
-                            if (this.form.catatan && this.form.catatan.trim() !== '') {
-                                this.rosters[index].catatan = this.form.catatan.trim();
-                            }
-                            this.rosters[index].crews = [...(this.rosters[index].crews || []), ...processedCrews];
-                            this.rosters[index].fullCrewList = null;
-                            this.toast.message = `Kru baru untuk ${this.form.kapal} berhasil ditambahkan!`;
-                        }
-                        this.showModal = false;
-                        this.toast.show = true;
-                        setTimeout(() => { this.toast.show = false; }, 4500);
+                    if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount > this.selectedKapalCapacity) {
+                        alert(`Jumlah kru (${this.activeInputCrewCount} kru) melebihi kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru).`);
                         return;
                     }
 
-                    if (false) {
-                        const index = -1;
-                        if (index !== -1) {
-                            this.rosters[index].durasi = '3 Bulan';
-                            this.rosters[index].alasan = '';
-                            this.rosters[index].catatan = this.form.catatan || '';
-                            this.rosters[index].crews = processedCrews;
-                            if (!asDraft && this.rosters[index].status === 'Draf') {
-                                this.rosters[index].status = 'Review Manager';
-                                this.rosters[index].badgeClass = 'bg-sky-50 text-sky-700 border-sky-100';
-                            }
-                        }
-                        this.toast.message = `Perubahan kru & jadwal untuk ${this.form.kapal} berhasil disimpan!`;
-                    } else {
-                        const newId = 'ROT-' + year + '-' + String(this.rosters.length + 1).padStart(3, '0');
-                        this.rosters.unshift({
-                            id: newId,
+                    try {
+                        let url = '{{ route("staff-crewing.roster.store") }}';
+                        let method = 'POST';
+                        let payload = {
                             kapal: this.form.kapal,
                             pelabuhan: this.form.pelabuhan,
-                            tanggal: formattedDate,
-                            rawDate: this.form.tanggal,
-                            bulan: bulanKey,
-                            bulanLabel: bulanLabel,
-                            durasi: this.form.durasi,
-                            alasan: '',
-                            catatan: this.form.catatan || '',
-                            status: newStatus,
-                            badgeClass: newBadge,
-                            crews: processedCrews
-                        });
-                        this.toast.message = asDraft
-                            ? 'Jadwal rotasi kru berhasil disimpan sebagai Draf!'
-                            : 'Jadwal rotasi kru berhasil diajukan ke Crewing Manager!';
-                    }
+                            tanggal: this.form.tanggal,
+                            catatan: this.form.catatan,
+                            as_draft: asDraft,
+                            crews: filledCrews
+                        };
 
-                    this.showModal = false;
-                    this.toast.show = true;
-                    setTimeout(() => { this.toast.show = false; }, 4500);
+                        if (this.form.isEdit) {
+                            url = `/staff-crewing/roster/${this.form.id}`;
+                            method = 'PUT';
+                            payload = {
+                                kapal: this.form.kapal,
+                                pelabuhan: this.form.pelabuhan,
+                                tanggal: this.form.tanggal,
+                                catatan: this.form.catatan,
+                                edit_mode: this.form.editMode,
+                                crews: this.form.crews,
+                                replace_crews: this.form.replaceCrews
+                            };
+                        }
+
+                        const res = await fetch(url, {
+                            method,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': this.csrfToken
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || 'Gagal menyimpan plotting.');
+                            alert(err);
+                            return;
+                        }
+
+                        if (this.form.isEdit) {
+                            const idx = this.rosters.findIndex(r => r.id === data.roster.id);
+                            if (idx !== -1) this.rosters[idx] = data.roster;
+                        } else {
+                            this.rosters.unshift(data.roster);
+                        }
+
+                        this.showModal = false;
+                        this.toast.message = data.message;
+                        this.toast.show = true;
+                        setTimeout(() => { this.toast.show = false; }, 4500);
+                    } catch (e) {
+                        alert('Terjadi kesalahan jaringan saat menyimpan plotting.');
+                    }
                 },
-                deleteRoster(id) {
-                    if (confirm('Apakah Anda yakin ingin menghapus jadwal rotasi kapal ini?')) {
+                async deleteRoster(id) {
+                    if (!confirm('Apakah Anda yakin ingin menghapus jadwal rotasi kapal ini?')) return;
+                    try {
+                        const res = await fetch(`/staff-crewing/roster/${id}`, {
+                            method: 'DELETE',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken }
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            alert(data.message || 'Gagal menghapus plotting.');
+                            return;
+                        }
                         this.rosters = this.rosters.filter(r => r.id !== id);
-                        this.toast.message = 'Jadwal rotasi berhasil dihapus.';
+                        this.toast.message = data.message;
                         this.toast.show = true;
                         setTimeout(() => { this.toast.show = false; }, 3500);
+                    } catch (e) {
+                        alert('Gagal menghapus plotting.');
                     }
                 }
             };
@@ -1144,11 +710,11 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900"
                             x-text="
-                                                                                                                                                                                                                        activeTab === 'draf' ? 'Daftar Plotting di Draf' :
-                                                                                                                                                                                                                        activeTab === 'diajukan' ? 'Daftar Plotting Diajukan / Review' :
-                                                                                                                                                                                                                        activeTab === 'disetujui' ? 'Daftar Plotting Disetujui' :
-                                                                                                                                                                                                                        activeTab === 'revisi' ? 'Daftar Plotting Perlu Revisi' : 'Daftar Jadwal Plotting Roster'
-                                                                                                                                                                                                                    ">
+                                                                                                                                                                                                                                activeTab === 'draf' ? 'Daftar Plotting di Draf' :
+                                                                                                                                                                                                                                activeTab === 'diajukan' ? 'Daftar Plotting Diajukan / Review' :
+                                                                                                                                                                                                                                activeTab === 'disetujui' ? 'Daftar Plotting Disetujui' :
+                                                                                                                                                                                                                                activeTab === 'revisi' ? 'Daftar Plotting Perlu Revisi' : 'Daftar Jadwal Plotting Roster'
+                                                                                                                                                                                                                            ">
                         </h2>
                         <span
                             class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold border border-slate-200"
@@ -1162,7 +728,7 @@
                 </div>
                 <div class="flex items-center gap-3 flex-wrap">
                     <!-- Tombol Buat Jadwal Rotasi Baru -->
-                    <button type="button" @click="openCreateModal()"
+                    <button type="button" dusk="btn-buat-roster" @click="openCreateModal()"
                         class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-xl shadow-sm transition cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -1285,11 +851,9 @@
                         <select x-model="filterKapal"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Kapal</option>
-                            <option value="MV Samudra Raya">MV Samudra Raya</option>
-                            <option value="MV Laut Sejahtera">MV Laut Sejahtera</option>
-                            <option value="MV Baruna Jaya">MV Baruna Jaya</option>
-                            <option value="MV Trans Borneo">MV Trans Borneo</option>
-                            <option value="MV Nusantara Satu">MV Nusantara Satu</option>
+                            @foreach ($kapalList as $v)
+                                <option value="{{ $v->nama_kapal }}">{{ $v->nama_kapal }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -1333,16 +897,20 @@
                                                 x-text="item.kapal"></span>
                                         </td>
 
-                                        <!-- Daftar Kru Kapal (Captain, Jumlah Kru, Jumlah Diganti) -->
+                                        <!-- Daftar Kru Kapal (Nahkoda Terpilih, Jumlah Kru Real, Jumlah Diganti) -->
                                         <td class="py-4 px-4 align-middle">
                                             <div class="text-xs font-bold text-slate-900" x-text="getMasterName(item)">
                                             </div>
                                             <div
                                                 class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                                <span>60 Kru</span>
+                                                <span x-text="(item.crews ? item.crews.length : 0) + ' Kru'"></span>
+                                                <template x-if="item.kapasitasKapal">
+                                                    <span class="text-slate-400"
+                                                        x-text="'(Kapasitas ' + item.kapasitasKapal + ')'"></span>
+                                                </template>
                                                 <span>&bull;</span>
                                                 <span
-                                                    x-text="(item.crews || []).filter(c => c.diganti || (c.kruOnboard && c.kruOffboard && c.kruOnboard !== c.kruOffboard)).length > 0 ? (item.crews.filter(c => c.diganti || (c.kruOnboard && c.kruOffboard && c.kruOnboard !== c.kruOffboard)).length) + ' Orang Diganti' : 'Tidak Ada Pergantian'"></span>
+                                                    x-text="(item.crews || []).filter(c => c.diganti || (c.kruOffboard && c.kruOffboard !== '-' && c.kruOnboard && c.kruOnboard !== '-' && c.kruOnboard !== c.kruOffboard)).length > 0 ? (item.crews.filter(c => c.diganti || (c.kruOffboard && c.kruOffboard !== '-' && c.kruOnboard && c.kruOnboard !== '-' && c.kruOnboard !== c.kruOffboard)).length) + ' Orang Diganti' : 'Tidak Ada Pergantian'"></span>
                                             </div>
                                         </td>
 
@@ -1530,7 +1098,7 @@
                                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                     </svg>
                                     <input type="text" x-model="detailCrewSearch"
-                                        placeholder="Cari nama kru atau jabatan di kapal ini..."
+                                        placeholder="Cari nama kru atau posisi di kapal ini..."
                                         class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] text-slate-800 placeholder-slate-400">
                                 </div>
 
@@ -1541,7 +1109,7 @@
                                                 class="bg-[#0B1E36] text-white text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10">
                                                 <tr>
                                                     <th class="py-2.5 px-3 text-center w-10">No</th>
-                                                    <th class="py-2.5 px-3.5">Posisi / Jabatan</th>
+                                                    <th class="py-2.5 px-3.5">Posisi</th>
                                                     <th class="py-2.5 px-3.5">Kru Turun (Offboard)</th>
                                                     <th class="py-2.5 px-3.5">Kru Onboard / Pengganti</th>
                                                     <th class="py-2.5 px-3.5 text-center">Status</th>
@@ -1659,257 +1227,99 @@
                     </div>
 
                     <!-- Modal Body (Scrollable Form Fields) -->
-                    <div class="p-7 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700">
+                    <form @submit.prevent="submitSchedule(submitAsDraft)" class="flex flex-col flex-1 overflow-hidden">
+                        <div class="p-7 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700 flex-1">
 
-                        <!-- Section 1: Kapal & Rincian Pelabuhan Pergantian -->
-                        <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs">
-                            <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-200">
+                            <!-- Section 1: Kapal & Rincian Pelabuhan Pergantian -->
+                            <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs">
+                                <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-200">
+                                    <div
+                                        class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                            stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                                            Informasi
+                                            Armada & Lokasi Pergantian</h4>
+                                        <p class="text-[11px] text-slate-500">Tentukan kapal, pelabuhan pergantian kru,
+                                            dan
+                                            estimasi waktu penugasan.</p>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                                    <div>
+                                        <label class="block font-bold text-slate-800 mb-1.5 text-xs">Kapal Tujuan <span
+                                                class="text-rose-500">*</span></label>
+                                        <select dusk="roster-kapal" x-model="form.kapal" required
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
+                                            <option value="" disabled>-- Pilih Kapal Tujuan --</option>
+                                            @foreach ($kapalList as $v)
+                                                <option value="{{ $v->nama_kapal }}">{{ $v->nama_kapal }}
+                                                    ({{ $v->jenis_kapal }} — Maks. {{ $v->kapasitas_kru }} Kru)</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-slate-800 mb-1.5 text-xs">Pelabuhan Pergantian
+                                            <span class="text-rose-500">*</span></label>
+                                        <select dusk="roster-pelabuhan" x-model="form.pelabuhan" required
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
+                                            <option value="" disabled>-- Pilih Pelabuhan --</option>
+                                            <option value="Pelabuhan Tanjung Priok">Pelabuhan Tanjung Priok</option>
+                                            <option value="Pelabuhan Kalimantan">Pelabuhan Kalimantan</option>
+                                            <option value="Pelabuhan Banyuwangi">Pelabuhan Banyuwangi</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-slate-800 mb-1.5 text-xs">Tanggal Crew Change
+                                            <span class="text-rose-500">*</span></label>
+                                        <input type="date" dusk="roster-tanggal" x-model="form.tanggal" required
+                                            class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SECTION 2: FORM BARU VS FORM EDIT -->
+
+                            <!-- KONDISI A: JIKA FORM BARU (!form.isEdit) -> Pure nama & posisi saja diambil dari Data Kru -->
+                            <div x-show="!form.isEdit"
+                                class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
                                 <div
-                                    class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                        stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                                        Informasi
-                                        Armada & Lokasi Pergantian</h4>
-                                    <p class="text-[11px] text-slate-500">Tentukan kapal, pelabuhan pergantian kru,
-                                        dan
-                                        estimasi waktu penugasan.</p>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-                                <div>
-                                    <label class="block font-bold text-slate-800 mb-1.5 text-xs">Kapal Tujuan <span
-                                            class="text-rose-500">*</span></label>
-                                    <select x-model="form.kapal"
-                                        class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
-                                        <option value="MV Samudra Raya">MV Samudra Raya (Container)</option>
-                                        <option value="MV Baruna Jaya">MV Baruna Jaya (Offshore Supply)</option>
-                                        <option value="MV Laut Sejahtera">MV Laut Sejahtera (Bulk Carrier)</option>
-                                        <option value="MV Trans Borneo">MV Trans Borneo (Oil Tanker)</option>
-                                        <option value="MV Nusantara Satu">MV Nusantara Satu (General Cargo)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-slate-800 mb-1.5 text-xs">Pelabuhan Pergantian
-                                        <span class="text-rose-500">*</span></label>
-                                    <select x-model="form.pelabuhan"
-                                        class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
-                                        <option value="Pelabuhan Tanjung Priok">Pelabuhan Tanjung Priok</option>
-                                        <option value="Pelabuhan Kalimantan">Pelabuhan Kalimantan</option>
-                                        <option value="Pelabuhan Banyuwangi">Pelabuhan Banyuwangi</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-slate-800 mb-1.5 text-xs">Tanggal Crew Change
-                                        <span class="text-rose-500">*</span></label>
-                                    <input type="date" x-model="form.tanggal"
-                                        class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- SECTION 2: FORM BARU VS FORM EDIT -->
-
-                        <!-- KONDISI A: JIKA FORM BARU (!form.isEdit) -> Pure nama & jabatan saja diambil dari Data Kru -->
-                        <div x-show="!form.isEdit"
-                            class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-                            <div
-                                class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                                <div class="flex items-center gap-2.5">
-                                    <div
-                                        class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                            stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                                            Daftar
-                                            Kru Kapal</h4>
-                                        <p class="text-[11px] text-slate-500">Cari atau ketik nama kru dari master
-                                            data kru,
-                                            lalu klik nama atau tekan Enter untuk menambahkan.</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Input Cari & Tambah Kru Pelaut dengan Autocomplete Rekomendasi Data Kru -->
-                            <div class="relative" @click.away="showSuggestions = false">
-                                <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Cari &amp; Tambah Kru Pelaut
-                                </label>
-                                <div class="relative flex items-center">
-                                    <div class="absolute left-3.5 text-slate-400 pointer-events-none">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                            stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                        </svg>
-                                    </div>
-                                    <input type="text" x-ref="crewSearchInput" x-model="crewSearchQuery"
-                                        @input="filterCrewSuggestions()"
-                                        @focus="if ((crewSearchQuery || '').trim().length > 0) { filterCrewSuggestions(); showSuggestions = true; } else { showSuggestions = false; suggestionList = []; }"
-                                        @keydown.enter.prevent="handleSearchEnter()"
-                                        @keydown.arrow-down.prevent="highlightNext()"
-                                        @keydown.arrow-up.prevent="highlightPrev()"
-                                        @keydown.escape="showSuggestions = false"
-                                        placeholder="Ketik nama kru (contoh: Rizky, Hendra, Agus)..."
-                                        class="w-full text-xs sm:text-sm py-2.5 pl-10 pr-24 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] focus:border-[#0B1E36] transition font-medium text-slate-900 placeholder:text-slate-400 shadow-xs">
-                                    <button type="button" @click="handleSearchEnter()"
-                                        class="absolute right-1.5 px-3.5 py-1.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs">
-                                        Tambah
-                                    </button>
-                                </div>
-
-                                <!-- Rekomendasi List Autocomplete Dropdown -->
-                                <div x-cloak x-show="showSuggestions && suggestionList.length > 0"
-                                    x-transition.origin.top.duration.150ms
-                                    class="absolute left-0 right-0 z-50 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
-                                    <div
-                                        class="px-3.5 py-1.5 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex justify-between items-center">
-                                        <span>Rekomendasi Data Kru (<span x-text="suggestionList.length"></span>)</span>
-                                        <span class="text-[9px] text-slate-400">Klik nama atau gunakan panah &amp;
-                                            Enter</span>
-                                    </div>
-                                    <template x-for="(item, idx) in suggestionList" :key="item.nama">
-                                        <div @click="addCrewFromSuggestion(item)" @mouseenter="highlightedIndex = idx"
-                                            class="px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between transition cursor-pointer"
-                                            :class="highlightedIndex === idx ? 'bg-sky-50' : ''">
-                                            <div class="flex items-center gap-2.5">
-                                                <div
-                                                    class="w-7 h-7 rounded-full bg-slate-100 text-[#0B1E36] flex items-center justify-center text-xs font-bold shrink-0">
-                                                    <span x-text="item.nama.substring(0, 1)"></span>
-                                                </div>
-                                                <div>
-                                                    <span class="text-xs font-bold text-slate-900 block"
-                                                        x-text="item.nama"></span>
-                                                    <span class="text-[11px] text-slate-500 font-medium"
-                                                        x-text="item.posisi"></span>
-                                                </div>
-                                            </div>
-                                            <div class="flex items-center gap-2">
-                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                                    :class="item.status === 'Onboard' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
-                                                    x-text="item.status"></span>
-                                                <span class="text-xs text-sky-600 font-semibold">+ Pilih</span>
-                                            </div>
+                                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                                    <div class="flex items-center gap-2.5">
+                                        <div
+                                            class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                                stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
                                         </div>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <!-- Tabel Kru Kapal -->
-                            <div class="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
-                                <table class="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr
-                                            class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                                            <th class="py-2.5 px-3.5 w-12 text-center">No</th>
-                                            <th class="py-2.5 px-3.5">Nama Kru Pelaut</th>
-                                            <th class="py-2.5 px-3.5 w-52">Jabatan / Posisi</th>
-                                            <th class="py-2.5 px-3.5 w-16 text-center">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100 text-xs text-slate-800">
-                                        <template x-for="(crew, index) in form.crews" :key="index">
-                                            <tr class="hover:bg-slate-50/60 transition">
-                                                <td class="py-2.5 px-3.5 text-center text-slate-400 font-semibold"
-                                                    x-text="index + 1"></td>
-                                                <td class="py-2.5 px-3.5">
-                                                    <input type="text" x-model="crew.nama" placeholder="Nama pelaut..."
-                                                        class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition"
-                                                        required>
-                                                </td>
-                                                <td class="py-2.5 px-3.5">
-                                                    <select x-model="crew.posisi"
-                                                        class="w-full py-1.5 px-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0B1E36] cursor-pointer">
-                                                        <option value="Nahkoda">Nahkoda</option>
-                                                        <option value="Chief Officer">Chief Officer</option>
-                                                        <option value="Second Officer">Second Officer</option>
-                                                        <option value="Chief Engineer">Chief Engineer</option>
-                                                        <option value="Second Engineer">Second Engineer</option>
-                                                        <option value="Third Engineer">Third Engineer</option>
-                                                        <option value="Bosun">Bosun</option>
-                                                        <option value="Able Seaman">Able Seaman</option>
-                                                        <option value="Oiler">Oiler</option>
-                                                        <option value="Chef">Chef</option>
-                                                        <option value="Mess Man">Mess Man</option>
-                                                        <option value="Cadet Deck">Cadet Deck</option>
-                                                        <option value="Cadet Engine">Cadet Engine</option>
-                                                    </select>
-                                                </td>
-                                                <td class="py-2.5 px-3.5 text-center">
-                                                    <button type="button" @click="removeCrew(index)"
-                                                        class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                                                        title="Hapus baris">
-                                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                                            stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        </template>
-                                        <tr x-show="form.crews.length === 0">
-                                            <td colspan="4" class="py-6 text-center text-slate-400 text-xs italic">
-                                                Belum ada kru. Ketik nama kru di kolom pencarian di atas untuk
-                                                menambahkan.
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- KONDISI B: JIKA MODE EDIT (form.isEdit) -> Pilihan Tambah Kru atau Ganti Kru (Bersih Tanpa Warna Kuning) -->
-                        <div x-show="form.isEdit"
-                            class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-                            <div
-                                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-                                <div class="flex items-center gap-2.5">
-                                    <div
-                                        class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                            stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                        </svg>
+                                        <div>
+                                            <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                                                Daftar
+                                                Kru Kapal</h4>
+                                            <p class="text-[11px] text-slate-500">Cari atau ketik nama kru dari master
+                                                data kru,
+                                                lalu klik nama atau tekan Enter untuk menambahkan.</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                                            Perubahan Kru Kapal
-                                        </h4>
-                                        <p class="text-[11px] text-slate-500">Pilih apakah ingin menambah kru baru atau
-                                            mengganti kru yang sedang onboard.</p>
+                                    <div x-show="selectedKapalCapacity > 0"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold border shrink-0"
+                                        :class="activeInputCrewCount > selectedKapalCapacity ? 'bg-rose-50 text-rose-700 border-rose-200' : (activeInputCrewCount === selectedKapalCapacity ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-200')">
+                                        <span x-text="activeInputCrewCount + ' / ' + selectedKapalCapacity + ' Kru'"></span>
                                     </div>
                                 </div>
 
-                                <!-- Dropdown Pilihan Jenis Edit: Tambah Kru / Ganti Kru -->
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Jenis Edit:</label>
-                                    <select x-model="form.editMode"
-                                        class="text-xs font-bold py-2 px-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] text-slate-900 shadow-xs cursor-pointer">
-                                        <option value="tambah">Tambah Kru</option>
-                                        <option value="ganti">Ganti Kru</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- SUB-MODE 1: TAMBAH KRU (Form sama persis seperti Buat Plotting Baru: Nama & Jabatan saja) -->
-                            <div x-show="form.editMode === 'tambah'" class="space-y-4">
-                                <label class="block text-xs font-bold text-slate-700">
-                                    Cari &amp; Tambah Kru Pelaut
-                                </label>
-
+                                <!-- Input Cari & Tambah Kru Pelaut dengan Autocomplete Rekomendasi Data Kru -->
                                 <div class="relative" @click.away="showSuggestions = false">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                        Cari &amp; Tambah Kru Pelaut
+                                    </label>
                                     <div class="relative flex items-center">
                                         <div class="absolute left-3.5 text-slate-400 pointer-events-none">
                                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -1918,8 +1328,8 @@
                                                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                             </svg>
                                         </div>
-                                        <input type="text" x-ref="crewSearchInputEdit" x-model="crewSearchQuery"
-                                            @input="filterCrewSuggestions()"
+                                        <input type="text" dusk="roster-search-kru" x-ref="crewSearchInput"
+                                            x-model="crewSearchQuery" @input="filterCrewSuggestions()"
                                             @focus="if ((crewSearchQuery || '').trim().length > 0) { filterCrewSuggestions(); showSuggestions = true; } else { showSuggestions = false; suggestionList = []; }"
                                             @keydown.enter.prevent="handleSearchEnter()"
                                             @keydown.arrow-down.prevent="highlightNext()"
@@ -1927,7 +1337,7 @@
                                             @keydown.escape="showSuggestions = false"
                                             placeholder="Ketik nama kru (contoh: Rizky, Hendra, Agus)..."
                                             class="w-full text-xs sm:text-sm py-2.5 pl-10 pr-24 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] focus:border-[#0B1E36] transition font-medium text-slate-900 placeholder:text-slate-400 shadow-xs">
-                                        <button type="button" @click="handleSearchEnter()"
+                                        <button type="button" dusk="btn-roster-add-kru" @click="handleSearchEnter()"
                                             class="absolute right-1.5 px-3.5 py-1.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs">
                                             Tambah
                                         </button>
@@ -1961,7 +1371,7 @@
                                                 </div>
                                                 <div class="flex items-center gap-2">
                                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                                        :class="item.status === 'Onboard' ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                                                        :class="item.status === 'Onboard' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
                                                         x-text="item.status"></span>
                                                     <span class="text-xs text-sky-600 font-semibold">+ Pilih</span>
                                                 </div>
@@ -1970,7 +1380,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Tabel Kru Tambahan (Sama Persis dengan Form Tambah Plotting) -->
+                                <!-- Tabel Kru Kapal -->
                                 <div class="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
@@ -1978,7 +1388,7 @@
                                                 class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                                 <th class="py-2.5 px-3.5 w-12 text-center">No</th>
                                                 <th class="py-2.5 px-3.5">Nama Kru Pelaut</th>
-                                                <th class="py-2.5 px-3.5 w-52">Jabatan / Posisi</th>
+                                                <th class="py-2.5 px-3.5 w-52">Posisi</th>
                                                 <th class="py-2.5 px-3.5 w-16 text-center">Aksi</th>
                                             </tr>
                                         </thead>
@@ -1988,26 +1398,18 @@
                                                     <td class="py-2.5 px-3.5 text-center text-slate-400 font-semibold"
                                                         x-text="index + 1"></td>
                                                     <td class="py-2.5 px-3.5">
-                                                        <input type="text" x-model="crew.nama" @input="syncCrewPosisi(crew)"
-                                                            placeholder="Nama pelaut..."
-                                                            class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition">
+                                                        <input type="text" x-model="crew.nama" placeholder="Nama pelaut..."
+                                                            class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition"
+                                                            :required="!form.isEdit">
                                                     </td>
                                                     <td class="py-2.5 px-3.5">
-                                                        <select x-model="crew.posisi"
+                                                        <select x-model="crew.posisi" :required="!form.isEdit"
                                                             class="w-full py-1.5 px-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0B1E36] cursor-pointer">
-                                                            <option value="Nahkoda">Nahkoda</option>
-                                                            <option value="Chief Officer">Chief Officer</option>
-                                                            <option value="Second Officer">Second Officer</option>
-                                                            <option value="Chief Engineer">Chief Engineer</option>
-                                                            <option value="Second Engineer">Second Engineer</option>
-                                                            <option value="Third Engineer">Third Engineer</option>
-                                                            <option value="Bosun">Bosun</option>
-                                                            <option value="Able Seaman">Able Seaman</option>
-                                                            <option value="Oiler">Oiler</option>
-                                                            <option value="Chef">Chef</option>
-                                                            <option value="Mess Man">Mess Man</option>
-                                                            <option value="Cadet Deck">Cadet Deck</option>
-                                                            <option value="Cadet Engine">Cadet Engine</option>
+                                                            <option value="" disabled>-- Pilih Posisi --</option>
+                                                            @foreach ($posisiList as $pos)
+                                                                <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}
+                                                                </option>
+                                                            @endforeach
                                                         </select>
                                                     </td>
                                                     <td class="py-2.5 px-3.5 text-center">
@@ -2023,208 +1425,357 @@
                                                     </td>
                                                 </tr>
                                             </template>
+                                            <tr x-show="form.crews.length === 0">
+                                                <td colspan="4" class="py-6 text-center text-slate-400 text-xs italic">
+                                                    Belum ada kru. Ketik nama kru di kolom pencarian di atas untuk
+                                                    menambahkan.
+                                                </td>
+                                            </tr>
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
 
-                            <!-- SUB-MODE 2: GANTI KRU (Kru Onboard Sebelumnya -> Panah -> Kru Pengganti Onboard + Alasan, Tanpa Warna Kuning) -->
-                            <div x-show="form.editMode === 'ganti'" class="space-y-3.5">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-bold text-slate-700">Daftar Pergantian Kru</span>
-                                    <button type="button" @click="addReplaceCrew()"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 transition shadow-xs cursor-pointer whitespace-nowrap shrink-0">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                            stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                                        </svg>
-                                        <span>Tambah Pergantian</span>
-                                    </button>
+                            <!-- KONDISI B: JIKA MODE EDIT (form.isEdit) -> Pilihan Tambah Kru atau Ganti Kru (Bersih Tanpa Warna Kuning) -->
+                            <div x-show="form.isEdit"
+                                class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                                <div
+                                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                                    <div class="flex items-center gap-2.5">
+                                        <div
+                                            class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                                stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                                                Perubahan Kru Kapal
+                                            </h4>
+                                            <p class="text-[11px] text-slate-500">Pilih apakah ingin menambah kru baru atau
+                                                mengganti kru yang sedang onboard.</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Dropdown Pilihan Jenis Edit: Tambah Kru / Ganti Kru -->
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Jenis
+                                            Edit:</label>
+                                        <select x-model="form.editMode"
+                                            class="text-xs font-bold py-2 px-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] text-slate-900 shadow-xs cursor-pointer">
+                                            <option value="tambah">Tambah Kru</option>
+                                            <option value="ganti">Ganti Kru</option>
+                                        </select>
+                                    </div>
                                 </div>
 
-                                <template x-for="(rep, rIdx) in form.replaceCrews" :key="rIdx">
-                                    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3.5">
-                                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                            <span class="text-xs font-bold text-slate-700"
-                                                x-text="'Pergantian Kru #' + (rIdx + 1)"></span>
-                                            <button type="button" x-show="form.replaceCrews.length > 1"
-                                                @click="removeReplaceCrew(rIdx)"
-                                                class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                                                title="Hapus baris pergantian">
+                                <!-- SUB-MODE 1: TAMBAH KRU (Form sama persis seperti Buat Plotting Baru: Nama & Posisi saja) -->
+                                <div x-show="form.editMode === 'tambah'" class="space-y-4">
+                                    <label class="block text-xs font-bold text-slate-700">
+                                        Cari &amp; Tambah Kru Pelaut
+                                    </label>
+
+                                    <div class="relative" @click.away="showSuggestions = false">
+                                        <div class="relative flex items-center">
+                                            <div class="absolute left-3.5 text-slate-400 pointer-events-none">
                                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                                     stroke-width="2">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                 </svg>
+                                            </div>
+                                            <input type="text" x-ref="crewSearchInputEdit" x-model="crewSearchQuery"
+                                                @input="filterCrewSuggestions()"
+                                                @focus="if ((crewSearchQuery || '').trim().length > 0) { filterCrewSuggestions(); showSuggestions = true; } else { showSuggestions = false; suggestionList = []; }"
+                                                @keydown.enter.prevent="handleSearchEnter()"
+                                                @keydown.arrow-down.prevent="highlightNext()"
+                                                @keydown.arrow-up.prevent="highlightPrev()"
+                                                @keydown.escape="showSuggestions = false"
+                                                placeholder="Ketik nama kru (contoh: Rizky, Hendra, Agus)..."
+                                                class="w-full text-xs sm:text-sm py-2.5 pl-10 pr-24 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] focus:border-[#0B1E36] transition font-medium text-slate-900 placeholder:text-slate-400 shadow-xs">
+                                            <button type="button" @click="handleSearchEnter()"
+                                                class="absolute right-1.5 px-3.5 py-1.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs">
+                                                Tambah
                                             </button>
                                         </div>
 
-                                        <!-- Baris: Kru Sebelumnya (Onboard) -> Panah -> Kru Pengganti (Sekarang Onboard) -->
-                                        <div class="grid grid-cols-1 sm:grid-cols-11 gap-3 items-center">
-                                            <!-- Kru Sebelumnya (Onboard / Turun) -->
+                                        <!-- Rekomendasi List Autocomplete Dropdown -->
+                                        <div x-cloak x-show="showSuggestions && suggestionList.length > 0"
+                                            x-transition.origin.top.duration.150ms
+                                            class="absolute left-0 right-0 z-50 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
                                             <div
-                                                class="sm:col-span-5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                                                <span
-                                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                                    Kru Sebelumnya (Onboard)
-                                                </span>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
-                                                        Kru <span class="text-rose-500">*</span></label>
-                                                    <input type="text" list="crewMasterDatalist" x-model="rep.nama"
-                                                        @input="syncCrewPosisi(rep)"
-                                                        placeholder="Ketik nama kru sebelumnya..."
-                                                        class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
-                                                </div>
-                                                <div>
-                                                    <label
-                                                        class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan
-                                                        <span class="text-rose-500">*</span></label>
-                                                    <select x-model="rep.posisi"
-                                                        class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
-                                                        <option value="Nahkoda">Nahkoda</option>
-                                                        <option value="Chief Officer">Chief Officer</option>
-                                                        <option value="Second Officer">Second Officer</option>
-                                                        <option value="Chief Engineer">Chief Engineer</option>
-                                                        <option value="Second Engineer">Second Engineer</option>
-                                                        <option value="Third Engineer">Third Engineer</option>
-                                                        <option value="Bosun">Bosun</option>
-                                                        <option value="Able Seaman">Able Seaman</option>
-                                                        <option value="Oiler">Oiler</option>
-                                                        <option value="Chef">Chef</option>
-                                                        <option value="Mess Man">Mess Man</option>
-                                                        <option value="Cadet Deck">Cadet Deck</option>
-                                                        <option value="Cadet Engine">Cadet Engine</option>
-                                                    </select>
-                                                </div>
+                                                class="px-3.5 py-1.5 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex justify-between items-center">
+                                                <span>Rekomendasi Data Kru (<span
+                                                        x-text="suggestionList.length"></span>)</span>
+                                                <span class="text-[9px] text-slate-400">Klik nama atau gunakan panah &amp;
+                                                    Enter</span>
                                             </div>
-
-                                            <!-- Panah -->
-                                            <div class="sm:col-span-1 flex items-center justify-center py-1">
-                                                <div
-                                                    class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
-                                                    <svg class="w-4 h-4 hidden sm:block" fill="none" viewBox="0 0 24 24"
-                                                        stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                                    </svg>
-                                                    <svg class="w-4 h-4 sm:hidden" fill="none" viewBox="0 0 24 24"
-                                                        stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                                                    </svg>
+                                            <template x-for="(item, idx) in suggestionList" :key="item.nama">
+                                                <div @click="addCrewFromSuggestion(item)"
+                                                    @mouseenter="highlightedIndex = idx"
+                                                    class="px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between transition cursor-pointer"
+                                                    :class="highlightedIndex === idx ? 'bg-sky-50' : ''">
+                                                    <div class="flex items-center gap-2.5">
+                                                        <div
+                                                            class="w-7 h-7 rounded-full bg-slate-100 text-[#0B1E36] flex items-center justify-center text-xs font-bold shrink-0">
+                                                            <span x-text="item.nama.substring(0, 1)"></span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="text-xs font-bold text-slate-900 block"
+                                                                x-text="item.nama"></span>
+                                                            <span class="text-[11px] text-slate-500 font-medium"
+                                                                x-text="item.posisi"></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                                            :class="item.status === 'Onboard' ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                                                            x-text="item.status"></span>
+                                                        <span class="text-xs text-sky-600 font-semibold">+ Pilih</span>
+                                                    </div>
                                                 </div>
-                                            </div>
-
-                                            <!-- Kru Pengganti (Sekarang Onboard) -->
-                                            <div
-                                                class="sm:col-span-5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                                                <span
-                                                    class="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                                                    Kru Pengganti (Sekarang Onboard)
-                                                </span>
-                                                <div>
-                                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
-                                                        Kru Pengganti <span class="text-rose-500">*</span></label>
-                                                    <input type="text" list="crewMasterDatalist" x-model="rep.kruPengganti"
-                                                        @input="syncPenggantiPosisi(rep)"
-                                                        placeholder="Ketik nama kru pengganti..."
-                                                        class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
-                                                </div>
-                                                <div>
-                                                    <label
-                                                        class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan
-                                                        <span class="text-rose-500">*</span></label>
-                                                    <select x-model="rep.posisiPengganti"
-                                                        class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
-                                                        <option value="Nahkoda">Nahkoda</option>
-                                                        <option value="Chief Officer">Chief Officer</option>
-                                                        <option value="Second Officer">Second Officer</option>
-                                                        <option value="Chief Engineer">Chief Engineer</option>
-                                                        <option value="Second Engineer">Second Engineer</option>
-                                                        <option value="Third Engineer">Third Engineer</option>
-                                                        <option value="Bosun">Bosun</option>
-                                                        <option value="Able Seaman">Able Seaman</option>
-                                                        <option value="Oiler">Oiler</option>
-                                                        <option value="Chef">Chef</option>
-                                                        <option value="Mess Man">Mess Man</option>
-                                                        <option value="Cadet Deck">Cadet Deck</option>
-                                                        <option value="Cadet Engine">Cadet Engine</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Alasan Pergantian -->
-                                        <div>
-                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                                                Alasan Pergantian <span class="text-rose-500">*</span>
-                                            </label>
-                                            <select x-model="rep.alasan"
-                                                class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
-                                                <option value="Cuti">Cuti</option>
-                                                <option value="Alasan Medis">Alasan Medis</option>
-                                                <option value="Kontrak Berakhir">Kontrak Berakhir</option>
-                                            </select>
+                                            </template>
                                         </div>
                                     </div>
-                                </template>
+
+                                    <!-- Tabel Kru Tambahan (Sama Persis dengan Form Tambah Plotting) -->
+                                    <div class="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
+                                        <table class="w-full text-left border-collapse">
+                                            <thead>
+                                                <tr
+                                                    class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                                    <th class="py-2.5 px-3.5 w-12 text-center">No</th>
+                                                    <th class="py-2.5 px-3.5">Nama Kru Pelaut</th>
+                                                    <th class="py-2.5 px-3.5 w-52">Posisi</th>
+                                                    <th class="py-2.5 px-3.5 w-16 text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100 text-xs text-slate-800">
+                                                <template x-for="(crew, index) in form.crews" :key="index">
+                                                    <tr class="hover:bg-slate-50/60 transition">
+                                                        <td class="py-2.5 px-3.5 text-center text-slate-400 font-semibold"
+                                                            x-text="index + 1"></td>
+                                                        <td class="py-2.5 px-3.5">
+                                                            <input type="text" x-model="crew.nama"
+                                                                @input="syncCrewPosisi(crew)" placeholder="Nama pelaut..."
+                                                                class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition">
+                                                        </td>
+                                                        <td class="py-2.5 px-3.5">
+                                                            <select x-model="crew.posisi"
+                                                                class="w-full py-1.5 px-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0B1E36] cursor-pointer">
+                                                                <option value="" disabled>-- Pilih Posisi --</option>
+                                                                @foreach ($posisiList as $pos)
+                                                                    <option value="{{ $pos->nama_posisi }}">
+                                                                        {{ $pos->nama_posisi }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </td>
+                                                        <td class="py-2.5 px-3.5 text-center">
+                                                            <button type="button" @click="removeCrew(index)"
+                                                                class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                                                title="Hapus baris">
+                                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                                                    stroke="currentColor" stroke-width="2">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                </svg>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- SUB-MODE 2: GANTI KRU (Kru Onboard Sebelumnya -> Panah -> Kru Pengganti Onboard + Alasan, Tanpa Warna Kuning) -->
+                                <div x-show="form.editMode === 'ganti'" class="space-y-3.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-slate-700">Daftar Pergantian Kru</span>
+                                        <button type="button" @click="addReplaceCrew()"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 transition shadow-xs cursor-pointer whitespace-nowrap shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                                stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            <span>Tambah Pergantian</span>
+                                        </button>
+                                    </div>
+
+                                    <template x-for="(rep, rIdx) in form.replaceCrews" :key="rIdx">
+                                        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3.5">
+                                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                                <span class="text-xs font-bold text-slate-700"
+                                                    x-text="'Pergantian Kru #' + (rIdx + 1)"></span>
+                                                <button type="button" x-show="form.replaceCrews.length > 1"
+                                                    @click="removeReplaceCrew(rIdx)"
+                                                    class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                                    title="Hapus baris pergantian">
+                                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+
+                                            <!-- Baris: Kru Sebelumnya (Onboard) -> Panah -> Kru Pengganti (Sekarang Onboard) -->
+                                            <div class="grid grid-cols-1 sm:grid-cols-11 gap-3 items-center">
+                                                <!-- Kru Sebelumnya (Onboard / Turun) -->
+                                                <div
+                                                    class="sm:col-span-5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                                    <span
+                                                        class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                                        Kru Sebelumnya (Onboard)
+                                                    </span>
+                                                    <div>
+                                                        <label
+                                                            class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
+                                                            Kru <span class="text-rose-500">*</span></label>
+                                                        <input type="text" list="crewMasterDatalist" x-model="rep.nama"
+                                                            @input="syncCrewPosisi(rep)"
+                                                            placeholder="Ketik nama kru sebelumnya..."
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-[11px] font-semibold text-slate-700 mb-1">Posisi
+                                                            <span class="text-rose-500">*</span></label>
+                                                        <select x-model="rep.posisi"
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
+                                                            <option value="" disabled>-- Pilih Posisi --</option>
+                                                            @foreach ($posisiList as $pos)
+                                                                <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Panah -->
+                                                <div class="sm:col-span-1 flex items-center justify-center py-1">
+                                                    <div
+                                                        class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                                                        <svg class="w-4 h-4 hidden sm:block" fill="none" viewBox="0 0 24 24"
+                                                            stroke="currentColor" stroke-width="2.5">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                                        </svg>
+                                                        <svg class="w-4 h-4 sm:hidden" fill="none" viewBox="0 0 24 24"
+                                                            stroke="currentColor" stroke-width="2.5">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Kru Pengganti (Sekarang Onboard) -->
+                                                <div
+                                                    class="sm:col-span-5 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                                    <span
+                                                        class="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                                                        Kru Pengganti (Sekarang Onboard)
+                                                    </span>
+                                                    <div>
+                                                        <label
+                                                            class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
+                                                            Kru Pengganti <span class="text-rose-500">*</span></label>
+                                                        <input type="text" list="crewMasterDatalist"
+                                                            x-model="rep.kruPengganti" @input="syncPenggantiPosisi(rep)"
+                                                            placeholder="Ketik nama kru pengganti..."
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-[11px] font-semibold text-slate-700 mb-1">Posisi
+                                                            <span class="text-rose-500">*</span></label>
+                                                        <select x-model="rep.posisiPengganti"
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
+                                                            <option value="" disabled>-- Pilih Posisi --</option>
+                                                            @foreach ($posisiList as $pos)
+                                                                <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Alasan Pergantian (3 Alasan Resmi: Cuti, Selesai Kontrak, Sakit) -->
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                                                    Alasan Offboard / Pergantian <span class="text-rose-500">*</span>
+                                                </label>
+                                                <select x-model="rep.alasan"
+                                                    class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800 cursor-pointer">
+                                                    <option value="" disabled>-- Pilih Alasan --</option>
+                                                    <option value="Cuti">Cuti</option>
+                                                    <option value="Selesai Kontrak">Selesai Kontrak</option>
+                                                    <option value="Sakit">Sakit</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
                             </div>
 
-                        </div>
-
-                        <!-- SECTION 4: CATATAN (OPSIONAL, SELALU KOSONGAN TANPA DEFAULT) -->
-                        <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-                            <div class="flex items-center gap-2.5 pb-2.5 border-b border-slate-200">
-                                <div
-                                    class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                        stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
+                            <!-- SECTION 4: CATATAN (OPSIONAL, SELALU KOSONGAN TANPA DEFAULT) -->
+                            <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+                                <div class="flex items-center gap-2.5 pb-2.5 border-b border-slate-200">
+                                    <div
+                                        class="w-8 h-8 rounded-xl bg-slate-200/80 text-[#0B1E36] flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                            stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                                            Catatan</h4>
+                                        <p class="text-[11px] text-slate-500">Opsional / dapat dikosongkan jika tidak
+                                            ada
+                                            catatan khusus.</p>
+                                    </div>
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                                        Catatan</h4>
-                                    <p class="text-[11px] text-slate-500">Opsional / dapat dikosongkan jika tidak
-                                        ada
-                                        catatan khusus.</p>
+                                    <label class="block font-bold text-slate-800 mb-1.5 text-xs">Catatan</label>
+                                    <textarea dusk="roster-catatan" x-model="form.catatan" rows="2"
+                                        placeholder="Tuliskan catatan di sini jika ada (opsional)..."
+                                        class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800"></textarea>
                                 </div>
                             </div>
-                            <div>
-                                <label class="block font-bold text-slate-800 mb-1.5 text-xs">Catatan</label>
-                                <textarea x-model="form.catatan" rows="2"
-                                    placeholder="Tuliskan catatan di sini jika ada (opsional)..."
-                                    class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800"></textarea>
+
+
+                        </div>
+
+                        <!-- Modal Footer Buttons -->
+                        <div
+                            class="px-7 sm:px-8 py-4.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-3 shrink-0">
+                            <div class="flex items-center gap-2.5">
+                                <button type="button" @click="closeModal()"
+                                    class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition cursor-pointer">
+                                    Batal
+                                </button>
+                                <button type="submit" x-show="!form.isEdit" @click="submitAsDraft = true"
+                                    class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition shadow-sm cursor-pointer">
+                                    Simpan Draf
+                                </button>
+                                <button type="submit" dusk="btn-ajukan-roster" @click="submitAsDraft = false"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span x-text="form.isEdit ? 'Simpan Perubahan Rotasi' : 'Ajukan ke Manager'"></span>
+                                </button>
                             </div>
                         </div>
-
-
-                    </div>
-
-                    <!-- Modal Footer Buttons -->
-                    <div
-                        class="px-7 sm:px-8 py-4.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-3 shrink-0">
-                        <div class="flex items-center gap-2.5">
-                            <button type="button" @click="closeModal()"
-                                class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition cursor-pointer">
-                                Batal
-                            </button>
-                            <button type="button" x-show="!form.isEdit" @click="submitSchedule(true)"
-                                class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition shadow-sm cursor-pointer">
-                                Simpan Draf
-                            </button>
-                            <button type="button" @click="submitSchedule(false)"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                    stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                                <span x-text="form.isEdit ? 'Simpan Perubahan Rotasi' : 'Ajukan ke Manager'"></span>
-                            </button>
-                        </div>
-                    </div>
+                    </form>
                 </div>
             </div>
         </template>
@@ -2243,13 +1794,12 @@
                                     x-text="'Daftar Awak Kapal (Crew List) — ' + (selectedRosterForCrewList ? selectedRosterForCrewList.kapal : '')">
                                 </h3>
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    60 Kru Aktif Onboard
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    x-text="(selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).length : 0) + ' Kru Terjadwal'">
                                 </span>
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">
-                                Formasi lengkap Safe Manning bersertifikat STCW &amp; MLC 2006 yang bertugas di atas
-                                kapal.
+                                Daftar awak kapal sesuai input plotting roster yang tersimpan di database.
                             </p>
                         </div>
                         <button @click="showCrewListModal = false"
@@ -2262,7 +1812,7 @@
                         <!-- Search Input -->
                         <div class="relative flex-1 max-w-md">
                             <input type="text" x-model="crewListSearch"
-                                placeholder="Cari nama kru, jabatan, atau buku pelaut..."
+                                placeholder="Cari nama kru, posisi, atau buku pelaut..."
                                 class="w-full text-xs pl-9 pr-4 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 shadow-sm">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">
@@ -2275,28 +1825,28 @@
                         <div class="flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
                             <button type="button" @click="crewListDept = 'semua'"
                                 class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-                                :class="crewListDept === 'semua' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
-                                Semua (60)
+                                :class="crewListDept === 'semua' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
+                                x-text="'Semua (' + (selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).length : 0) + ')'">
                             </button>
                             <button type="button" @click="crewListDept = 'deck'"
                                 class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-                                :class="crewListDept === 'deck' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
-                                Deck Dept (25)
+                                :class="crewListDept === 'deck' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
+                                x-text="'Deck (' + (selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).filter(c => c.dept === 'deck').length : 0) + ')'">
                             </button>
                             <button type="button" @click="crewListDept = 'engine'"
                                 class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-                                :class="crewListDept === 'engine' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
-                                Engine Dept (28)
+                                :class="crewListDept === 'engine' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
+                                x-text="'Engine (' + (selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).filter(c => c.dept === 'engine').length : 0) + ')'">
                             </button>
                             <button type="button" @click="crewListDept = 'catering'"
                                 class="px-3 py-1.5 rounded-lg transition cursor-pointer"
-                                :class="crewListDept === 'catering' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
-                                Catering / Stewards (7)
+                                :class="crewListDept === 'catering' ? 'bg-[#0B1E36] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
+                                x-text="'Catering (' + (selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).filter(c => c.dept === 'catering').length : 0) + ')'">
                             </button>
                         </div>
                     </div>
 
-                    <!-- Table Content: 60 Kru Lengkap (Scrollable) -->
+                    <!-- Table Content: Kru Terjadwal (Scrollable) -->
                     <div class="p-6 overflow-y-auto flex-1 text-xs">
                         <div class="overflow-hidden border border-slate-200 rounded-2xl shadow-xs">
                             <table class="w-full text-left border-collapse">
@@ -2304,7 +1854,7 @@
                                     <tr
                                         class="text-[10px] uppercase font-bold text-white bg-[#0B1E36] border-b border-slate-900">
                                         <th class="py-3 px-3 text-center w-12">NO</th>
-                                        <th class="py-3 px-4">JABATAN KAPAL</th>
+                                        <th class="py-3 px-4">POSISI KAPAL</th>
                                         <th class="py-3 px-4">NAMA LENGKAP PELAUT</th>
                                         <th class="py-3 px-4">BUKU PELAUT (SEAMAN BOOK)</th>
                                         <th class="py-3 px-4">STATUS KESEHATAN (MCU)</th>
@@ -2329,8 +1879,8 @@
                                             </td>
                                             <td class="py-2.5 px-4 text-center">
                                                 <span
-                                                    class="inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                                    Onboard
+                                                    class="inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+                                                    x-text="c.status">
                                                 </span>
                                             </td>
                                         </tr>
@@ -2345,7 +1895,9 @@
                         class="px-6 sm:px-8 py-4 bg-white border-t border-slate-100 flex items-center justify-between shrink-0">
                         <span class="text-xs text-slate-500 font-medium">
                             Menampilkan <strong class="text-slate-900" x-text="modalCrewList.length"></strong> dari
-                            60 kru
+                            <strong class="text-slate-900"
+                                x-text="selectedRosterForCrewList ? getFullCrewList(selectedRosterForCrewList).length : 0"></strong>
+                            kru
                             terdaftar
                         </span>
                         <button type="button" @click="showCrewListModal = false"
@@ -2356,6 +1908,5 @@
                 </div>
             </div>
         </template>
-
     </main>
 @endsection

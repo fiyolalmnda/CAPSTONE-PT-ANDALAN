@@ -19,7 +19,7 @@
                         <thead>
                             <tr class="bg-[#0B1E36] border-b border-slate-900 text-white font-bold uppercase text-[10px]">
                                 <th class="py-3.5 px-5">NAMA KRU</th>
-                                <th class="py-3.5 px-4">JABATAN</th>
+                                <th class="py-3.5 px-4">POSISI</th>
                                 <th class="py-3.5 px-4">KAPAL SAAT INI</th>
                                 <th class="py-3.5 px-4">SKOR PERFORMA</th>
                                 <th class="py-3.5 px-5">REKOMENDASI PROMOSI</th>

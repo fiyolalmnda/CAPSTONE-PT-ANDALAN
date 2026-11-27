@@ -5,60 +5,28 @@
 @section('page-subtitle', 'Kelola sertifikat keahlian, dokumen kesehatan (MCU), dan buku pelaut Anda.')
 
 @section('main-content')
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        filterJenis: 'semua',
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        searchQuery: "",
+        filterJenis: "semua",
         showFormModal: false,
         showDetailModal: false,
         isEdit: false,
-        editIndex: null,
+        editId: null,
         selectedDoc: null,
-        toast: { show: false, message: '' },
+        saving: false,
+        toast: { show: false, message: "" },
+        csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
 
         form: {
-            jenis: 'Sertifikat',
-            nama: '',
-            nomor: '',
-            instansi: '',
-            expired: '',
-            file: ''
+            jenis: "",
+            nama: "",
+            nomor: "",
+            instansi: "",
+            expired: "",
+            file: ""
         },
 
-        docs: [
-            {
-                id: 1,
-                jenis: 'Sertifikat',
-                nama: 'Certificate of Competency (CoC) Class II Deck',
-                nomor: 'COC-DK2-2024-912',
-                instansi: 'Ditjen Perhubungan Laut RI',
-                expired: '18 Oktober 2029',
-                rawExpired: '2029-10-18',
-                status: 'Valid',
-                file: 'Sertifikat_CoC_AhmadFauzan.pdf'
-            },
-            {
-                id: 2,
-                jenis: 'MCU',
-                nama: 'Medical Check Up (MCU) Fit for Duty',
-                nomor: 'MCU-2026-7712',
-                instansi: 'Balai Kesehatan Kerja Pelayaran',
-                expired: '14 Januari 2027',
-                rawExpired: '2027-01-14',
-                status: 'Valid',
-                file: 'MCU_AhmadFauzan.pdf'
-            },
-            {
-                id: 3,
-                jenis: 'Buku Pelaut',
-                nama: 'Buku Pelaut (Seaman Book)',
-                nomor: 'SB-IDN-991204',
-                instansi: 'Syahbandar Tanjung Priok',
-                expired: '20 Agustus 2028',
-                rawExpired: '2028-08-20',
-                status: 'Valid',
-                file: 'Buku_Pelaut_AhmadFauzan.pdf'
-            }
-        ],
+        docs: @json($initialDocs, JSON_HEX_APOS),
 
         notify(msg) {
             this.toast.message = msg;
@@ -69,36 +37,36 @@
         get filteredDocs() {
             return this.docs.filter(d => {
                 const q = this.searchQuery.toLowerCase();
-                const matchSearch = q === '' ||
+                const matchSearch = q === "" ||
                     d.nama.toLowerCase().includes(q) ||
                     d.nomor.toLowerCase().includes(q) ||
                     d.jenis.toLowerCase().includes(q);
-                const matchJenis = this.filterJenis === 'semua' || d.jenis === this.filterJenis;
+                const matchJenis = this.filterJenis === "semua" || d.jenisGroup === this.filterJenis || d.jenis === this.filterJenis;
                 return matchSearch && matchJenis;
             });
         },
 
         resetFilter() {
-            this.searchQuery = '';
-            this.filterJenis = 'semua';
+            this.searchQuery = "";
+            this.filterJenis = "semua";
         },
 
         openAddModal() {
             this.isEdit = false;
-            this.editIndex = null;
-            this.form = { jenis: 'Sertifikat', nama: '', nomor: '', instansi: '', expired: '', file: '' };
+            this.editId = null;
+            this.form = { jenis: "", nama: "", nomor: "", instansi: "", expired: "", file: "" };
             this.showFormModal = true;
         },
 
         openEditModal(doc) {
             this.isEdit = true;
-            this.editIndex = this.docs.findIndex(d => d.id === doc.id);
+            this.editId = doc.id;
             this.form = {
                 jenis: doc.jenis,
                 nama: doc.nama,
                 nomor: doc.nomor,
                 instansi: doc.instansi,
-                expired: doc.rawExpired || '',
+                expired: doc.rawExpired || "",
                 file: doc.file
             };
             this.showFormModal = true;
@@ -109,59 +77,66 @@
             this.showDetailModal = true;
         },
 
-        formatDateLong(dateStr) {
-            if (!dateStr) return '-';
-            const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return dateStr;
-            const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
-            return `${parts[2]} ${months[mIdx]} ${parts[0]}`;
-        },
+        async saveDocument() {
+            this.saving = true;
+            try {
+                const url = this.isEdit
+                    ? `/kru-kapal/dokumen-saya/${this.editId}`
+                    : "{{ route("kru-kapal.dokumen.store") }}";
+                const method = this.isEdit ? "PUT" : "POST";
 
-        saveDocument() {
-            if (!this.form.nama.trim() || !this.form.nomor.trim() || !this.form.expired) {
-                alert('Mohon lengkapi Nama Dokumen, Nomor Dokumen, dan Tanggal Berakhir.');
-                return;
-            }
-            const formattedDate = this.formatDateLong(this.form.expired);
-            const fileName = this.form.file || (this.form.jenis.replace(/\s+/g, '_') + '_AhmadFauzan.pdf');
-
-            if (this.isEdit && this.editIndex !== null && this.editIndex !== -1) {
-                this.docs[this.editIndex] = {
-                    ...this.docs[this.editIndex],
-                    jenis: this.form.jenis,
-                    nama: this.form.nama,
-                    nomor: this.form.nomor,
-                    instansi: this.form.instansi || '-',
-                    expired: formattedDate,
-                    rawExpired: this.form.expired,
-                    file: fileName
-                };
-                this.notify('Dokumen berhasil diperbarui.');
-            } else {
-                this.docs.unshift({
-                    id: Date.now(),
-                    jenis: this.form.jenis,
-                    nama: this.form.nama,
-                    nomor: this.form.nomor,
-                    instansi: this.form.instansi || '-',
-                    expired: formattedDate,
-                    rawExpired: this.form.expired,
-                    status: 'Valid',
-                    file: fileName
+                const res = await fetch(url, {
+                    method,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": this.csrfToken
+                    },
+                    body: JSON.stringify(this.form)
                 });
-                this.notify('Dokumen baru berhasil ditambahkan.');
+                const data = await res.json();
+                if (!res.ok) {
+                    const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan dokumen.");
+                    this.notify(err);
+                    return;
+                }
+                if (this.isEdit) {
+                    const idx = this.docs.findIndex(d => d.id === this.editId);
+                    if (idx !== -1) this.docs[idx] = data.doc;
+                } else {
+                    this.docs.unshift(data.doc);
+                }
+                this.showFormModal = false;
+                this.notify(data.message);
+            } catch (e) {
+                this.notify("Terjadi kesalahan saat menyimpan dokumen.");
+            } finally {
+                this.saving = false;
             }
-            this.showFormModal = false;
         },
 
-        deleteDocument(doc) {
-            if (confirm('Apakah Anda yakin ingin menghapus dokumen ' + doc.nama + '?')) {
+        async deleteDocument(doc) {
+            if (!confirm("Apakah Anda yakin ingin menghapus dokumen " + doc.nama + "?")) return;
+            try {
+                const res = await fetch(`/kru-kapal/dokumen-saya/${doc.id}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": this.csrfToken
+                    }
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.notify(data.message || "Gagal menghapus dokumen.");
+                    return;
+                }
                 this.docs = this.docs.filter(d => d.id !== doc.id);
-                this.notify('Dokumen berhasil dihapus.');
+                this.notify(data.message);
+            } catch (e) {
+                this.notify("Gagal menghapus dokumen.");
             }
         }
-    }">
+    }'>
 
         <!-- Toast Notification -->
         <div x-cloak x-show="toast.show" x-transition
@@ -200,7 +175,7 @@
                     <h3 class="text-base font-bold text-slate-900">Dokumen &amp; Sertifikat Terdaftar</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Lihat pratinjau PDF, ubah data, atau tambahkan dokumen baru.</p>
                 </div>
-                <button @click="openAddModal()"
+                <button type="button" dusk="btn-tambah-dokumen" @click="openAddModal()"
                     class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B1E36] hover:bg-[#162f52] text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -303,10 +278,12 @@
                         <button @click="showFormModal = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>
                     </div>
 
+                    <form @submit.prevent="saveDocument()">
                     <div class="p-6 space-y-4 text-xs">
                         <div>
                             <label class="block font-bold text-slate-800 mb-1">Jenis Dokumen <span class="text-rose-500">*</span></label>
-                            <select x-model="form.jenis" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800">
+                            <select dusk="doc-jenis" x-model="form.jenis" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-800">
+                                <option value="" disabled>-- Pilih Jenis Dokumen --</option>
                                 <option value="MCU">MCU</option>
                                 <option value="Sertifikat">Sertifikat</option>
                                 <option value="Buku Pelaut">Buku Pelaut</option>
@@ -315,32 +292,32 @@
 
                         <div>
                             <label class="block font-bold text-slate-800 mb-1">Nama Dokumen <span class="text-rose-500">*</span></label>
-                            <input type="text" x-model="form.nama" placeholder="Contoh: Certificate of Competency (CoC) Class II"
+                            <input type="text" dusk="doc-nama" x-model="form.nama" required placeholder="Contoh: Sertifikat Pelaut / MCU / Buku Pelaut"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800">
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-bold text-slate-800 mb-1">Nomor Dokumen <span class="text-rose-500">*</span></label>
-                                <input type="text" x-model="form.nomor" placeholder="Contoh: COC-DK2-2024-912"
+                                <input type="text" dusk="doc-nomor" x-model="form.nomor" required placeholder="Contoh: SRT-2026-001"
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-mono text-slate-800">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-800 mb-1">Tanggal Berakhir <span class="text-rose-500">*</span></label>
-                                <input type="date" x-model="form.expired"
+                                <input type="date" dusk="doc-expired" x-model="form.expired" required
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-800 mb-1">Instansi Penerbit</label>
-                            <input type="text" x-model="form.instansi" placeholder="Contoh: Ditjen Perhubungan Laut RI"
+                            <label class="block font-bold text-slate-800 mb-1">Instansi Penerbit <span class="text-rose-500">*</span></label>
+                            <input type="text" dusk="doc-instansi" x-model="form.instansi" required placeholder="Contoh: Ditjen Perhubungan Laut RI"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800">
                         </div>
 
                         <div>
                             <label class="block font-bold text-slate-800 mb-1">Upload Berkas (PDF / Foto)</label>
-                            <input type="file" accept=".pdf,.jpg,.jpeg,.png"
+                            <input type="file" dusk="doc-file" accept=".pdf,.jpg,.jpeg,.png"
                                 @change="form.file = $event.target.files[0] ? $event.target.files[0].name : form.file"
                                 class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
                             <p x-show="form.file" class="text-[11px] text-slate-500 mt-1" x-text="'Berkas terpilih: ' + form.file"></p>
@@ -348,9 +325,10 @@
                     </div>
 
                     <div class="px-6 py-4 bg-white border-t border-slate-100 flex justify-end gap-2">
-                        <button @click="showFormModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Batal</button>
-                        <button @click="saveDocument()" class="px-4 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer">Simpan Dokumen</button>
+                        <button type="button" @click="showFormModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Batal</button>
+                        <button type="submit" dusk="btn-simpan-dokumen" class="px-4 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer">Simpan Dokumen</button>
                     </div>
+                    </form>
                 </div>
             </div>
         </template>
@@ -411,8 +389,8 @@
                                 <div class="space-y-1.5 text-[11px] leading-relaxed">
                                     <p>Dengan ini menerangkan bahwa pelaut berikut:</p>
                                     <div class="pl-3 space-y-0.5">
-                                        <div><strong>Nama Lengkap:</strong> Ahmad Fauzan</div>
-                                        <div><strong>Jabatan:</strong> Chief Officer</div>
+                                        <div><strong>Nama Lengkap:</strong> {{ $namaKru }}</div>
+                                        <div><strong>Posisi:</strong> {{ $posisiKru }}</div>
                                         <div><strong>Kategori Dokumen:</strong> <span x-text="selectedDoc.jenis"></span></div>
                                         <div><strong>Masa Berlaku:</strong> <span x-text="selectedDoc.expired"></span></div>
                                     </div>

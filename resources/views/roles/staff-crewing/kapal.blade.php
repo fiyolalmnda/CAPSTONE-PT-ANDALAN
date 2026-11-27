@@ -5,163 +5,54 @@
 @section('page-subtitle', 'Monitoring kapasitas, penempatan kru aktif, dan kelola master data armada PT Andalan.')
 
 @section('main-content')
-<main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
+<main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
     showModal: false,
     showCrewModal: false,
     selectedVesselForCrew: null,
-    crewSearchQuery: '',
-    crewJabatanFilter: 'semua',
+    crewSearchQuery: "",
+    crewPosisiFilter: "semua",
+    csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
     openCrewModal(vessel) {
         this.selectedVesselForCrew = vessel;
-        this.crewSearchQuery = '';
-        this.crewJabatanFilter = 'semua';
+        this.crewSearchQuery = "";
+        this.crewPosisiFilter = "semua";
         this.showCrewModal = true;
     },
     get filteredVesselCrewList() {
         if (!this.selectedVesselForCrew) return [];
-        const vessel = this.selectedVesselForCrew;
-        const total = vessel.kru_onboard || 20;
-
-        const masterName = vessel.master || 'Capt. Bambang S.';
-        let officerName = vessel.officer ? vessel.officer.split('(')[0].trim() : 'Ahmad Fauzan';
-
-        const offboardDates = [
-            '08 Desember 2026', '12 Desember 2026', '18 Desember 2026', '24 Desember 2026', '29 Desember 2026',
-            '04 Januari 2027', '10 Januari 2027', '15 Januari 2027', '21 Januari 2027', '27 Januari 2027',
-            '03 Februari 2027', '09 Februari 2027', '14 Februari 2027', '20 Februari 2027', '26 Februari 2027'
-        ];
-
-        const crewManifest = [
-            // Deck Dept
-            { no: 1, dept: 'deck', posisi: 'Nahkoda (Master)', nama: masterName, tglOffboard: offboardDates[0], seamanBook: 'SP-109281-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 2, dept: 'deck', posisi: 'Chief Officer', nama: officerName.includes('Chief Officer') ? officerName : 'Ahmad Fauzan', tglOffboard: offboardDates[1], seamanBook: 'SP-102932-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 3, dept: 'deck', posisi: 'Second Officer', nama: 'Agus Wijaya', tglOffboard: offboardDates[2], seamanBook: 'SP-102933-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 4, dept: 'deck', posisi: 'Third Officer', nama: 'Surya Saputra', tglOffboard: offboardDates[3], seamanBook: 'SP-102934-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 5, dept: 'deck', posisi: 'Deck Cadet', nama: 'Ardiansyah Pratama', tglOffboard: offboardDates[4], seamanBook: 'SP-102935-C', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 6, dept: 'deck', posisi: 'Bosun (Kepala Kelasi)', nama: 'Eko Prasetyo', tglOffboard: offboardDates[5], seamanBook: 'SP-304101-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 7, dept: 'deck', posisi: 'Able Seaman 1 (Juru Mudi)', nama: officerName.includes('Able Seaman') ? officerName : 'Budi Santoso', tglOffboard: offboardDates[6], seamanBook: 'SP-304102-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 8, dept: 'deck', posisi: 'Able Seaman 2', nama: 'Joko Susilo', tglOffboard: offboardDates[7], seamanBook: 'SP-304103-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 9, dept: 'deck', posisi: 'Able Seaman 3', nama: 'Rudi Hartono', tglOffboard: offboardDates[8], seamanBook: 'SP-304104-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 10, dept: 'deck', posisi: 'Able Seaman 4', nama: 'Wahyu Setiawan', tglOffboard: offboardDates[9], seamanBook: 'SP-304105-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 11, dept: 'deck', posisi: 'Ordinary Seaman 1', nama: 'Dedi Kurniawan', tglOffboard: offboardDates[10], seamanBook: 'SP-304106-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 12, dept: 'deck', posisi: 'Ordinary Seaman 2', nama: 'Ilham Fauzi', tglOffboard: offboardDates[11], seamanBook: 'SP-304107-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 13, dept: 'deck', posisi: 'Ordinary Seaman 3', nama: 'Asep Sunarya', tglOffboard: offboardDates[12], seamanBook: 'SP-304108-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-
-            // Engine Dept
-            { no: 14, dept: 'engine', posisi: 'Chief Engineer (KKM)', nama: 'Bambang Sudibyo', tglOffboard: offboardDates[1], seamanBook: 'SP-203841-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 15, dept: 'engine', posisi: 'Second Engineer (Masinis 2)', nama: officerName.includes('2nd Engineer') ? officerName : 'Rizky Maulana', tglOffboard: offboardDates[2], seamanBook: 'SP-203842-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 16, dept: 'engine', posisi: 'Third Engineer (Masinis 3)', nama: 'Hendra Wijaya', tglOffboard: offboardDates[3], seamanBook: 'SP-203843-A', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 17, dept: 'engine', posisi: 'Fourth Engineer (Masinis 4)', nama: 'Yanto Suroso', tglOffboard: offboardDates[4], seamanBook: 'SP-203844-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 18, dept: 'engine', posisi: 'Electrician', nama: 'Fajar Nugraha', tglOffboard: offboardDates[5], seamanBook: 'SP-203845-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 19, dept: 'engine', posisi: 'Oiler 1 (Juru Minyak)', nama: 'Wahyu Hidayat', tglOffboard: offboardDates[6], seamanBook: 'SP-405101-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 20, dept: 'engine', posisi: 'Oiler 2', nama: 'Rian Hidayat', tglOffboard: offboardDates[7], seamanBook: 'SP-405102-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 21, dept: 'engine', posisi: 'Oiler 3', nama: 'Teguh Wibowo', tglOffboard: offboardDates[8], seamanBook: 'SP-405103-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 22, dept: 'engine', posisi: 'Wiper 1', nama: 'Heri Susanto', tglOffboard: offboardDates[9], seamanBook: 'SP-405104-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 23, dept: 'engine', posisi: 'Wiper 2', nama: 'Bambang Irawan', tglOffboard: offboardDates[10], seamanBook: 'SP-405105-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 24, dept: 'engine', posisi: 'Engine Cadet', nama: 'Dimas Pratama', tglOffboard: offboardDates[11], seamanBook: 'SP-405106-C', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-
-            // Catering Dept
-            { no: 25, dept: 'catering', posisi: 'Chief Cook (Koki)', nama: 'Slamet Riyadi', tglOffboard: offboardDates[12], seamanBook: 'SP-506101-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 26, dept: 'catering', posisi: 'Second Cook', nama: 'Agus Salim', tglOffboard: offboardDates[13], seamanBook: 'SP-506102-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 27, dept: 'catering', posisi: 'Messman (Pelayan)', nama: 'Rahmat Hidayat', tglOffboard: offboardDates[14], seamanBook: 'SP-506103-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-            { no: 28, dept: 'catering', posisi: 'Steward', nama: 'M. Yusuf', tglOffboard: offboardDates[0], seamanBook: 'SP-506104-B', mcu: 'Fit to Sea Duty', status: 'Onboard' },
-        ];
-
-        const namesPool = ['Aditya Nugroho', 'Bagus Ramadhan', 'Candra Wijaya', 'Dian Permana', 'Erik Setiawan', 'Fandi Ahmad', 'Galih Pratama', 'Hadi Suwito', 'Indra Gunawan', 'Junaedi', 'Kurniawan', 'Lukman Hakim', 'Mahendra', 'Nanang Kosim', 'Oki Prasetya', 'Panji Asmoro', 'Qodir', 'Reza Pahlevi', 'Sigit Purnomo', 'Tri Wahyudi', 'Ujang Suparman', 'Vicky Firmansyah', 'Wawan Darmawan', 'Yoga Pratama', 'Zainal Abidin', 'Arif Munandar', 'Baharudin', 'Chairul Saleh', 'Dedi Supardi', 'Effendi', 'Farhan Maulana', 'Guntur Wibisono', 'Hasan Basri', 'Iwan Falsi', 'Jamaludin', 'Khaerul Anam', 'Luthfi Hakim', 'Marwan Santoso', 'Nugroho Tri', 'Oktavianus', 'Purnomo Sidi', 'Raden Mas', 'Saepudin', 'Taufik Hidayat', 'Usman Harun', 'Vivian Tri', 'Widi Prasetyo', 'Yahya Iskandar'];
-
-        for (let i = 29; i <= total; i++) {
-            const isDeck = (i % 3 === 0);
-            const isEng = (i % 3 === 1);
-            const dept = isDeck ? 'deck' : (isEng ? 'engine' : 'catering');
-            const pos = isDeck ? 'Able Seaman ' + (i - 15) : (isEng ? 'Oiler ' + (i - 18) : 'Steward ' + (i - 20));
-            const nameIdx = (i - 29) % namesPool.length;
-            crewManifest.push({
-                no: i,
-                dept: dept,
-                posisi: pos,
-                nama: namesPool[nameIdx],
-                tglOffboard: offboardDates[i % offboardDates.length],
-                seamanBook: 'SP-' + (300000 + i) + '-B',
-                mcu: 'Fit to Sea Duty',
-                status: 'Onboard'
-            });
-        }
-
+        const crewManifest = this.selectedVesselForCrew.crewManifest || [];
         return crewManifest.filter(c => {
-            const matchJabatan = (this.crewJabatanFilter === 'semua') || c.posisi.toLowerCase().includes(this.crewJabatanFilter.toLowerCase());
-            const matchQuery = !this.crewSearchQuery || 
+            const matchPosisi = (this.crewPosisiFilter === "semua") || c.posisi.toLowerCase().includes(this.crewPosisiFilter.toLowerCase());
+            const matchQuery = !this.crewSearchQuery ||
                 c.nama.toLowerCase().includes(this.crewSearchQuery.toLowerCase()) ||
                 c.posisi.toLowerCase().includes(this.crewSearchQuery.toLowerCase()) ||
                 c.tglOffboard.toLowerCase().includes(this.crewSearchQuery.toLowerCase()) ||
                 c.seamanBook.toLowerCase().includes(this.crewSearchQuery.toLowerCase());
-            return matchJabatan && matchQuery;
+            return matchPosisi && matchQuery;
         });
     },
-    filterStatus: 'semua',
-    filterSearch: '',
-    toast: { show: false, message: '' },
+    filterStatus: "semua",
+    filterSearch: "",
+    toast: { show: false, message: "" },
     form: {
-        nama_kapal: '',
-        kategori_kapal: 'Offshore Supply Vessel',
-        total_kru: 70,
-        lokasi_kapal: 'Pelabuhan Tanjung Priok',
-        status: 'Sedang Berlayar',
-        dwt: '4,000 T',
-        master: 'Capt. Hendro W.'
+        nama_kapal: "",
+        kategori_kapal: "",
+        total_kru: "",
+        lokasi_kapal: "",
+        status: "",
+        dwt: "",
+        master: ""
     },
-    vessels: [
-        {
-            id: 1,
-            nama_kapal: 'MV Baruna Jaya',
-            kategori_kapal: 'Offshore Supply Vessel',
-            total_kru: 80,
-            kru_onboard: 66,
-            lokasi_kapal: 'Perairan Natuna',
-            status: 'Sedang Berlayar',
-            dwt: '4,500 T',
-            imo: '9821345',
-            master: 'Capt. Bambang S.',
-            officer: 'Ahmad Fauzan (Chief Officer)',
-            color: 'sky'
-        },
-        {
-            id: 2,
-            nama_kapal: 'MV Samudra Raya',
-            kategori_kapal: 'Container Vessel',
-            total_kru: 70,
-            kru_onboard: 62,
-            lokasi_kapal: 'Selat Makassar',
-            status: 'Sedang Berlayar',
-            dwt: '3,800 T',
-            imo: '9754120',
-            master: 'Capt. Haryanto',
-            officer: 'Rizky Maulana (2nd Engineer)',
-            color: 'cyan'
-        },
-        {
-            id: 3,
-            nama_kapal: 'MV Laut Sejahtera',
-            kategori_kapal: 'Bulk Carrier',
-            total_kru: 70,
-            kru_onboard: 70,
-            lokasi_kapal: 'Pelabuhan Tanjung Priok',
-            status: 'Tidak Berlayar',
-            dwt: '5,200 T',
-            imo: '9642398',
-            master: 'Capt. Surya D.',
-            officer: 'Budi Santoso (Able Seaman)',
-            color: 'blue'
-        }
-    ],
+    vessels: @json($initialVessels, JSON_HEX_APOS),
     get sailingCount() {
-        return this.vessels.filter(v => v.status === 'Sedang Berlayar').length;
+        return this.vessels.filter(v => v.status === "Sedang Berlayar").length;
     },
     get notSailingCount() {
-        return this.vessels.filter(v => v.status === 'Tidak Berlayar').length;
+        return this.vessels.filter(v => v.status === "Tidak Berlayar").length;
     },
     get filteredVessels() {
         return this.vessels.filter(v => {
-            const matchesStatus = (this.filterStatus === 'semua') || (v.status === this.filterStatus);
+            const matchesStatus = (this.filterStatus === "semua") || (v.status === this.filterStatus);
             const matchesSearch = v.nama_kapal.toLowerCase().includes(this.filterSearch.toLowerCase()) ||
                                   v.lokasi_kapal.toLowerCase().includes(this.filterSearch.toLowerCase()) ||
                                   v.kategori_kapal.toLowerCase().includes(this.filterSearch.toLowerCase());
@@ -170,53 +61,60 @@
     },
     openCreateModal() {
         this.form = {
-            nama_kapal: '',
-            kategori_kapal: 'Offshore Supply Vessel',
-            total_kru: 70,
-            lokasi_kapal: 'Pelabuhan Tanjung Priok',
-            status: 'Sedang Berlayar',
-            dwt: '4,000 T',
-            master: 'Capt. Hendro W.'
+            nama_kapal: "",
+            kategori_kapal: "",
+            total_kru: "",
+            lokasi_kapal: "",
+            status: "",
+            dwt: "",
+            master: ""
         };
         this.showModal = true;
     },
     closeModal() {
         this.showModal = false;
     },
-    toggleShipStatus(vessel) {
-        vessel.status = (vessel.status === 'Sedang Berlayar') ? 'Tidak Berlayar' : 'Sedang Berlayar';
-        this.toast.message = 'Status ' + vessel.nama_kapal + ' diubah menjadi ' + vessel.status + '!';
-        this.toast.show = true;
-        setTimeout(() => this.toast.show = false, 4000);
+    async toggleShipStatus(vessel) {
+        try {
+            const res = await fetch(`/staff-crewing/kapal/${vessel.id}/toggle-status`, {
+                method: "PATCH",
+                headers: { "Accept": "application/json", "X-CSRF-TOKEN": this.csrfToken }
+            });
+            const data = await res.json();
+            if (!res.ok) return;
+            vessel.status = data.status;
+            this.toast.message = data.message;
+            this.toast.show = true;
+            setTimeout(() => this.toast.show = false, 4000);
+        } catch (e) {}
     },
-    saveVessel() {
-        if (!this.form.nama_kapal || !this.form.lokasi_kapal) {
-            alert('Mohon lengkapi Nama Kapal dan Lokasi Kapal.');
-            return;
+    async saveVessel() {
+        try {
+            const res = await fetch("{{ route("staff-crewing.kapal.store") }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-CSRF-TOKEN": this.csrfToken
+                },
+                body: JSON.stringify(this.form)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan kapal.");
+                alert(err);
+                return;
+            }
+            this.vessels.unshift(data.vessel);
+            this.showModal = false;
+            this.toast.message = data.message;
+            this.toast.show = true;
+            setTimeout(() => this.toast.show = false, 4500);
+        } catch (e) {
+            alert("Gagal menyimpan data kapal.");
         }
-
-        const newId = this.vessels.length + 1;
-        this.vessels.unshift({
-            id: newId,
-            nama_kapal: this.form.nama_kapal,
-            kategori_kapal: this.form.kategori_kapal,
-            total_kru: parseInt(this.form.total_kru) || 70,
-            kru_onboard: 0,
-            lokasi_kapal: this.form.lokasi_kapal,
-            status: this.form.status,
-            dwt: this.form.dwt || '4,000 T',
-            imo: '98' + Math.floor(10000 + Math.random() * 90000),
-            master: this.form.master || 'Capt. Ditugaskan',
-            officer: 'Perwira Ditugaskan',
-            color: 'sky'
-        });
-
-        this.showModal = false;
-        this.toast.message = 'Kapal ' + this.form.nama_kapal + ' berhasil ditambahkan!';
-        this.toast.show = true;
-        setTimeout(() => this.toast.show = false, 4500);
     }
-}">
+}'>
 
     <!-- Toast Notification (Pojok kanan atas, auto-hide) -->
     <div x-cloak x-show="toast.show" x-transition.opacity.duration.300ms class="fixed top-20 right-6 z-50 bg-[#0B1E36] text-white px-5 py-3.5 rounded-xl shadow-2xl border border-sky-400 flex items-center gap-3" style="display: none;">
@@ -255,6 +153,8 @@
 
                 <!-- Tombol Tambah Kapal Baru -->
                 <button 
+                    type="button"
+                    dusk="btn-tambah-kapal"
                     @click="openCreateModal()" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1E36] hover:bg-[#162f52] text-white text-xs font-bold rounded-xl shadow-sm transition self-start sm:self-auto cursor-pointer"
                 >
@@ -363,7 +263,7 @@
                                     <strong class="text-slate-900 text-right font-bold text-sky-800" x-text="vessel.lokasi_kapal"></strong>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400">Master / Captain:</span>
+                                    <span class="text-slate-400">Nahkoda:</span>
                                     <strong class="text-slate-800" x-text="vessel.master"></strong>
                                 </div>
                                 <div class="flex justify-between">
@@ -423,7 +323,8 @@
             </div>
 
             <!-- Modal Body (Form Fields with High-Contrast Sections) -->
-            <div class="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700">
+            <form @submit.prevent="saveVessel()" class="flex flex-col flex-1 overflow-hidden">
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700 flex-1">
                 
                 <!-- Section 1: Identitas & Spesifikasi Kapal -->
                 <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
@@ -443,6 +344,7 @@
                             <label class="block font-bold text-slate-800 mb-1.5">Nama Kapal <span class="text-rose-500">*</span></label>
                             <input 
                                 type="text" 
+                                dusk="kapal-nama"
                                 x-model="form.nama_kapal" 
                                 placeholder="Contoh: MV Andalan Perkasa"
                                 class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-semibold text-slate-800"
@@ -452,9 +354,11 @@
                         <div>
                             <label class="block font-bold text-slate-800 mb-1.5">Kategori Kapal <span class="text-rose-500">*</span></label>
                             <select 
-                                x-model="form.kategori_kapal" 
+                                dusk="kapal-kategori"
+                                x-model="form.kategori_kapal" required
                                 class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800"
                             >
+                                <option value="" disabled>-- Pilih Kategori Kapal --</option>
                                 <option value="Offshore Supply Vessel">Offshore Supply Vessel (OSV)</option>
                                 <option value="Container Vessel">Container Vessel</option>
                                 <option value="Bulk Carrier">Bulk Carrier</option>
@@ -469,6 +373,7 @@
                         <label class="block font-bold text-slate-800 mb-1.5">Total Kru (Kapasitas Safe Manning) <span class="text-rose-500">*</span></label>
                         <input 
                             type="number" 
+                            dusk="kapal-kapasitas"
                             x-model="form.total_kru" 
                             placeholder="Contoh: 70"
                             min="1"
@@ -496,10 +401,12 @@
                     <div>
                         <label class="block font-bold text-slate-800 mb-1.5">Pelabuhan <span class="text-rose-500">*</span></label>
                         <select 
+                            dusk="kapal-pelabuhan"
                             x-model="form.lokasi_kapal" 
                             class="w-full text-xs sm:text-sm p-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] transition shadow-sm font-medium text-slate-800"
                             required
                         >
+                            <option value="" disabled>-- Pilih Pelabuhan --</option>
                             <option value="Pelabuhan Tanjung Priok">Pelabuhan Tanjung Priok</option>
                             <option value="Pelabuhan Kalimantan">Pelabuhan Kalimantan</option>
                             <option value="Pelabuhan Banyuwangi">Pelabuhan Banyuwangi</option>
@@ -510,10 +417,11 @@
                         <label class="block font-bold text-slate-800 mb-2">Status Kapal <span class="text-rose-500">*</span></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <label 
+                                dusk="kapal-status-berlayar"
                                 class="flex items-center gap-2.5 p-3.5 rounded-xl border-2 cursor-pointer transition"
                                 :class="form.status === 'Sedang Berlayar' ? 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-500/20' : 'bg-white border-slate-300 hover:bg-slate-50'"
                             >
-                                <input type="radio" value="Sedang Berlayar" x-model="form.status" class="text-emerald-600 focus:ring-emerald-500">
+                                <input type="radio" name="kapal_status" value="Sedang Berlayar" x-model="form.status" required class="text-emerald-600 focus:ring-emerald-500">
                                 <div>
                                     <span class="font-extrabold text-xs text-slate-900 block">Sedang Berlayar</span>
                                     <span class="text-[10px] text-slate-500">Aktif berlayar di laut</span>
@@ -521,10 +429,11 @@
                             </label>
 
                             <label 
+                                dusk="kapal-status-sandar"
                                 class="flex items-center gap-2.5 p-3.5 rounded-xl border-2 cursor-pointer transition"
                                 :class="form.status === 'Tidak Berlayar' ? 'bg-slate-200 border-slate-400 ring-2 ring-slate-400/20' : 'bg-white border-slate-300 hover:bg-slate-50'"
                             >
-                                <input type="radio" value="Tidak Berlayar" x-model="form.status" class="text-slate-600 focus:ring-slate-500">
+                                <input type="radio" name="kapal_status" value="Tidak Berlayar" x-model="form.status" required class="text-slate-600 focus:ring-slate-500">
                                 <div>
                                     <span class="font-extrabold text-xs text-slate-900 block">Tidak Berlayar</span>
                                     <span class="text-[10px] text-slate-500">Bersandar / Standby di pelabuhan</span>
@@ -546,13 +455,14 @@
                     Batal
                 </button>
                 <button 
-                    type="button" 
-                    @click="saveVessel()" 
+                    type="submit" 
+                    dusk="btn-simpan-kapal"
                     class="px-5 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer"
                 >
                     Simpan Data Kapal
                 </button>
             </div>
+            </form>
             </div>
         </div>
     </template>
@@ -583,14 +493,14 @@
                     <button @click="showCrewModal = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer leading-none">&times;</button>
                 </div>
 
-                <!-- Sub-bar: Search & Filter Jabatan -->
+                <!-- Sub-bar: Search & Filter Posisi -->
                 <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                     <!-- Search Input -->
                     <div class="relative flex-1 max-w-md">
                         <input 
                             type="text" 
                             x-model="crewSearchQuery" 
-                            placeholder="Cari nama kru, jabatan, buku pelaut, atau tanggal offboard..." 
+                            placeholder="Cari nama kru, posisi, buku pelaut, atau tanggal offboard..." 
                             class="w-full text-xs pl-9 pr-4 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-medium text-slate-800 shadow-sm"
                         >
                         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -598,34 +508,18 @@
                         </svg>
                     </div>
 
-                    <!-- Filter Jabatan Dropdown -->
+                    <!-- Filter Posisi Dropdown -->
                     <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm shrink-0">
                         <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                         </svg>
-                        <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Jabatan:</span>
-                        <select x-model="crewJabatanFilter"
+                        <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Posisi:</span>
+                        <select x-model="crewPosisiFilter"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
-                            <option value="semua">Semua Jabatan</option>
-                            <option value="Nahkoda">Nahkoda (Master)</option>
-                            <option value="Chief Officer">Chief Officer</option>
-                            <option value="Second Officer">Second Officer</option>
-                            <option value="Third Officer">Third Officer</option>
-                            <option value="Bosun">Bosun</option>
-                            <option value="Able Seaman">Able Seaman</option>
-                            <option value="Ordinary Seaman">Ordinary Seaman</option>
-                            <option value="Chief Engineer">Chief Engineer (KKM)</option>
-                            <option value="Second Engineer">Second Engineer</option>
-                            <option value="Third Engineer">Third Engineer</option>
-                            <option value="Fourth Engineer">Fourth Engineer</option>
-                            <option value="Electrician">Electrician</option>
-                            <option value="Oiler">Oiler</option>
-                            <option value="Wiper">Wiper</option>
-                            <option value="Chief Cook">Chief Cook</option>
-                            <option value="Second Cook">Second Cook</option>
-                            <option value="Messman">Messman</option>
-                            <option value="Steward">Steward</option>
-                            <option value="Cadet">Cadet (Deck &amp; Engine)</option>
+                            <option value="semua">Semua Posisi</option>
+                            @foreach ($posisiList as $pos)
+                                <option value="{{ $pos->nama_posisi }}">{{ $pos->nama_posisi }}</option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -637,7 +531,7 @@
                             <thead>
                                 <tr class="text-[10px] uppercase font-bold text-white bg-[#0B1E36] border-b border-slate-900">
                                     <th class="py-3 px-3 text-center w-12">NOMOR</th>
-                                    <th class="py-3 px-4">NAMA &amp; JABATAN</th>
+                                    <th class="py-3 px-4">NAMA &amp; POSISI</th>
                                     <th class="py-3 px-4">BUKU PELAUT (SEAMAN BOOK)</th>
                                     <th class="py-3 px-4">STATUS KESEHATAN (MCU)</th>
                                     <th class="py-3 px-4 text-center">TANGGAL OFFBOARD</th>

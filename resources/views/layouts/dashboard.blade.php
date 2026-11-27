@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'PT Andalan - Sistem Manajemen Kru Kapal')</title>
     
     <!-- Favicon -->
@@ -116,79 +117,107 @@
             // User Info based on active role
             $roleUsers = [
                 'staff-crewing' => [
-                    'name' => 'Andi Saputra', 
-                    'role' => 'Staff Crewing', 
-                    'initials' => 'AS', 
+                    'name' => 'Staff Crewing',
+                    'role' => 'Staff Crewing',
+                    'initials' => 'SC',
                     'bg' => 'bg-[#0B1E36]',
-                    'email' => 'andi.saputra@andalan.co.id',
-                    'nip' => 'ADL-CRW-042',
+                    'email' => 'staff@staff.andalan.co.id',
+                    'nip' => '-',
                     'dept' => 'Divisi Operasional & Penempatan Kru',
                     'status' => 'Aktif',
-                    'phone' => '+62 812-9876-5432',
-                    'join' => '12 Januari 2022'
+                    'phone' => '-',
+                    'join' => '-'
                 ],
                 'crewing-manager' => [
-                    'name' => 'Capt. Hendra Gunawan', 
-                    'role' => 'Crewing Manager', 
-                    'initials' => 'HG', 
+                    'name' => 'Crewing Manager',
+                    'role' => 'Crewing Manager',
+                    'initials' => 'CM',
                     'bg' => 'bg-indigo-900',
-                    'email' => 'hendra.gunawan@andalan.co.id',
-                    'nip' => 'ADL-MGR-015',
+                    'email' => 'manager@manager.andalan.co.id',
+                    'nip' => '-',
                     'dept' => 'Manajemen Armada & Verifikasi Pelaut',
                     'status' => 'Aktif',
-                    'phone' => '+62 811-2345-6789',
-                    'join' => '05 Maret 2018'
+                    'phone' => '-',
+                    'join' => '-'
                 ],
                 'kru-kapal' => [
-                    'name' => 'Ahmad Fauzan', 
-                    'role' => 'Chief Officer (Kru Kapal)', 
-                    'initials' => 'AF', 
+                    'name' => 'Kru Kapal',
+                    'role' => 'Kru Kapal',
+                    'initials' => 'KK',
                     'bg' => 'bg-sky-700',
-                    'email' => 'ahmad.fauzan@pelaut.andalan.co.id',
-                    'nip' => 'BRL-1024',
-                    'dept' => 'Departemen Dek (MV Baruna Jaya)',
-                    'status' => 'Onboard Aktif',
-                    'phone' => '+62 813-4567-8901',
-                    'join' => '10 Agustus 2020'
+                    'email' => '-',
+                    'nip' => '-',
+                    'dept' => 'Kru Kapal Armada PT Andalan',
+                    'status' => 'Aktif',
+                    'phone' => '-',
+                    'join' => '-'
                 ],
                 'crewing-executive' => [
-                    'name' => 'Ir. Budi Hartono', 
-                    'role' => 'Crewing Executive', 
-                    'initials' => 'BH', 
+                    'name' => 'Crewing Executive',
+                    'role' => 'Crewing Executive',
+                    'initials' => 'CE',
                     'bg' => 'bg-slate-900',
-                    'email' => 'budi.hartono@andalan.co.id',
-                    'nip' => 'ADL-DIR-003',
-                    'dept' => 'Direksi & Otorisasi Executive PKL',
+                    'email' => 'executive@executive.andalan.co.id',
+                    'nip' => '-',
+                    'dept' => 'Otorisasi Mutasi & Pemanggilan Kru',
                     'status' => 'Aktif',
-                    'phone' => '+62 812-1122-3344',
-                    'join' => '01 Januari 2015'
+                    'phone' => '-',
+                    'join' => '-'
                 ],
                 'super-admin' => [
-                    'name' => 'Siti Rahmawati', 
-                    'role' => 'Super Admin', 
-                    'initials' => 'SR', 
+                    'name' => 'Super Admin',
+                    'role' => 'Super Admin',
+                    'initials' => 'SA',
                     'bg' => 'bg-emerald-900',
                     'email' => 'superadmin@admin.andalan.co.id',
                     'nip' => 'ADL-SYS-001',
                     'dept' => 'Teknologi Informasi & Administrasi Sistem',
                     'status' => 'Aktif',
-                    'phone' => '+62 812-9988-7766',
-                    'join' => '15 Juli 2019'
+                    'phone' => '-',
+                    'join' => '-'
                 ],
                 'head-support' => [
-                    'name' => 'Dr. Wahyu Hidayat', 
-                    'role' => 'Head of Support Service', 
-                    'initials' => 'WH', 
+                    'name' => 'Head of Support Service',
+                    'role' => 'Head of Support Service',
+                    'initials' => 'HS',
                     'bg' => 'bg-teal-900',
-                    'email' => 'wahyu.hidayat@andalan.co.id',
-                    'nip' => 'ADL-SPT-008',
-                    'dept' => 'Layanan Pendukung & Logistik Crew Change',
+                    'email' => 'support@support.andalan.co.id',
+                    'nip' => '-',
+                    'dept' => 'Layanan Pendukung & Monitoring Kru',
                     'status' => 'Aktif',
-                    'phone' => '+62 813-7788-9900',
-                    'join' => '20 September 2019'
+                    'phone' => '-',
+                    'join' => '-'
                 ],
             ];
             $userProfile = $roleUsers[$currentRole] ?? $roleUsers['staff-crewing'];
+
+            $activeAuthUser = auth()->user();
+            if ($activeAuthUser && $activeAuthUser->role && $activeAuthUser->role->slug === $currentRole) {
+                $parts = preg_split('/\s+/', trim($activeAuthUser->name));
+                $computedInitials = strtoupper(substr($parts[0] ?? 'U', 0, 1) . substr($parts[1] ?? ($parts[0] ?? 'S'), 0, 1));
+                $userProfile['name'] = $activeAuthUser->name;
+                $userProfile['email'] = $activeAuthUser->email;
+                $userProfile['role'] = $activeAuthUser->role->role_name;
+                $userProfile['initials'] = $computedInitials;
+                $userProfile['status'] = $activeAuthUser->status ?? 'Aktif';
+                $userProfile['phone'] = $activeAuthUser->kru?->no_hp ?: '-';
+                $userProfile['join'] = $activeAuthUser->created_at ? \App\Support\FormatTanggal::tanggal($activeAuthUser->created_at) : '-';
+            }
+            $initialNotifItems = [];
+            $initialUnreadCount = 0;
+            if ($activeAuthUser) {
+                $initialNotifItems = \App\Models\Notifikasi::where('user_id', $activeAuthUser->id)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('notifikasi_id')
+                    ->limit(30)
+                    ->get()
+                    ->map(fn ($n) => $n->toUiArray())
+                    ->values()
+                    ->all();
+                $initialUnreadCount = \App\Models\Notifikasi::where('user_id', $activeAuthUser->id)
+                    ->where('is_read', false)
+                    ->count();
+            }
         @endphp
 
         <!-- Sidebar Navigation (Resizable: Tarik untuk Melebarkan / Menciutkan, Fleksibel Penuh Viewport) -->
@@ -299,19 +328,19 @@
                                 <span class="sidebar-text-content whitespace-nowrap">Jadwal & Penugasan</span>
                                 <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Jadwal & Penugasan</span>
                             </a>
-                            <a href="{{ route('kru-kapal.dokumen') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.dokumen') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dokumen & Sertifikat">
+                            <a href="{{ route('kru-kapal.dokumen') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.dokumen') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Dokumen">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('kru-kapal.dokumen') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Dokumen & Sertifikat</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dokumen & Sertifikat</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Dokumen</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Dokumen</span>
                             </a>
-                            <a href="{{ route('kru-kapal.profil') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.profil') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Profil Pelaut">
+                            <a href="{{ route('kru-kapal.profil') }}" class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all duration-200 relative group {{ request()->routeIs('kru-kapal.profil') ? 'bg-[#0E2744] text-white shadow-sm border border-white/10 font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5' }}" title="Profil">
                                 <div class="shrink-0 flex items-center justify-center w-5 h-5">
                                     <svg class="w-4 h-4 {{ request()->routeIs('kru-kapal.profil') ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                                 </div>
-                                <span class="sidebar-text-content whitespace-nowrap">Profil Pelaut</span>
-                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Profil Pelaut</span>
+                                <span class="sidebar-text-content whitespace-nowrap">Profil</span>
+                                <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Profil</span>
                             </a>
 
                         @elseif($currentRole === 'crewing-executive')
@@ -414,17 +443,20 @@
                 </div>
             </div>
 
-            <!-- Sidebar Footer / Only Clean Logout (Matching Original Staff Mockup) -->
+            <!-- Sidebar Footer / Real Logout Form -->
             <div class="p-4 border-t border-white/5 shrink-0">
-                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-white/5 font-semibold text-xs transition-colors duration-150 group" title="Keluar">
-                    <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                        <svg class="w-4 h-4 text-slate-500 group-hover:text-rose-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                    </div>
-                    <span class="sidebar-text-content whitespace-nowrap">Keluar</span>
-                    <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Keluar</span>
-                </a>
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-white/5 font-semibold text-xs transition-colors duration-150 group cursor-pointer" title="Keluar">
+                        <div class="shrink-0 flex items-center justify-center w-5 h-5">
+                            <svg class="w-4 h-4 text-slate-500 group-hover:text-rose-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                            </svg>
+                        </div>
+                        <span class="sidebar-text-content whitespace-nowrap">Keluar</span>
+                        <span class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Keluar</span>
+                    </button>
+                </form>
             </div>
         </aside>
 
@@ -451,6 +483,76 @@
                     showPasswordModal: false,
                     passwordForm: { old: '', new: '', confirm: '' },
                     passwordToast: false,
+                    notifOpen: false,
+                    notifItems: {{ \Illuminate\Support\Js::from($initialNotifItems) }},
+                    unreadCount: {{ (int) $initialUnreadCount }},
+                    isAuthenticated: {{ $activeAuthUser ? 'true' : 'false' }},
+                    csrfToken: document.querySelector('meta[name=csrf-token]')?.content || '',
+                    init() {
+                        if (this.isAuthenticated) {
+                            setInterval(() => this.fetchNotifications(), 15000);
+                        }
+                    },
+                    async fetchNotifications() {
+                        if (!this.isAuthenticated) return;
+                        try {
+                            const res = await fetch('{{ route('notifikasi.index') }}', { headers: { 'Accept': 'application/json' } });
+                            if (!res.ok) return;
+                            const data = await res.json();
+                            if (data.ok) {
+                                this.notifItems = data.items || [];
+                                this.unreadCount = data.unreadCount || 0;
+                            }
+                        } catch (e) {}
+                    },
+                    async openNotification(item) {
+                        if (!item.is_read) {
+                            item.is_read = true;
+                            this.unreadCount = Math.max(0, this.unreadCount - 1);
+                            try {
+                                await fetch('/notifikasi/' + item.id + '/read', {
+                                    method: 'PATCH',
+                                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken }
+                                });
+                            } catch (e) {}
+                        }
+                        this.notifOpen = false;
+                        if (item.tautan) {
+                            window.location.href = item.tautan;
+                        }
+                    },
+                    async markAllRead() {
+                        if (this.unreadCount === 0) return;
+                        this.notifItems = this.notifItems.map(n => ({ ...n, is_read: true }));
+                        this.unreadCount = 0;
+                        try {
+                            await fetch('{{ route('notifikasi.read-all') }}', {
+                                method: 'PATCH',
+                                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken }
+                            });
+                        } catch (e) {}
+                    },
+                    async deleteNotification(id) {
+                        const target = this.notifItems.find(n => n.id === id);
+                        this.notifItems = this.notifItems.filter(n => n.id !== id);
+                        if (target && !target.is_read) {
+                            this.unreadCount = Math.max(0, this.unreadCount - 1);
+                        }
+                        try {
+                            await fetch('/notifikasi/' + id, {
+                                method: 'DELETE',
+                                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrfToken }
+                            });
+                        } catch (e) {}
+                    },
+                    notifDotClass(kategori) {
+                        if (kategori === 'onboard') return 'bg-emerald-500';
+                        if (kategori === 'plotting') return 'bg-sky-500';
+                        if (kategori === 'mutasi') return 'bg-indigo-500';
+                        if (kategori === 'calling') return 'bg-amber-500';
+                        if (kategori === 'dokumen') return 'bg-rose-500';
+                        return 'bg-slate-500';
+                    },
                     savePassword() {
                         if (!this.passwordForm.old || !this.passwordForm.new || !this.passwordForm.confirm) {
                             alert('Mohon lengkapi seluruh kolom kata sandi.');
@@ -460,8 +562,8 @@
                             alert('Konfirmasi kata sandi baru tidak cocok.');
                             return;
                         }
-                        if (this.passwordForm.new.length < 8) {
-                            alert('Kata sandi baru minimal 8 karakter.');
+                        if (!/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/.test(this.passwordForm.new)) {
+                            alert('Kata sandi baru minimal 8 karakter dan wajib mengandung huruf kapital, angka, serta karakter khusus.');
                             return;
                         }
                         this.showPasswordModal = false;
@@ -480,13 +582,89 @@
                         <span class="text-xs font-semibold">Kata sandi akun berhasil diperbarui secara aman.</span>
                     </div>
 
-                    <!-- Notification Bell -->
-                    <button class="relative w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors focus:outline-none" aria-label="Notifications">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
-                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
-                    </button>
+                    <!-- Interactive Notification Bell Dropdown -->
+                    <div class="relative" @click.outside="notifOpen = false">
+                        <button
+                            type="button"
+                            @click="notifOpen = !notifOpen; if (notifOpen) fetchNotifications();"
+                            class="relative w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors focus:outline-none cursor-pointer"
+                            :class="notifOpen ? 'bg-slate-100 text-slate-900 border-slate-300' : ''"
+                            aria-label="Notifikasi"
+                        >
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <span
+                                x-cloak
+                                x-show="unreadCount > 0"
+                                x-text="unreadCount > 9 ? '9+' : unreadCount"
+                                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full ring-2 ring-white flex items-center justify-center leading-none"
+                            ></span>
+                        </button>
+
+                        <!-- Dropdown Panel -->
+                        <div
+                            x-cloak
+                            x-show="notifOpen"
+                            x-transition.origin.top.right.duration.150ms
+                            class="absolute right-0 mt-2.5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50"
+                            style="display: none;"
+                        >
+                            <div class="px-4 py-3 bg-[#0B1E36] text-white flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold tracking-wide">Notifikasi</span>
+                                    <span x-show="unreadCount > 0" x-text="unreadCount + ' baru'" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30"></span>
+                                </div>
+                                <button
+                                    type="button"
+                                    x-show="unreadCount > 0"
+                                    @click="markAllRead()"
+                                    class="text-[11px] font-semibold text-sky-300 hover:text-white transition cursor-pointer"
+                                >
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+
+                            <div class="max-h-96 overflow-y-auto divide-y divide-slate-100">
+                                <template x-for="item in notifItems" :key="item.id">
+                                    <div
+                                        class="px-4 py-3 transition flex items-start gap-3 group"
+                                        :class="item.is_read ? 'bg-white hover:bg-slate-50' : 'bg-sky-50/50 hover:bg-sky-50'"
+                                    >
+                                        <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" :class="notifDotClass(item.kategori)"></span>
+                                        <div class="flex-1 min-w-0 cursor-pointer" @click="openNotification(item)">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="text-xs font-bold text-slate-900 leading-snug" x-text="item.judul"></p>
+                                                <span x-show="!item.is_read" class="w-2 h-2 rounded-full bg-sky-500 shrink-0 mt-1"></span>
+                                            </div>
+                                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed" x-text="item.pesan"></p>
+                                            <span class="text-[10px] text-slate-400 font-medium block mt-1" x-text="item.waktu"></span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            @click.stop="deleteNotification(item.id)"
+                                            class="text-slate-300 hover:text-rose-500 p-1 rounded-md opacity-0 group-hover:opacity-100 transition cursor-pointer shrink-0"
+                                            title="Hapus notifikasi"
+                                        >
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </template>
+
+                                <div x-show="notifItems.length === 0" class="py-10 px-6 text-center">
+                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2.5">
+                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                        </svg>
+                                    </div>
+                                    <p class="text-xs font-bold text-slate-700">Belum ada notifikasi</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Notifikasi penugasan, plotting, dan pembaruan sistem akan muncul di sini.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Active User Profile Dropdown Component -->
                     <div class="relative pl-2 sm:pl-3 border-l border-slate-200" @click.outside="profileDropdown = false">

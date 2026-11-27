@@ -5,20 +5,14 @@
 @section('page-subtitle', 'Rekam aktivitas seluruh peran pengguna beserta waktu dan rincian tindakan di dalam sistem.')
 
 @section('main-content')
-    @include('partials.andalan-user-store')
-
-    <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        logs: [],
-        search: '',
-        filterRole: 'semua',
-        filterDateGroup: 'semua',
-
-        init() {
-            this.logs = window.ANDALAN_STORE.getLogs();
-        },
+    <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
+        logs: @json($initialLogs, JSON_HEX_APOS),
+        search: "",
+        filterRole: "semua",
+        filterDateGroup: "semua",
 
         get todayCount() {
-            return this.logs.filter(l => l.dateGroup === 'Hari Ini').length;
+            return this.logs.filter(l => l.dateGroup === "Hari Ini").length;
         },
 
         get filteredLogs() {
@@ -29,20 +23,20 @@
                     l.role.toLowerCase().includes(q) ||
                     l.activity.toLowerCase().includes(q) ||
                     l.timestamp.toLowerCase().includes(q);
-                const matchRole = this.filterRole === 'semua' || l.role === this.filterRole;
-                const matchDate = this.filterDateGroup === 'semua' || l.dateGroup === this.filterDateGroup;
+                const matchRole = this.filterRole === "semua" || l.role === this.filterRole;
+                const matchDate = this.filterDateGroup === "semua" || l.dateGroup === this.filterDateGroup;
                 return matchSearch && matchRole && matchDate;
             });
         },
 
         resetFilters() {
-            this.search = '';
-            this.filterRole = 'semua';
-            this.filterDateGroup = 'semua';
+            this.search = "";
+            this.filterRole = "semua";
+            this.filterDateGroup = "semua";
         }
-    }">
+    }'>
 
-        <!-- 3 KPI Summary Cards (Consistent 3-Line Pop-up Style) -->
+        <!-- 3 KPI Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL AKTIVITAS</div>
@@ -58,7 +52,7 @@
 
             <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">PERAN TERPANTAU</div>
-                <div class="text-2xl font-extrabold text-slate-900 mt-1">6</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ $roleCount }}</div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">Semua peran operasional sistem</div>
             </div>
         </div>
@@ -68,7 +62,7 @@
             <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">Riwayat Aktivitas Seluruh Peran</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Menampilkan waktu kejadian, nama pengguna, peran, dan aktivitas yang dilakukan.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Menampilkan waktu kejadian, nama pengguna, peran, dan aktivitas yang dilakukan langsung dari database.</p>
                 </div>
             </div>
 
