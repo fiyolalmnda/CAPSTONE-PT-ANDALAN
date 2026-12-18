@@ -14,6 +14,7 @@
                     selectedCrew: null,
                     crewToDelete: null,
                     csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
+                    maxTotalUploadBytes: {{ (int) config("filesystems.vercel_max_upload_kb", 10240) <= 4096 ? 4 * 1024 * 1024 : 30 * 1024 * 1024 }},
                     waData: {
                         crew: null,
                         phone: "",
@@ -234,6 +235,16 @@
                     },
                     async saveCrew() {
                         try {
+                            const totalBytes = (this.files.sertif?.size || 0)
+                                + (this.files.mcu?.size || 0)
+                                + (this.files.seaman_book?.size || 0);
+                            if (totalBytes > this.maxTotalUploadBytes) {
+                                const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+                                const maxMb = Math.round(this.maxTotalUploadBytes / (1024 * 1024));
+                                alert("Total ukuran seluruh berkas yang dipilih (" + totalMb + " MB) melebihi batas pengiriman server (" + maxMb + " MB dalam 1 kali kirim). Silakan perkecil ukuran PDF/foto agar totalnya maksimal " + maxMb + " MB.");
+                                return;
+                            }
+
                             const url = this.isEdit
                                 ? `/staff-crewing/kru/${this.form.id_kru}`
                                 : "{{ route("staff-crewing.kru.store") }}";
@@ -265,9 +276,19 @@
                                 },
                                 body: fd
                             });
-                            const data = await res.json();
+                            const rawText = await res.text();
+                            let data = {};
+                            try {
+                                data = rawText ? JSON.parse(rawText) : {};
+                            } catch (parseErr) {
+                                data = {};
+                            }
                             if (!res.ok) {
-                                const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan data kru.");
+                                const err = data.errors
+                                    ? Object.values(data.errors)[0][0]
+                                    : (data.message || data.error?.message || (res.status === 413
+                                        ? "Total ukuran berkas yang diunggah terlalu besar (maksimal " + Math.round(this.maxTotalUploadBytes / (1024 * 1024)) + " MB dalam 1 kali kirim)."
+                                        : ("Gagal menyimpan data kru (HTTP " + res.status + ").")));
                                 alert(err);
                                 return;
                             }
@@ -698,7 +719,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.sertif_file ? form.sertif_file : 'Klik untuk memilih berkas Sertifikat (PDF/Foto, Maks. 10MB)'"></span>
+                                                x-text="form.sertif_file ? form.sertif_file : 'Klik untuk memilih berkas Sertifikat (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
                                         </div>
                                     </div>
                                 </div>
@@ -751,7 +772,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.mcu_file ? form.mcu_file : 'Klik untuk memilih berkas MCU (PDF/Foto, Maks. 10MB)'"></span>
+                                                x-text="form.mcu_file ? form.mcu_file : 'Klik untuk memilih berkas MCU (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
                                         </div>
                                     </div>
                                 </div>
@@ -804,7 +825,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.seaman_book_file ? form.seaman_book_file : 'Klik untuk memilih berkas Buku Pelaut (PDF/Foto, Maks. 10MB)'"></span>
+                                                x-text="form.seaman_book_file ? form.seaman_book_file : 'Klik untuk memilih berkas Buku Pelaut (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
                                         </div>
                                     </div>
                                 </div>

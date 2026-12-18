@@ -107,9 +107,19 @@
                         },
                         body: fd
                     });
-                    const data = await res.json();
+                    const rawText = await res.text();
+                    let data = {};
+                    try {
+                        data = rawText ? JSON.parse(rawText) : {};
+                    } catch (parseErr) {
+                        data = {};
+                    }
                     if (!res.ok) {
-                        const err = data.errors ? Object.values(data.errors)[0][0] : (data.message || "Gagal menyimpan dokumen.");
+                        const err = data.errors
+                            ? Object.values(data.errors)[0][0]
+                            : (data.message || data.error?.message || (res.status === 413
+                                ? "Ukuran berkas terlalu besar untuk batas pengiriman server."
+                                : ("Gagal menyimpan dokumen (HTTP " + res.status + ").")));
                         this.notify(err);
                         return;
                     }

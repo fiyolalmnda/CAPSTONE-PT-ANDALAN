@@ -1988,4 +1988,21 @@ class ExampleTest extends TestCase
                 'users_count' => 1,
             ]);
     }
+
+    public function test_post_too_large_exception_renders_informative_json_message(): void
+    {
+        $request = \Illuminate\Http\Request::create(
+            '/staff-crewing/kru',
+            'POST',
+            server: ['HTTP_ACCEPT' => 'application/json']
+        );
+
+        $response = $this->app->make(\Illuminate\Contracts\Debug\ExceptionHandler::class)
+            ->render($request, new \Illuminate\Http\Exceptions\PostTooLargeException());
+
+        $this->assertSame(413, $response->getStatusCode());
+        $payload = json_decode((string) $response->getContent(), true);
+        $this->assertFalse($payload['ok'] ?? true);
+        $this->assertStringContainsString('melebihi batas maksimal server', $payload['message'] ?? '');
+    }
 }
