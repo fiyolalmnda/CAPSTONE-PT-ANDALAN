@@ -356,14 +356,14 @@
                                 <span class="w-5 h-5 rounded-md bg-[#0B1E36] text-white flex items-center justify-center text-[11px] font-bold shrink-0">2</span>
                                 <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Berkas Digital Sertifikat</h4>
                             </div>
-                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center bg-white">
-                                <svg class="w-8 h-8 text-slate-400 mx-auto mb-1.5" fill="none" viewBox="0 0 24 24"
+                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center bg-slate-200/75 hover:bg-slate-200 transition">
+                                <svg class="w-8 h-8 text-slate-500 mx-auto mb-1.5" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                         d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                 </svg>
                                 <p class="text-xs font-bold text-slate-800">Pilih berkas PDF atau Foto Sertifikat</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">Maksimal ukuran file 10MB</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Maksimal ukuran file {{ \App\Models\DokumenKru::maxUploadLabel() }}</p>
                             </div>
                         </div>
 

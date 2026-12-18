@@ -17,10 +17,13 @@ return [
 
     'dokumen_disk' => env(
         'DOKUMEN_FILESYSTEM_DISK',
-        env('VERCEL') && (env('SUPABASE_S3_BUCKET') || env('AWS_BUCKET')) ? 'supabase' : 'public'
+        (env('VERCEL') || env('VERCEL_ENV') || (int) env('APP_MAX_UPLOAD_KB', 0) === 4096)
+            && (env('SUPABASE_S3_BUCKET') || env('AWS_BUCKET'))
+            ? 'supabase'
+            : 'public'
     ),
 
-    'vercel_max_upload_kb' => env('VERCEL') ? 4096 : 10240,
+    'vercel_max_upload_kb' => (int) env('APP_MAX_UPLOAD_KB', (env('VERCEL') || env('VERCEL_ENV')) ? 4096 : 10240),
 
     /*
     |--------------------------------------------------------------------------

@@ -707,7 +707,7 @@
                                     <label class="block font-bold text-slate-800 mb-1.5 text-xs">Upload Berkas Sertifikat
                                         (PDF / Foto) <span class="text-rose-500">*</span></label>
                                     <div
-                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
+                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-xl bg-slate-200/75 hover:bg-slate-200 transition cursor-pointer text-center group">
                                         <input type="file" dusk="kru-sertif-file"
                                             @change="files.sertif = $event.target.files[0] || null; form.sertif_file = files.sertif ? files.sertif.name : (isEdit ? form.sertif_file : '')"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
@@ -719,7 +719,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.sertif_file ? form.sertif_file : 'Klik untuk memilih berkas Sertifikat (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
+                                                x-text="form.sertif_file ? form.sertif_file : 'Klik untuk memilih berkas Sertifikat (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }}{{ (int) config('filesystems.vercel_max_upload_kb', 10240) <= 4096 ? ', total gabungan maks. 4 MB' : '' }})'"></span>
                                         </div>
                                     </div>
                                 </div>
@@ -760,7 +760,7 @@
                                     <label class="block font-bold text-slate-800 mb-1.5 text-xs">Upload Berkas MCU (PDF /
                                         Foto) <span class="text-rose-500">*</span></label>
                                     <div
-                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
+                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-xl bg-slate-200/75 hover:bg-slate-200 transition cursor-pointer text-center group">
                                         <input type="file" dusk="kru-mcu-file"
                                             @change="files.mcu = $event.target.files[0] || null; form.mcu_file = files.mcu ? files.mcu.name : (isEdit ? form.mcu_file : '')"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
@@ -772,7 +772,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.mcu_file ? form.mcu_file : 'Klik untuk memilih berkas MCU (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
+                                                x-text="form.mcu_file ? form.mcu_file : 'Klik untuk memilih berkas MCU (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }}{{ (int) config('filesystems.vercel_max_upload_kb', 10240) <= 4096 ? ', total gabungan maks. 4 MB' : '' }})'"></span>
                                         </div>
                                     </div>
                                 </div>
@@ -813,7 +813,7 @@
                                     <label class="block font-bold text-slate-800 mb-1.5 text-xs">Upload Berkas Buku Pelaut
                                         (PDF / Foto) <span class="text-rose-500">*</span></label>
                                     <div
-                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl bg-white transition cursor-pointer text-center group">
+                                        class="relative flex items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-xl bg-slate-200/75 hover:bg-slate-200 transition cursor-pointer text-center group">
                                         <input type="file" dusk="kru-sb-file"
                                             @change="files.seaman_book = $event.target.files[0] || null; form.seaman_book_file = files.seaman_book ? files.seaman_book.name : (isEdit ? form.seaman_book_file : '')"
                                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
@@ -825,7 +825,7 @@
                                                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                             </svg>
                                             <span class="text-slate-600 font-medium truncate max-w-sm"
-                                                x-text="form.seaman_book_file ? form.seaman_book_file : 'Klik untuk memilih berkas Buku Pelaut (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})'"></span>
+                                                x-text="form.seaman_book_file ? form.seaman_book_file : 'Klik untuk memilih berkas Buku Pelaut (PDF/Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }}{{ (int) config('filesystems.vercel_max_upload_kb', 10240) <= 4096 ? ', total gabungan maks. 4 MB' : '' }})'"></span>
                                         </div>
                                     </div>
                                 </div>

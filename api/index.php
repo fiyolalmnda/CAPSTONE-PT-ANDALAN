@@ -32,6 +32,7 @@ $envDefaults = [
     'LOG_CHANNEL' => 'stderr',
     'SESSION_DRIVER' => 'cookie',
     'CACHE_STORE' => 'file',
+    'APP_MAX_UPLOAD_KB' => '4096',
 ];
 
 foreach ($envDefaults as $key => $value) {

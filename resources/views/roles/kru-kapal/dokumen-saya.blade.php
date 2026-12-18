@@ -372,12 +372,14 @@
                             </div>
 
                             <div>
-                                <label class="block font-bold text-slate-800 mb-1">Upload Berkas (PDF / Foto)</label>
-                                <input type="file" dusk="doc-file" accept=".pdf,.jpg,.jpeg,.png"
-                                    @change="selectedFile = $event.target.files[0] || null; form.file = selectedFile ? selectedFile.name : form.file"
-                                    class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
-                                <p x-show="form.file" class="text-[11px] text-slate-500 mt-1"
-                                    x-text="'Berkas terpilih: ' + form.file"></p>
+                                <label class="block font-bold text-slate-800 mb-1">Upload Berkas (PDF / Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})</label>
+                                <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 bg-slate-200/75 hover:bg-slate-200 transition">
+                                    <input type="file" dusk="doc-file" accept=".pdf,.jpg,.jpeg,.png"
+                                        @change="selectedFile = $event.target.files[0] || null; form.file = selectedFile ? selectedFile.name : form.file"
+                                        class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-50 cursor-pointer">
+                                    <p x-show="form.file" class="text-[11px] text-slate-600 mt-1.5 font-medium"
+                                        x-text="'Berkas terpilih: ' + form.file"></p>
+                                </div>
                             </div>
                         </div>
 
