@@ -1937,4 +1937,55 @@ class ExampleTest extends TestCase
                 ->assertDontSee('5173', false);
         }
     }
+
+    public function test_dokumen_kru_supports_remote_supabase_disk_and_serves_uploaded_file(): void
+    {
+        Storage::fake('supabase');
+        config()->set('filesystems.dokumen_disk', 'supabase');
+        config()->set('filesystems.vercel_max_upload_kb', 4096);
+
+        $this->assertSame('4 MB', DokumenKru::maxUploadLabel());
+
+        $this->actAsRole('staff-crewing');
+        $response = $this->postJson('/staff-crewing/dokumen', [
+            'kru' => 'Budi Santoso',
+            'posisi' => 'Nahkoda',
+            'jenis' => 'Sertifikat',
+            'nomor' => 'SERTIF-SUPA-001',
+            'expired' => now()->addYear()->toDateString(),
+            'status' => 'Valid',
+            'file' => UploadedFile::fake()->create('sertifikat_budi.pdf', 150, 'application/pdf'),
+        ]);
+
+        $response->assertCreated()->assertJsonPath('ok', true);
+
+        $doc = DokumenKru::where('nomor_dokumen', 'SERTIF-SUPA-001')->firstOrFail();
+        $this->assertTrue($doc->fileExistsInStorage());
+        $this->assertTrue($doc->hasPhysicalFile());
+        Storage::disk('supabase')->assertExists($doc->file_path);
+
+        $this->get('/dokumen/' . $doc->dokumen_id . '/file?download=1')
+            ->assertOk();
+
+        $doc->deletePhysicalFile();
+        Storage::disk('supabase')->assertMissing($doc->file_path);
+    }
+
+    public function test_vercel_setup_route_requires_valid_token(): void
+    {
+        config()->set('app.vercel_setup_token', null);
+        $this->get('/_vercel-migrate')->assertNotFound();
+
+        config()->set('app.vercel_setup_token', 'vercel-setup-secret-123');
+        $this->get('/_vercel-migrate')->assertNotFound();
+        $this->get('/_vercel-migrate?token=wrong-token')->assertNotFound();
+
+        $this->getJson('/_vercel-migrate?token=vercel-setup-secret-123')
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'seeded' => false,
+                'users_count' => 1,
+            ]);
+    }
 }

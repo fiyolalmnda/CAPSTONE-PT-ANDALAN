@@ -616,11 +616,11 @@ class StaffCrewingController extends Controller
         ], [
             'kontak.regex' => 'Nomor telepon hanya boleh berisi angka.',
             'sertif_file.mimes' => 'Berkas Sertifikat harus berformat PDF, JPG, JPEG, atau PNG.',
-            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal 10 MB.',
+            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal ' . DokumenKru::maxUploadLabel() . '.',
             'mcu_file.mimes' => 'Berkas MCU harus berformat PDF, JPG, JPEG, atau PNG.',
-            'mcu_file.max' => 'Ukuran berkas MCU maksimal 10 MB.',
+            'mcu_file.max' => 'Ukuran berkas MCU maksimal ' . DokumenKru::maxUploadLabel() . '.',
             'seaman_book_file.mimes' => 'Berkas Buku Pelaut harus berformat PDF, JPG, JPEG, atau PNG.',
-            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal 10 MB.',
+            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal ' . DokumenKru::maxUploadLabel() . '.',
         ]);
 
         $posisiLabel = $validated['posisi'] ?? $validated['jabatan'] ?? null;
@@ -752,11 +752,11 @@ class StaffCrewingController extends Controller
         ], [
             'kontak.regex' => 'Nomor telepon hanya boleh berisi angka.',
             'sertif_file.mimes' => 'Berkas Sertifikat harus berformat PDF, JPG, JPEG, atau PNG.',
-            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal 10 MB.',
+            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal ' . DokumenKru::maxUploadLabel() . '.',
             'mcu_file.mimes' => 'Berkas MCU harus berformat PDF, JPG, JPEG, atau PNG.',
-            'mcu_file.max' => 'Ukuran berkas MCU maksimal 10 MB.',
+            'mcu_file.max' => 'Ukuran berkas MCU maksimal ' . DokumenKru::maxUploadLabel() . '.',
             'seaman_book_file.mimes' => 'Berkas Buku Pelaut harus berformat PDF, JPG, JPEG, atau PNG.',
-            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal 10 MB.',
+            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal ' . DokumenKru::maxUploadLabel() . '.',
         ]);
 
         $posisi = $this->resolvePosisi($validated['posisi'] ?? $validated['jabatan'] ?? null);
@@ -1154,7 +1154,7 @@ class StaffCrewingController extends Controller
             'file' => DokumenKru::fileValidationRule($request, 'file'),
         ], [
             'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
-            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
+            'file.max' => 'Ukuran berkas dokumen maksimal ' . DokumenKru::maxUploadLabel() . '.',
         ]);
 
         $posisiLabel = $validated['posisi'] ?? $validated['jabatan'] ?? null;
@@ -1691,7 +1691,7 @@ class StaffCrewingController extends Controller
             abort(403, 'Anda tidak memiliki hak akses ke berkas ini.');
         }
 
-        if (!$dokumen->hasPhysicalFile()) {
+        if (!$dokumen->fileExistsInStorage()) {
             if ($request->expectsJson()) {
                 return response()->json(['ok' => false, 'message' => 'Berkas fisik belum diunggah ke server.'], 404);
             }
@@ -1701,11 +1701,12 @@ class StaffCrewingController extends Controller
         $ext = strtolower(pathinfo((string) $dokumen->file_path, PATHINFO_EXTENSION) ?: 'pdf');
         $safeBase = preg_replace('/[^A-Za-z0-9._-]+/', '_', ($dokumen->jenis_dokumen ?? 'dokumen') . '_' . ($dokumen->nomor_dokumen ?? $dokumen->dokumen_id));
         $downloadName = trim((string) $safeBase, '_') . '.' . $ext;
+        $disk = DokumenKru::storageDisk();
 
         if ($request->boolean('download')) {
-            return Storage::disk('public')->download($dokumen->file_path, $downloadName);
+            return $disk->download($dokumen->file_path, $downloadName);
         }
 
-        return Storage::disk('public')->response($dokumen->file_path, $downloadName);
+        return $disk->response($dokumen->file_path, $downloadName);
     }
 }

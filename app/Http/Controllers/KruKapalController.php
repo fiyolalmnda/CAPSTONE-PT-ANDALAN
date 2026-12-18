@@ -195,7 +195,7 @@ class KruKapalController extends Controller
             'file' => DokumenKru::fileValidationRule($request, 'file'),
         ], [
             'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
-            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
+            'file.max' => 'Ukuran berkas dokumen maksimal ' . DokumenKru::maxUploadLabel() . '.',
         ]);
 
         $kru = $this->resolveKru();
@@ -285,7 +285,7 @@ class KruKapalController extends Controller
             'file' => DokumenKru::fileValidationRule($request, 'file'),
         ], [
             'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
-            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
+            'file.max' => 'Ukuran berkas dokumen maksimal ' . DokumenKru::maxUploadLabel() . '.',
         ]);
 
         $kru = $this->resolveKru();

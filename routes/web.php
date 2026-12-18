@@ -9,6 +9,8 @@ use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\StaffCrewingController;
 use App\Http\Controllers\SuperAdminController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -171,3 +173,40 @@ Route::middleware(['auth', 'role:head-support'])->prefix('head-support')->name('
     Route::get('/dashboard', [HeadSupportController::class, 'dashboard'])->name('dashboard');
     Route::get('/monitoring-mcu', [HeadSupportController::class, 'monitoringMcu'])->name('medis');
 });
+
+Route::get('/_vercel-migrate', function (Request $request) {
+    $expectedToken = (string) config('app.vercel_setup_token', '');
+    $providedToken = $request->query('token');
+
+    if ($expectedToken === '' || ! is_string($providedToken) || ! hash_equals($expectedToken, $providedToken)) {
+        abort(404);
+    }
+
+    Artisan::call('migrate', ['--force' => true]);
+    $migrateOutput = trim(Artisan::output());
+
+    $seeded = false;
+    $seedOutput = null;
+    if ($request->boolean('seed')) {
+        if (\App\Models\User::count() === 0 || $request->boolean('force_seed')) {
+            Artisan::call('db:seed', ['--force' => true]);
+            $seeded = true;
+            $seedOutput = trim(Artisan::output());
+        } else {
+            $seedOutput = 'Data user sudah tersedia; seed dilewati agar tidak duplikat (tambahkan &force_seed=1 jika perlu).';
+        }
+    }
+
+    return response()->json([
+        'ok' => true,
+        'driver' => DB::connection()->getDriverName(),
+        'migrate_output' => $migrateOutput,
+        'seeded' => $seeded,
+        'seed_output' => $seedOutput,
+        'users_count' => \App\Models\User::count(),
+    ]);
+})->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+])->name('vercel.migrate');

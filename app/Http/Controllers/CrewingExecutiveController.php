@@ -869,6 +869,14 @@ class CrewingExecutiveController extends Controller
         $options = new Options();
         $options->set('isRemoteEnabled', false);
         $options->set('defaultFont', 'DejaVu Sans');
+        if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL']) || ! is_writable(base_path('vendor'))) {
+            $dompdfTempDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'dompdf';
+            if (! is_dir($dompdfTempDir)) {
+                @mkdir($dompdfTempDir, 0755, true);
+            }
+            $options->set('tempDir', $dompdfTempDir);
+            $options->set('fontCache', $dompdfTempDir);
+        }
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);

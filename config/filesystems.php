@@ -15,6 +15,13 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'dokumen_disk' => env(
+        'DOKUMEN_FILESYSTEM_DISK',
+        env('VERCEL') && (env('SUPABASE_S3_BUCKET') || env('AWS_BUCKET')) ? 'supabase' : 'public'
+    ),
+
+    'vercel_max_upload_kb' => env('VERCEL') ? 4096 : 10240,
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -56,6 +63,19 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'supabase' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'ap-southeast-1')),
+            'bucket' => env('SUPABASE_S3_BUCKET', env('AWS_BUCKET')),
+            'url' => env('SUPABASE_S3_URL', env('AWS_URL')),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => true,
             'throw' => false,
             'report' => false,
         ],

@@ -1,0 +1,14 @@
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+.git
+.env
+.env.*
+!.env.example
+/storage/logs/*.log
+/storage/*.key
+/tests
+/Start-Cloudflare.bat
+/start-cloudflare.ps1
