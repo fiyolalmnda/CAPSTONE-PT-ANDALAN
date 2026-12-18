@@ -123,6 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    'vercel_setup_token' => env('VERCEL_SETUP_TOKEN'),
+    'vercel_setup_token' => env('APP_SETUP_TOKEN'),
 
 ];
