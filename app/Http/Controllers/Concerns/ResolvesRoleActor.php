@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\Auth;
 
 trait ResolvesRoleActor
 {
-    protected function resolveActor(string $roleSlug): ?User
+    protected function resolveActor(string $roleSlug, array $allowedSlugs = []): ?User
     {
         $authUser = Auth::user();
-        if ($authUser && $authUser->role?->slug === $roleSlug) {
+        $accepted = array_merge([$roleSlug], $allowedSlugs);
+        if ($authUser && in_array($authUser->role?->slug, $accepted, true)) {
             return $authUser;
         }
 

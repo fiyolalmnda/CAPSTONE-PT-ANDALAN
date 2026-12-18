@@ -93,7 +93,7 @@
     <!-- 4 Top KPI / Metric Cards (Exact Match to Mockup) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <!-- KPI 1: Total Kru Terdaftar -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center p-2">
                     <!-- Anchor / Ship Icon -->
@@ -112,7 +112,7 @@
         </div>
 
         <!-- KPI 2: Kru Aktif / Onboard -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center p-2">
                     <!-- Ship Cargo Icon -->
@@ -131,7 +131,7 @@
         </div>
 
         <!-- KPI 3: Kru Standby -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center p-2">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -149,7 +149,7 @@
         </div>
 
         <!-- KPI 4: Draf Tertunda -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200-shadow">
+        <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md">
             <div class="flex items-center gap-3.5 mb-3">
                 <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center p-2">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

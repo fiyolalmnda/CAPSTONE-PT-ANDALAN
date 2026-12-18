@@ -206,7 +206,7 @@
                             <th class="py-3 px-6 text-right">TINDAKAN</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-100" data-paginate="15">
                         <template x-for="doc in filteredDocs" :key="doc.id">
                             <tr class="transition" :class="{
                                     'bg-rose-50/40 hover:bg-rose-50/70': doc.status === 'Kedaluwarsa',

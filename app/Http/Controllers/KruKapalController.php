@@ -27,7 +27,7 @@ class KruKapalController extends Controller
     protected function resolveKru(): ?Kru
     {
         $authUser = Auth::user();
-        if (! $authUser) {
+        if (!$authUser) {
             return null;
         }
 
@@ -44,7 +44,7 @@ class KruKapalController extends Controller
             $unlinked->update(['user_id' => $authUser->id, 'email' => $authUser->email]);
             $fresh = $unlinked->fresh($relations);
 
-            if ($fresh && $fresh->penempatanAktif && ! Notifikasi::where('user_id', $authUser->id)->where('kategori', 'onboard')->exists()) {
+            if ($fresh && $fresh->penempatanAktif && !Notifikasi::where('user_id', $authUser->id)->where('kategori', 'onboard')->exists()) {
                 $aktif = $fresh->penempatanAktif;
                 Notifikasi::sendToUser(
                     $authUser->id,
@@ -63,14 +63,14 @@ class KruKapalController extends Controller
 
     protected function computeValidasiStatus(?string $expiredDate): string
     {
-        if (! $expiredDate) {
+        if (!$expiredDate) {
             return 'Belum Divalidasi';
         }
         $days = (int) now()->startOfDay()->diffInDays(Carbon::parse($expiredDate)->startOfDay(), false);
         if ($days < 0) {
             return 'Kedaluwarsa';
         }
-        if ($days <= 60) {
+        if ($days <= 30) {
             return 'Mendekati Expire';
         }
 
@@ -88,18 +88,20 @@ class KruKapalController extends Controller
 
     public function dashboard(): View
     {
+        DokumenKru::syncStatuses();
+
         $authUser = Auth::user();
         $kru = $this->resolveKru();
         $aktif = $kru?->penempatanAktif;
 
-        $docs = $kru?->dokumen ?? collect();
+        $docs = ($kru?->dokumen ?? collect())->sortByDesc('dokumen_id');
         $sertifDoc = $docs->firstWhere('jenis_dokumen', 'Sertifikat');
         $mcuDoc = $docs->firstWhere('jenis_dokumen', 'MCU');
         $sbDoc = $docs->firstWhere('jenis_dokumen', 'Buku Pelaut');
 
-        $sertifStatus = ! $sertifDoc ? 'Belum Ada' : ($sertifDoc->status_validasi === 'Valid' ? 'Aktif' : $sertifDoc->status_validasi);
-        $mcuStatus = ! $mcuDoc ? 'Belum Ada' : ($mcuDoc->status_validasi === 'Valid' ? 'Aktif' : $mcuDoc->status_validasi);
-        $sbStatus = ! $sbDoc ? 'Belum Ada' : ($sbDoc->status_validasi === 'Valid' ? 'Lengkap' : $sbDoc->status_validasi);
+        $sertifStatus = !$sertifDoc ? 'Belum Ada' : ($sertifDoc->status_validasi === 'Valid' ? 'Aktif' : $sertifDoc->status_validasi);
+        $mcuStatus = !$mcuDoc ? 'Belum Ada' : ($mcuDoc->status_validasi === 'Valid' ? 'Aktif' : $mcuDoc->status_validasi);
+        $sbStatus = !$sbDoc ? 'Belum Ada' : ($sbDoc->status_validasi === 'Valid' ? 'Lengkap' : $sbDoc->status_validasi);
 
         return view('roles.kru-kapal.dashboard', [
             'kru' => $kru,
@@ -126,7 +128,7 @@ class KruKapalController extends Controller
                 ->get()
             : collect();
 
-        $assignments = $penempatans->values()->map(fn (Penempatan $p, int $idx) => [
+        $assignments = $penempatans->values()->map(fn(Penempatan $p, int $idx) => [
             'no' => $idx + 1,
             'kapal' => $p->kapal?->nama_kapal ?? '-',
             'pelabuhan' => $p->pelabuhan_sandar ?? ($p->kapal?->lokasi_kapal ?? '-'),
@@ -142,15 +144,11 @@ class KruKapalController extends Controller
         ]);
     }
 
-    public function dokumen(): View
+    protected function formatDocRow(DokumenKru $d): array
     {
-        $authUser = Auth::user();
-        $kru = $this->resolveKru();
-        $docs = $kru
-            ? DokumenKru::where('kru_id', $kru->kru_id)->latest('created_at')->get()
-            : collect();
+        $hasFile = $d->hasPhysicalFile();
 
-        $formattedDocs = $docs->map(fn (DokumenKru $d) => [
+        return [
             'id' => $d->dokumen_id,
             'jenis' => $d->jenis_dokumen,
             'jenisGroup' => $d->jenis_dokumen,
@@ -161,8 +159,23 @@ class KruKapalController extends Controller
             'rawExpired' => $d->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
             'status' => $d->status_validasi === 'Valid' ? 'Valid Aktif' : $d->status_validasi,
             'file' => $d->file_path ? basename($d->file_path) : 'dokumen_pelaut.pdf',
-            'fileUrl' => $d->file_path ? asset('storage/' . $d->file_path) : null,
-        ]);
+            'fileUrl' => $hasFile ? route('dokumen.file', $d->dokumen_id) : null,
+            'hasFile' => $hasFile,
+            'isImage' => $d->isImageFile(),
+        ];
+    }
+
+    public function dokumen(): View
+    {
+        DokumenKru::syncStatuses();
+
+        $authUser = Auth::user();
+        $kru = $this->resolveKru();
+        $docs = $kru
+            ? DokumenKru::where('kru_id', $kru->kru_id)->latest('created_at')->get()
+            : collect();
+
+        $formattedDocs = $docs->map(fn(DokumenKru $d) => $this->formatDocRow($d));
 
         return view('roles.kru-kapal.dokumen-saya', [
             'kru' => $kru,
@@ -179,14 +192,17 @@ class KruKapalController extends Controller
             'nomor' => ['required', 'string', 'max:100'],
             'expired' => ['required', 'date'],
             'instansi' => ['nullable', 'string', 'max:255'],
-            'file' => ['nullable', 'string', 'max:255'],
+            'file' => DokumenKru::fileValidationRule($request, 'file'),
+        ], [
+            'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
+            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
         ]);
 
         $kru = $this->resolveKru();
         $actor = $this->resolveActor('kru-kapal');
 
         // Jika akun Kru Kapal baru mengunggah dokumen pertama kali sebelum Staff Crewing input biodata
-        if (! $kru && $actor) {
+        if (!$kru && $actor) {
             $defaultPosisi = Posisi::where('kode_posisi', 'AB')->first() ?? Posisi::first();
             $nextNumber = 1040 + Kru::count();
             while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
@@ -208,7 +224,7 @@ class KruKapalController extends Controller
             ]);
         }
 
-        if (! $kru) {
+        if (!$kru) {
             return response()->json(['ok' => false, 'message' => 'Silakan masuk dengan akun Kru Kapal terlebih dahulu.'], 422);
         }
 
@@ -221,7 +237,7 @@ class KruKapalController extends Controller
             'nomor_dokumen' => trim($validated['nomor']),
             'tanggal_terbit' => now()->toDateString(),
             'tanggal_kadaluwarsa' => $validated['expired'],
-            'file_path' => ! empty($validated['file']) ? ('dokumen/' . basename($validated['file'])) : 'dokumen/berkas_baru.pdf',
+            'file_path' => DokumenKru::storeUploadedOrKeep($request, 'file', null, 'berkas_baru.pdf'),
             'status_validasi' => $statusValidasi,
             'catatan' => trim($validated['instansi'] ?? ''),
         ]);
@@ -239,7 +255,7 @@ class KruKapalController extends Controller
             'Dokumen Baru Diunggah Kru',
             "{$kru->nama_lengkap} mengunggah dokumen {$doc->jenis_dokumen} ({$doc->nomor_dokumen}, status: {$doc->status_validasi}).",
             'dokumen',
-            '/staff-crewing/dokumen'
+            '/staff-crewing/kru'
         );
 
         if ($doc->jenis_dokumen === 'MCU') {
@@ -255,18 +271,7 @@ class KruKapalController extends Controller
         return response()->json([
             'ok' => true,
             'message' => 'Dokumen baru berhasil disimpan ke database.',
-            'doc' => [
-                'id' => $doc->dokumen_id,
-                'jenis' => $doc->jenis_dokumen,
-                'jenisGroup' => $doc->jenis_dokumen,
-                'nama' => $doc->jenis_dokumen,
-                'nomor' => $doc->nomor_dokumen,
-                'instansi' => $doc->catatan ?: 'PT Andalan / Instansi Maritim',
-                'expired' => FormatTanggal::tanggal($doc->tanggal_kadaluwarsa),
-                'rawExpired' => $doc->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
-                'status' => $doc->status_validasi === 'Valid' ? 'Valid Aktif' : $doc->status_validasi,
-                'file' => basename($doc->file_path ?? 'berkas_baru.pdf'),
-            ],
+            'doc' => $this->formatDocRow($doc),
         ], 201);
     }
 
@@ -277,7 +282,10 @@ class KruKapalController extends Controller
             'nomor' => ['required', 'string', 'max:100'],
             'expired' => ['required', 'date'],
             'instansi' => ['nullable', 'string', 'max:255'],
-            'file' => ['nullable', 'string', 'max:255'],
+            'file' => DokumenKru::fileValidationRule($request, 'file'),
+        ], [
+            'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
+            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
         ]);
 
         $kru = $this->resolveKru();
@@ -291,7 +299,7 @@ class KruKapalController extends Controller
             'jenis_dokumen' => $jenisEnum,
             'nomor_dokumen' => trim($validated['nomor']),
             'tanggal_kadaluwarsa' => $validated['expired'],
-            'file_path' => ! empty($validated['file']) ? ('dokumen/' . basename($validated['file'])) : $dokumen->file_path,
+            'file_path' => DokumenKru::storeUploadedOrKeep($request, 'file', $dokumen->file_path, 'dokumen_pelaut.pdf'),
             'status_validasi' => $this->computeValidasiStatus($validated['expired']),
             'catatan' => trim($validated['instansi'] ?? ''),
         ]);
@@ -312,7 +320,7 @@ class KruKapalController extends Controller
             'Dokumen Diperbarui oleh Kru',
             "{$kruNama} memperbarui dokumen {$dokumen->jenis_dokumen} ({$dokumen->nomor_dokumen}, status: {$dokumen->status_validasi}).",
             'dokumen',
-            '/staff-crewing/dokumen'
+            '/staff-crewing/kru'
         );
 
         if ($dokumen->jenis_dokumen === 'MCU') {
@@ -328,18 +336,7 @@ class KruKapalController extends Controller
         return response()->json([
             'ok' => true,
             'message' => 'Perubahan dokumen berhasil disimpan.',
-            'doc' => [
-                'id' => $dokumen->dokumen_id,
-                'jenis' => $dokumen->jenis_dokumen,
-                'jenisGroup' => $dokumen->jenis_dokumen,
-                'nama' => $dokumen->jenis_dokumen,
-                'nomor' => $dokumen->nomor_dokumen,
-                'instansi' => $dokumen->catatan ?: 'PT Andalan / Instansi Maritim',
-                'expired' => FormatTanggal::tanggal($dokumen->tanggal_kadaluwarsa),
-                'rawExpired' => $dokumen->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
-                'status' => $dokumen->status_validasi === 'Valid' ? 'Valid Aktif' : $dokumen->status_validasi,
-                'file' => basename($dokumen->file_path ?? 'dokumen_pelaut.pdf'),
-            ],
+            'doc' => $this->formatDocRow($dokumen),
         ]);
     }
 
@@ -352,6 +349,7 @@ class KruKapalController extends Controller
 
         $id = (string) $dokumen->dokumen_id;
         $label = "{$dokumen->jenis_dokumen} ({$dokumen->nomor_dokumen})";
+        $dokumen->deletePhysicalFile();
         $dokumen->delete();
 
         $actor = $this->resolveActor('kru-kapal');
@@ -439,7 +437,7 @@ class KruKapalController extends Controller
         $kru = $this->resolveKru();
         $actor = $this->resolveActor('kru-kapal');
 
-        if (! $kru && $authUser) {
+        if (!$kru && $authUser) {
             $defaultPosisi = Posisi::where('kode_posisi', 'AB')->first() ?? Posisi::first();
             $nextNumber = 1040 + Kru::count();
             while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
@@ -461,14 +459,14 @@ class KruKapalController extends Controller
             ]);
         }
 
-        if (! $kru) {
+        if (!$kru) {
             return response()->json(['ok' => false, 'message' => 'Silakan masuk dengan akun Kru Kapal terlebih dahulu.'], 422);
         }
 
         $cleanDomisili = trim((string) ($validated['domisili'] ?? ''));
         $cleanNoHp = trim((string) ($validated['no_hp'] ?? ''));
         $cleanTempat = trim((string) ($validated['tempat_lahir'] ?? ''));
-        $cleanTglLahir = ! empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : null;
+        $cleanTglLahir = !empty($validated['tanggal_lahir']) ? $validated['tanggal_lahir'] : null;
         $cleanNikNama = trim((string) ($validated['nik_nama'] ?? ''));
         $cleanNikHub = trim((string) ($validated['nik_hubungan'] ?? ''));
         $cleanNikTelp = trim((string) ($validated['nik_telp'] ?? ''));
@@ -511,7 +509,7 @@ class KruKapalController extends Controller
         if ($oldDomisili !== $kru->domisili) {
             $changedParts[] = 'Domisili';
         }
-        $detailInfo = ! empty($changedParts)
+        $detailInfo = !empty($changedParts)
             ? ' (' . implode(', ', $changedParts) . ' diperbarui)'
             : ' (biodata/kontak darurat/rekening diperbarui)';
 

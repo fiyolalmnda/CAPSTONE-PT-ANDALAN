@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Penyusunan & Plotting Roster - Staff Crewing | PT Andalan')
+@section('title', 'Penyusunan & Plotting Roster - ' . (auth()->user()?->role?->role_name ?? 'Staff Crewing') . ' | PT Andalan')
 @section('page-title', 'Penyusunan & Plotting Roster')
 @section('page-subtitle', 'Rencana rotasi kru kapal, jadwal pergantian kru (crew change), dan persetujuan draf plotting.')
 
@@ -321,12 +321,15 @@
                     }
                 },
                 activeTab: 'semua', // 'semua', 'draf', 'diajukan', 'disetujui', 'revisi'
-                filterBulan: 'semua', // 'semua', '2026-10', '2026-11', '2026-12', '2027-01'
+                filterBulan: 'semua',
+                periodeOptions: @json($periodeOptions),
                 filterKapal: 'semua',
                 searchQuery: '',
                 form: {
                     id: null,
                     isEdit: false,
+                    originalStatus: '',
+                    catatanManager: '',
                     editMode: 'tambah',
                     kapal: '',
                     pelabuhan: '',
@@ -429,6 +432,8 @@
                     this.form = {
                         id: null,
                         isEdit: false,
+                        originalStatus: '',
+                        catatanManager: '',
                         editMode: 'tambah',
                         kapal: '',
                         pelabuhan: '',
@@ -451,6 +456,7 @@
                     this.showSuggestions = false;
                     this.suggestionList = [];
                     this.highlightedIndex = -1;
+                    this.submitAsDraft = false;
                     const existingReplaced = (roster.crews || [])
                         .filter(c => c.diganti || (c.kruOnboard && c.kruOffboard && c.kruOnboard !== c.kruOffboard))
                         .map(c => ({
@@ -464,13 +470,15 @@
                     this.form = {
                         id: roster.id,
                         isEdit: true,
+                        originalStatus: roster.status || '',
+                        catatanManager: roster.catatanManager || '',
                         editMode: existingReplaced.length > 0 ? 'ganti' : 'tambah',
                         kapal: roster.kapal,
                         pelabuhan: roster.pelabuhan,
                         tanggal: roster.rawDate || '',
                         durasi: '',
                         alasan: '',
-                        catatan: '',
+                        catatan: roster.catatanStaff || '',
                         crews: [
                             { posisi: '', nama: '', diganti: false, kruPengganti: '', posisiPengganti: '', isNew: true }
                         ],
@@ -578,6 +586,7 @@
                                 pelabuhan: this.form.pelabuhan,
                                 tanggal: this.form.tanggal,
                                 catatan: this.form.catatan,
+                                as_draft: asDraft,
                                 edit_mode: this.form.editMode,
                                 crews: this.form.crews,
                                 replace_crews: this.form.replaceCrews
@@ -660,7 +669,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             <!-- Card 1: Total Plotting -->
             <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Plotting</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="rosters.length">10</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1"
@@ -669,7 +678,7 @@
 
             <!-- Card 2: Draf -->
             <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Tersimpan di Draf</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="countDraf">3</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Belum diajukan</span>
@@ -677,7 +686,7 @@
 
             <!-- Card 3: Diajukan / Review -->
             <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Diajukan / Review</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="countDiajukan">5</div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Manager &amp; Executive</span>
@@ -685,7 +694,7 @@
 
             <!-- Card 4: Disetujui -->
             <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Disetujui</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="countDisetujui">1</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Siap onboard</span>
@@ -693,7 +702,7 @@
 
             <!-- Card 5: Perlu Revisi -->
             <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 col-span-2 sm:col-span-1">
+                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md col-span-2 sm:col-span-1">
                 <span class="text-xs text-rose-700 font-bold uppercase tracking-wider block">Perlu Revisi</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5" x-text="countRevisi">1</div>
                 <span class="text-[11px] text-rose-500 font-medium block mt-1">Koreksi dokumen</span>
@@ -710,11 +719,11 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900"
                             x-text="
-                                                                                                                                                                                                                                activeTab === 'draf' ? 'Daftar Plotting di Draf' :
-                                                                                                                                                                                                                                activeTab === 'diajukan' ? 'Daftar Plotting Diajukan / Review' :
-                                                                                                                                                                                                                                activeTab === 'disetujui' ? 'Daftar Plotting Disetujui' :
-                                                                                                                                                                                                                                activeTab === 'revisi' ? 'Daftar Plotting Perlu Revisi' : 'Daftar Jadwal Plotting Roster'
-                                                                                                                                                                                                                            ">
+                                                                                                                                                                                                                                    activeTab === 'draf' ? 'Daftar Plotting di Draf' :
+                                                                                                                                                                                                                                    activeTab === 'diajukan' ? 'Daftar Plotting Diajukan / Review' :
+                                                                                                                                                                                                                                    activeTab === 'disetujui' ? 'Daftar Plotting Disetujui' :
+                                                                                                                                                                                                                                    activeTab === 'revisi' ? 'Daftar Plotting Perlu Revisi' : 'Daftar Jadwal Plotting Roster'
+                                                                                                                                                                                                                                ">
                         </h2>
                         <span
                             class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold border border-slate-200"
@@ -722,7 +731,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mt-0.5">
                         <span
-                            x-text="filterBulan === 'semua' ? 'Menampilkan plottingan dari seluruh bulan' : 'Periode bulan: ' + (filterBulan === '2026-10' ? 'Oktober 2026' : filterBulan === '2026-11' ? 'November 2026' : filterBulan === '2026-12' ? 'Desember 2026' : 'Januari 2027')"></span>
+                            x-text="filterBulan === 'semua' ? 'Menampilkan plottingan dari seluruh bulan' : 'Periode bulan: ' + (periodeOptions.find(o => o.value === filterBulan)?.label || filterBulan)"></span>
                         <span x-show="filterKapal !== 'semua'" x-text="' &bull; Kapal: ' + filterKapal"></span>
                     </p>
                 </div>
@@ -834,10 +843,9 @@
                         <select x-model="filterBulan"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Bulan</option>
-                            <option value="2026-10">Oktober 2026</option>
-                            <option value="2026-11">November 2026</option>
-                            <option value="2026-12">Desember 2026</option>
-                            <option value="2027-01">Januari 2027</option>
+                            @foreach ($periodeOptions as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -886,7 +894,7 @@
                                     <th class="py-3.5 px-4 text-center">AKSI</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 font-medium">
+                            <tbody class="divide-y divide-slate-100 font-medium" data-paginate="15">
                                 <template x-for="item in filteredRosters" :key="item.id">
                                     <tr class="hover:bg-slate-50/60 transition-colors">
                                         <!-- ID & Nama Kapal -->
@@ -928,17 +936,20 @@
                                         <!-- Aksi -->
                                         <td class="py-4 px-4 align-middle text-center whitespace-nowrap">
                                             <div class="inline-flex items-center gap-1.5">
-                                                <!-- Tombol Ajukan Cepat (Khusus status Draf) -->
-                                                <button type="button" x-show="item.status === 'Draf'"
+                                                <!-- Tombol Ajukan Cepat (Untuk status Draf & Perlu Revisi) -->
+                                                <button type="button"
+                                                    x-show="item.status === 'Draf' || item.status === 'Perlu Revisi'"
                                                     @click="publishDraft(item.id)"
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition shadow-xs cursor-pointer"
-                                                    title="Ajukan plotting draf ini ke Crewing Manager">
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition shadow-xs cursor-pointer border"
+                                                    :class="item.status === 'Perlu Revisi' ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-200' : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'"
+                                                    :title="item.status === 'Perlu Revisi' ? 'Ajukan kembali plotting hasil revisi ke Crewing Manager' : 'Ajukan plotting draf ini ke Crewing Manager'">
                                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
                                                         stroke="currentColor" stroke-width="2.5">
                                                         <path stroke-linecap="round" stroke-linejoin="round"
                                                             d="M5 13l4 4L19 7" />
                                                     </svg>
-                                                    <span>Ajukan</span>
+                                                    <span
+                                                        x-text="item.status === 'Perlu Revisi' ? 'Ajukan Lagi' : 'Ajukan'"></span>
                                                 </button>
 
                                                 <!-- Tombol Detail Plotting Roster -->
@@ -1026,6 +1037,26 @@
 
                         <!-- Body Detail: Scrollable Content -->
                         <div class="p-6 sm:p-8 space-y-6 overflow-y-auto">
+                            <!-- Banner Catatan Revisi Manager -->
+                            <template x-if="selectedRoster.status === 'Perlu Revisi' && selectedRoster.catatanManager">
+                                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                            stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                        </svg>
+                                    </div>
+                                    <div class="text-xs space-y-0.5">
+                                        <h5 class="font-bold text-rose-800 uppercase tracking-wider text-[11px]">Catatan
+                                            Revisi dari Crewing Manager</h5>
+                                        <p class="text-rose-700 font-medium leading-relaxed"
+                                            x-text="selectedRoster.catatanManager"></p>
+                                    </div>
+                                </div>
+                            </template>
+
                             <!-- Ringkasan Operasional Jadwal -->
                             <div class="bg-slate-50/80 rounded-2xl p-5 border border-slate-200 space-y-3">
                                 <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Informasi
@@ -1052,14 +1083,17 @@
                                     <div>
                                         <span class="text-slate-400 block text-[11px]">Status Usulan:</span>
                                         <span class="font-bold"
-                                            :class="selectedRoster.status === 'Disetujui' ? 'text-emerald-700' : (selectedRoster.status === 'Draf' ? 'text-slate-700' : 'text-amber-700')"
+                                            :class="selectedRoster.status === 'Disetujui' ? 'text-emerald-700' : (selectedRoster.status === 'Draf' ? 'text-slate-700' : (selectedRoster.status === 'Perlu Revisi' ? 'text-rose-700' : 'text-amber-700'))"
                                             x-text="selectedRoster.status"></span>
                                     </div>
                                 </div>
-                                <template x-if="selectedRoster.catatan">
+                                <template
+                                    x-if="selectedRoster.status === 'Perlu Revisi' ? selectedRoster.catatanStaff : selectedRoster.catatan">
                                     <div class="pt-2 border-t border-slate-200/60 text-xs">
-                                        <span class="text-slate-400 block text-[11px]">Catatan / Instruksi:</span>
-                                        <p class="text-slate-600 italic text-[11px] mt-0.5" x-text="selectedRoster.catatan">
+                                        <span class="text-slate-400 block text-[11px]"
+                                            x-text="selectedRoster.status === 'Perlu Revisi' ? 'Catatan Staff Crewing:' : 'Catatan / Instruksi:'"></span>
+                                        <p class="text-slate-600 italic text-[11px] mt-0.5"
+                                            x-text="selectedRoster.status === 'Perlu Revisi' ? selectedRoster.catatanStaff : selectedRoster.catatan">
                                         </p>
                                     </div>
                                 </template>
@@ -1115,7 +1149,8 @@
                                                     <th class="py-2.5 px-3.5 text-center">Status</th>
                                                 </tr>
                                             </thead>
-                                            <tbody class="divide-y divide-slate-100 bg-white">
+                                            <tbody class="divide-y divide-slate-100 bg-white" data-paginate="15"
+                                                data-paginate-hide-single>
                                                 <template x-for="crew in filteredDetailCrews" :key="crew.no">
                                                     <tr class="hover:bg-slate-50/60 transition">
                                                         <td class="py-2.5 px-3 text-center text-slate-400 font-semibold"
@@ -1163,16 +1198,19 @@
                         <!-- Footer Detail Plotting: Hapus & Edit Bersampingan (Tanpa Tombol Tutup) -->
                         <div
                             class="px-6 sm:px-8 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
-                            <!-- Tombol Ajukan (Khusus Draf) -->
-                            <template x-if="selectedRoster.status === 'Draf'">
+                            <!-- Tombol Ajukan / Ajukan Lagi (Draf & Perlu Revisi) -->
+                            <template x-if="selectedRoster.status === 'Draf' || selectedRoster.status === 'Perlu Revisi'">
                                 <button type="button"
                                     @click="const r = selectedRoster; closeDetailModal(); publishDraft(r.id)"
-                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-200 rounded-xl transition cursor-pointer shadow-xs mr-auto">
-                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor" stroke-width="2.5">
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition cursor-pointer shadow-xs mr-auto border"
+                                    :class="selectedRoster.status === 'Perlu Revisi' ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-200' : 'text-emerald-700 bg-white hover:bg-emerald-50 border-emerald-200'">
+                                    <svg class="w-3.5 h-3.5"
+                                        :class="selectedRoster.status === 'Perlu Revisi' ? 'text-amber-700' : 'text-emerald-600'"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
-                                    <span>Ajukan ke Manager</span>
+                                    <span
+                                        x-text="selectedRoster.status === 'Perlu Revisi' ? 'Ajukan Lagi ke Manager' : 'Ajukan ke Manager'"></span>
                                 </button>
                             </template>
 
@@ -1219,7 +1257,7 @@
                                 x-text="form.isEdit ? 'Edit Jadwal & Penetapan Pergantian Kru (' + form.kapal + ')' : 'Buat Jadwal Rotasi & Plotting Kru'">
                             </h3>
                             <p class="text-xs text-slate-500 mt-0.5"
-                                x-text="form.isEdit ? 'Semua nama kru sebelumnya dimuat. Tentukan kru mana yang akan diganti.' : 'Daftarkan nama-nama kru kapal yang ditugaskan pada jadwal rotasi ini.'">
+                                x-text="!form.isEdit ? 'Daftarkan nama-nama kru kapal yang ditugaskan pada jadwal rotasi ini.' : (form.originalStatus === 'Perlu Revisi' ? 'Perbaiki data plotting sesuai catatan Crewing Manager, lalu simpan atau ajukan kembali.' : 'Semua nama kru sebelumnya dimuat. Tentukan kru mana yang akan diganti.')">
                             </p>
                         </div>
                         <button @click="closeModal()"
@@ -1229,6 +1267,24 @@
                     <!-- Modal Body (Scrollable Form Fields) -->
                     <form @submit.prevent="submitSchedule(submitAsDraft)" class="flex flex-col flex-1 overflow-hidden">
                         <div class="p-7 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700 flex-1">
+
+                            <!-- Catatan Revisi dari Crewing Manager (Saat Edit Plotting Perlu Revisi) -->
+                            <div x-show="form.isEdit && form.originalStatus === 'Perlu Revisi' && form.catatanManager"
+                                class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                    </svg>
+                                </div>
+                                <div class="text-xs space-y-0.5">
+                                    <h5 class="font-bold text-rose-800 uppercase tracking-wider text-[11px]">Catatan Revisi
+                                        dari Crewing Manager</h5>
+                                    <p class="text-rose-700 font-medium leading-relaxed" x-text="form.catatanManager"></p>
+                                </div>
+                            </div>
 
                             <!-- Section 1: Kapal & Rincian Pelabuhan Pergantian -->
                             <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-5 shadow-xs">
@@ -1761,9 +1817,12 @@
                                     class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition cursor-pointer">
                                     Batal
                                 </button>
-                                <button type="submit" x-show="!form.isEdit" @click="submitAsDraft = true"
+                                <button type="submit"
+                                    x-show="!form.isEdit || form.originalStatus === 'Draf' || form.originalStatus === 'Perlu Revisi'"
+                                    @click="submitAsDraft = true"
                                     class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition shadow-sm cursor-pointer">
-                                    Simpan Draf
+                                    <span
+                                        x-text="!form.isEdit || form.originalStatus === 'Draf' ? 'Simpan Draf' : 'Simpan Revisi'"></span>
                                 </button>
                                 <button type="submit" dusk="btn-ajukan-roster" @click="submitAsDraft = false"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer">
@@ -1771,7 +1830,8 @@
                                         stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
-                                    <span x-text="form.isEdit ? 'Simpan Perubahan Rotasi' : 'Ajukan ke Manager'"></span>
+                                    <span
+                                        x-text="!form.isEdit ? 'Ajukan ke Manager' : (form.originalStatus === 'Perlu Revisi' ? 'Simpan & Ajukan Lagi' : (form.originalStatus === 'Draf' ? 'Simpan & Ajukan ke Manager' : 'Simpan Perubahan Rotasi'))"></span>
                                 </button>
                             </div>
                         </div>
@@ -1861,7 +1921,8 @@
                                         <th class="py-3 px-4 text-center">STATUS PENUGASAN</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium">
+                                <tbody class="divide-y divide-slate-100 font-medium" data-paginate="15"
+                                    data-paginate-hide-single>
                                     <template x-for="c in modalCrewList" :key="c.no">
                                         <tr class="hover:bg-slate-50/70 transition">
                                             <td class="py-2.5 px-3 text-center text-slate-500 font-bold" x-text="c.no"></td>

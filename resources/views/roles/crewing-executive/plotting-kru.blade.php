@@ -2,58 +2,57 @@
 
 @section('title', 'Informasi Plotting Kru - Crewing Executive | PT Andalan')
 @section('page-title', 'Informasi Plotting Kru Kapal')
-@section('page-subtitle', 'Tinjau rencana rotasi dan usulan plotting pergantian kru kapal yang diajukan oleh Staff Crewing.')
+@section('page-subtitle', 'Daftar plotting penugasan dan pergantian kru yang telah disetujui Crewing Manager dan siap dibuatkan Surat Perintah Mutasi (SPM).')
 
 @section('main-content')
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        searchQuery: '',
-        selectedKapal: 'semua',
-        selectedStatus: 'semua',
-        selectedBulan: 'semua',
-        showDetailModal: false,
-        selectedPlot: null,
-        toastMessage: '',
-        showToast: false,
+            searchQuery: '',
+            selectedKapal: 'semua',
+            selectedStatus: 'semua',
+            selectedBulan: 'semua',
+            showDetailModal: false,
+            selectedPlot: null,
+            toastMessage: '',
+            showToast: false,
 
-        notify(msg) {
-            this.toastMessage = msg;
-            this.showToast = true;
-            setTimeout(() => this.showToast = false, 4000);
-        },
+            notify(msg) {
+                this.toastMessage = msg;
+                this.showToast = true;
+                setTimeout(() => this.showToast = false, 4000);
+            },
 
-        openDetail(item) {
-            this.selectedPlot = item;
-            this.showDetailModal = true;
-        },
+            openDetail(item) {
+                this.selectedPlot = item;
+                this.showDetailModal = true;
+            },
 
-        resetFilter() {
-            this.searchQuery = '';
-            this.selectedKapal = 'semua';
-            this.selectedStatus = 'semua';
-            this.selectedBulan = 'semua';
-            this.notify('Filter berhasil direset.');
-        },
+            resetFilter() {
+                this.searchQuery = '';
+                this.selectedKapal = 'semua';
+                this.selectedStatus = 'semua';
+                this.selectedBulan = 'semua';
+                this.notify('Filter berhasil direset.');
+            },
 
-        plottings: {{ \Illuminate\Support\Js::from($initialPlottings) }},
+            plottings: {{ \Illuminate\Support\Js::from($initialPlottings) }},
 
-        get filteredPlottings() {
-            return this.plottings.filter(p => {
-                const matchSearch = this.searchQuery === '' ||
-                    p.id.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-                    p.kapal.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-                    p.kruExchange.some(k => k.onName.toLowerCase().includes(this.searchQuery.toLowerCase()) || k.offName.toLowerCase().includes(this.searchQuery.toLowerCase()) || k.posisi.toLowerCase().includes(this.searchQuery.toLowerCase()));
+            get filteredPlottings() {
+                return this.plottings.filter(p => {
+                    const matchSearch = this.searchQuery === '' ||
+                        p.id.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                        p.kapal.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                        p.kruExchange.some(k => k.onName.toLowerCase().includes(this.searchQuery.toLowerCase()) || k.offName.toLowerCase().includes(this.searchQuery.toLowerCase()) || k.posisi.toLowerCase().includes(this.searchQuery.toLowerCase()));
 
-                const matchKapal = this.selectedKapal === 'semua' || p.kapal === this.selectedKapal;
-                const matchBulan = this.selectedBulan === 'semua' || p.bulan === this.selectedBulan;
-                const matchStatus = this.selectedStatus === 'semua' || 
-                    (this.selectedStatus === 'menunggu' && p.statusOtorisasi === 'Menunggu Surat Mutasi') ||
-                    (this.selectedStatus === 'siap' && p.statusOtorisasi === 'Siap Terbit SPM') ||
-                    (this.selectedStatus === 'terbit' && p.statusOtorisasi === 'Surat Mutasi Terbit');
+                    const matchKapal = this.selectedKapal === 'semua' || p.kapal === this.selectedKapal;
+                    const matchBulan = this.selectedBulan === 'semua' || p.bulan === this.selectedBulan;
+                    const matchStatus = this.selectedStatus === 'semua' || 
+                        (this.selectedStatus === 'siap' && p.statusOtorisasi === 'Siap Terbit SPM') ||
+                        (this.selectedStatus === 'terbit' && p.statusOtorisasi === 'Surat Mutasi Terbit');
 
-                return matchSearch && matchKapal && matchBulan && matchStatus;
-            });
-        }
-    }">
+                    return matchSearch && matchKapal && matchBulan && matchStatus;
+                });
+            }
+        }">
 
         <!-- Notification Toast -->
         <div x-cloak x-show="showToast" x-transition
@@ -67,21 +66,29 @@
 
         <!-- KPI Summary Cards (Konsisten dengan Roster) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Plotting Diajukan</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="plottings.length">{{ count($initialPlottings) }}</div>
-                <span class="text-[11px] text-slate-500 font-medium block mt-1">Diusulkan oleh Staff Crewing</span>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
+                <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Plotting
+                    Disetujui</span>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="plottings.length">
+                    {{ count($initialPlottings) }}</div>
+                <span class="text-[11px] text-slate-500 font-medium block mt-1">Telah mendapatkan approval Manager</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Siap Terbit Surat Mutasi</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="plottings.filter(p => p.statusOtorisasi === 'Siap Terbit SPM').length">{{ collect($initialPlottings)->where('statusOtorisasi', 'Siap Terbit SPM')->count() }}</div>
-                <span class="text-[11px] text-amber-600 font-medium block mt-1">Telah disetujui Crewing Manager</span>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
+                <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Siap Terbit Surat
+                    Mutasi</span>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5"
+                    x-text="plottings.filter(p => p.statusOtorisasi === 'Siap Terbit SPM').length">
+                    {{ collect($initialPlottings)->where('statusOtorisasi', 'Siap Terbit SPM')->count() }}</div>
+                <span class="text-[11px] text-amber-600 font-medium block mt-1">Menunggu penerbitan SPM oleh
+                    Executive</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Surat Mutasi Terbit</span>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="plottings.filter(p => p.statusOtorisasi === 'Surat Mutasi Terbit').length">{{ collect($initialPlottings)->where('statusOtorisasi', 'Surat Mutasi Terbit')->count() }}</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5"
+                    x-text="plottings.filter(p => p.statusOtorisasi === 'Surat Mutasi Terbit').length">
+                    {{ collect($initialPlottings)->where('statusOtorisasi', 'Surat Mutasi Terbit')->count() }}</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">SPM resmi telah diterbitkan</span>
             </div>
         </div>
@@ -91,9 +98,9 @@
             <div
                 class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Daftar Usulan Plotting Kru Kapal</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Rencana pergantian kru (crew change) yang diajukan Staff
-                        Crewing untuk diproses surat mutasi.</p>
+                    <h3 class="text-base font-bold text-slate-900">Daftar Plotting Siap Surat Mutasi</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Hanya menampilkan plotting yang sudah disetujui oleh Crewing
+                        Manager untuk diterbitkan Surat Perintah Mutasi (SPM).</p>
                 </div>
             </div>
 
@@ -131,7 +138,6 @@
                         <select x-model="selectedStatus"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Status</option>
-                            <option value="menunggu">Menunggu Surat Mutasi</option>
                             <option value="siap">Siap Terbit SPM</option>
                             <option value="terbit">Surat Mutasi Terbit</option>
                         </select>
@@ -143,8 +149,9 @@
                         <select x-model="selectedBulan"
                             class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer pr-1">
                             <option value="semua">Semua Periode</option>
-                            <option value="11">November 2026</option>
-                            <option value="12">Desember 2026</option>
+                            @foreach ($periodeOptions as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -174,7 +181,7 @@
                                     <th class="py-3 px-5 text-center">AKSI</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                 <template x-for="plot in filteredPlottings" :key="plot.id">
                                     <tr class="hover:bg-slate-50/80 transition">
                                         <!-- ID & Tanggal -->
@@ -228,7 +235,8 @@
                                                     Detail
                                                 </button>
 
-                                                <a :href="'{{ route('crewing-executive.surat-mutasi') }}?ref=' + plot.id"
+                                                <a x-show="plot.statusOtorisasi === 'Siap Terbit SPM'"
+                                                    :href="'{{ route('crewing-executive.surat-mutasi') }}?ref=' + plot.id"
                                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B1E36] hover:bg-[#081728] text-white font-semibold text-[11px] shadow-sm transition"
                                                     title="Buat Surat Mutasi Resmi">
                                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
@@ -237,6 +245,13 @@
                                                             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                     </svg>
                                                     <span>Buat Mutasi</span>
+                                                </a>
+
+                                                <a x-show="plot.statusOtorisasi === 'Surat Mutasi Terbit'"
+                                                    href="{{ route('crewing-executive.riwayat-mutasi') }}"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-semibold text-[11px] transition"
+                                                    title="Lihat Arsip Surat Mutasi">
+                                                    <span>Lihat Arsip SPM</span>
                                                 </a>
                                             </div>
                                         </td>

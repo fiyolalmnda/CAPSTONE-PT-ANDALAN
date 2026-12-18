@@ -6,9 +6,6 @@
 
 @section('main-content')
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
-        periode: "November 2026",
-        filterKapal: "semua",
-        filterPosisi: "semua",
         toastMessage: "",
         showToast: false,
 
@@ -18,31 +15,16 @@
             setTimeout(() => this.showToast = false, 3000);
         },
 
-        resetFilter() {
-            this.periode = "November 2026";
-            this.filterKapal = "semua";
-            this.filterPosisi = "semua";
-            this.notify("Filter dashboard berhasil direset.");
-        },
-
         plottingList: @json($plottingList, JSON_HEX_APOS),
 
         crewChangeList: @json($crewChangeList, JSON_HEX_APOS),
 
         get filteredPlotting() {
-            return this.plottingList.filter(item => {
-                const matchKapal = this.filterKapal === "semua" || item.kapal === this.filterKapal;
-                const matchPosisi = this.filterPosisi === "semua" || item.posisi === this.filterPosisi;
-                return matchKapal && matchPosisi;
-            });
+            return this.plottingList;
         },
 
         get filteredCrewChange() {
-            return this.crewChangeList.filter(item => {
-                const matchKapal = this.filterKapal === "semua" || item.kapal === this.filterKapal;
-                const matchPosisi = this.filterPosisi === "semua" || item.posisi === this.filterPosisi;
-                return matchKapal && matchPosisi;
-            });
+            return this.crewChangeList;
         }
     }'>
 
@@ -55,8 +37,8 @@
             <span x-text="toastMessage"></span>
         </div>
 
-        <!-- Top Filter Bar -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-wrap items-center justify-between gap-3">
+        <!-- Top Filter Bar (Memengaruhi Seluruh Card, Grafik & Tabel) -->
+        <form method="GET" action="{{ route('crewing-manager.dashboard') }}" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-[#0B1E36]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -76,20 +58,21 @@
                         <line x1="3" y1="10" x2="21" y2="10" />
                     </svg>
                     <span class="text-slate-500 font-medium">Periode:</span>
-                    <select x-model="periode" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="November 2026">November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
+                    <select name="periode" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedPeriode === 'semua')>Semua Periode</option>
+                        @foreach ($periodeOptions as $opt)
+                            <option value="{{ $opt['value'] }}" @selected($selectedPeriode === $opt['value'])>{{ $opt['label'] }}</option>
+                        @endforeach
                     </select>
                 </div>
 
                 <!-- Filter Kapal -->
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Kapal:</span>
-                    <select x-model="filterKapal" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Kapal</option>
+                    <select name="kapal" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedKapal === 'semua')>Semua Kapal</option>
                         @foreach ($kapalNames as $kn)
-                            <option value="{{ $kn }}">{{ $kn }}</option>
+                            <option value="{{ $kn }}" @selected($selectedKapal === $kn)>{{ $kn }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -97,34 +80,34 @@
                 <!-- Filter Posisi -->
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Posisi:</span>
-                    <select x-model="filterPosisi" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Posisi</option>
+                    <select name="posisi" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedPosisi === 'semua')>Semua Posisi</option>
                         @foreach ($posisiNames as $pn)
-                            <option value="{{ $pn }}">{{ $pn }}</option>
+                            <option value="{{ $pn }}" @selected($selectedPosisi === $pn)>{{ $pn }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <!-- Reset Filter -->
-                <button @click="resetFilter()"
-                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition cursor-pointer">
+                <a href="{{ route('crewing-manager.dashboard') }}"
+                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition">
                     Reset
-                </button>
+                </a>
             </div>
-        </div>
+        </form>
 
         <!-- 4 KPI Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             <!-- Card 1: Kebutuhan Kru -->
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                     </div>
-                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                        &uarr; +20%
+                    <span title="Penambahan kebutuhan kru hari ini" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border {{ $kebutuhanToday > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                        +{{ $kebutuhanToday }} hari ini
                     </span>
                 </div>
                 <div class="mt-3">
@@ -136,15 +119,15 @@
             </div>
 
             <!-- Card 2: Kru Tersedia -->
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                        &uarr; +17%
+                    <span title="Penambahan kru tersedia hari ini" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border {{ $kruTersediaToday > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                        +{{ $kruTersediaToday }} hari ini
                     </span>
                 </div>
                 <div class="mt-3">
@@ -156,15 +139,15 @@
             </div>
 
             <!-- Card 3: Pengganti Belum Ditentukan -->
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                         </svg>
                     </div>
-                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                        &minus; 0%
+                    <span title="Penambahan rencana belum ditentukan hari ini" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border {{ $belumDitentukanToday > 0 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                        +{{ $belumDitentukanToday }} hari ini
                     </span>
                 </div>
                 <div class="mt-3">
@@ -176,7 +159,7 @@
             </div>
 
             <!-- Card 4: Crew Change Mendatang -->
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -186,8 +169,8 @@
                             <line x1="3" y1="10" x2="21" y2="10" />
                         </svg>
                     </div>
-                    <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                        &darr; -11%
+                    <span title="Penambahan jadwal crew change hari ini" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border {{ $crewChangeToday > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                        +{{ $crewChangeToday }} hari ini
                     </span>
                 </div>
                 <div class="mt-3">
@@ -203,7 +186,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             <!-- Left (5 cols): Kebutuhan Kru Berdasarkan Posisi (Bar Chart) -->
-            <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
                         <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -240,7 +223,7 @@
             </div>
 
             <!-- Right (7 cols): Ketersediaan dan Kebutuhan Kru per Kapal -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between">
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col justify-between">
                 <div>
                     <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -274,7 +257,7 @@
                                         <th class="py-2 px-2">Selisih</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     @forelse ($kapalMatrix as $row)
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">{{ $row['kapal'] }}</td>
@@ -302,11 +285,14 @@
             </div>
         </div>
 
+        <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
+        <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />
+
         <!-- Bottom Row: 2 Tables -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- Table 1: Pengajuan Plotting dari Staff Crewing -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col justify-between">
                 <div>
                     <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
                         <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -334,7 +320,7 @@
                                         <th class="py-2.5 px-3 text-right">STATUS</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="item in filteredPlotting" :key="item.no">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-3 text-slate-400" x-text="item.no"></td>
@@ -356,7 +342,7 @@
             </div>
 
             <!-- Table 2: Jadwal Crew Change Mendatang -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col justify-between">
                 <div>
                     <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
                         <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -388,7 +374,7 @@
                                         <th class="py-2.5 px-3 text-right">STATUS</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="item in filteredCrewChange" :key="item.no">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-3 text-slate-400" x-text="item.no"></td>

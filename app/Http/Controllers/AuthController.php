@@ -28,7 +28,7 @@ class AuthController extends Controller
         $email = strtolower(trim($credentials['email']));
         $user = User::with('role')->whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if (! $user) {
+        if (!$user) {
             return back()
                 ->withInput($request->only('email'))
                 ->with('error', 'Akun belum terdaftar. Semua akun dibuat oleh Super Admin, silakan hubungi Admin terlebih dahulu.');
@@ -40,7 +40,7 @@ class AuthController extends Controller
                 ->with('error', 'Akun Anda sedang dinonaktifkan oleh Super Admin. Silakan hubungi Admin untuk aktivasi kembali.');
         }
 
-        if (! Hash::check($credentials['password'], $user->password)) {
+        if (!Hash::check($credentials['password'], $user->password)) {
             return back()
                 ->withInput($request->only('email'))
                 ->with('error', 'Password salah. Periksa kembali password Anda atau gunakan fitur Lupa password.');
@@ -77,7 +77,7 @@ class AuthController extends Controller
         $email = strtolower(trim($validated['forgot_email']));
         $user = User::with('role')->whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if (! $user) {
+        if (!$user) {
             return back()
                 ->withInput(['forgot_email' => $email])
                 ->with('forgot_error', 'Akun dengan email tersebut belum terdaftar. Pastikan email sesuai akun yang dibuat Super Admin.')

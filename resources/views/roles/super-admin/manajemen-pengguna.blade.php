@@ -194,37 +194,37 @@
 
         <!-- KPI Summary Cards: Total Akun & Per Role -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL AKUN</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="users.length"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1" x-text="activeCount + ' Aktif • ' + inactiveCount + ' Non-Aktif'"></div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">STAFF CREWING</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="roleCount('Staff Crewing')"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">@staff.andalan.co.id</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">CREWING MANAGER</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="roleCount('Crewing Manager')"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">@manager.andalan.co.id</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">CREWING EXECUTIVE</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="roleCount('Crewing Executive')"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">@executive.andalan.co.id</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">HEAD OF SUPPORT</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="roleCount('Head of Support Service')"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">@support.andalan.co.id</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">KRU KAPAL</div>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1" x-text="roleCount('Kru Kapal')"></div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-1">@kru.andalan.co.id</div>
@@ -294,7 +294,7 @@
                                     <th class="py-3 px-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                 <template x-for="(u, idx) in filteredUsers" :key="u.id">
                                     <tr class="hover:bg-slate-50/80 transition-colors">
                                         <td class="py-3.5 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>

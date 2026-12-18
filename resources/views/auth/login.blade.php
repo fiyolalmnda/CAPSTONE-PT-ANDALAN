@@ -16,7 +16,7 @@
 
             <!-- Top Header / Brand Logo -->
             <div class="relative z-10">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-3 group">
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-3 group">
                     <div
                         class="w-10 h-10 rounded-xl bg-[#081f38] p-2 flex items-center justify-center border border-white/10 group-hover:scale-105 transition-transform duration-200 shadow-sm">
                         <img src="{{ asset('images/ship-icon-transparent.png') }}" alt="PT Andalan Logo"

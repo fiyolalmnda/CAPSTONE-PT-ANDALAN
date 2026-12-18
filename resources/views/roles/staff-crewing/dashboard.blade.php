@@ -6,48 +6,61 @@
 
 @section('main-content')
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        periode: 'November 2026',
-        filterKapal: 'semua',
-        filterPosisi: 'semua',
-        filterStatusKru: 'semua',
+        perPage: 15,
+        dokPage: 1,
+        offPage: 1,
+        plotPage: 1,
 
-        // Live DB Table 1: Dokumen Kru Perlu Tindak Lanjut
+        // Live DB Table 1: Dokumen Kru Perlu Tindak Lanjut (diambil langsung dari Data Kru, mengikuti filter)
         dokumenList: {{ \Illuminate\Support\Js::from($dokumenList) }},
 
-        // Live DB Table 2: Kru Mendekati Jadwal Offboard
+        // Live DB Table 2: Kru Mendekati Jadwal Offboard (mengikuti filter)
         offboardList: {{ \Illuminate\Support\Js::from($offboardList) }},
 
-        // Live DB Table 3: Pengajuan Plotting Kru
+        // Live DB Table 3: Pengajuan Plotting Kru (mengikuti filter)
         plottingList: {{ \Illuminate\Support\Js::from($plottingList) }},
 
         get filteredDokumen() {
-            return this.dokumenList.filter(item => {
-                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                return matchKapal && matchPosisi;
-            });
+            return this.dokumenList;
+        },
+        get dokTotalPages() {
+            return Math.max(1, Math.ceil(this.filteredDokumen.length / this.perPage));
+        },
+        get paginatedDokumen() {
+            const start = (this.dokPage - 1) * this.perPage;
+            return this.filteredDokumen.slice(start, start + this.perPage);
         },
 
         get filteredOffboard() {
-            return this.offboardList.filter(item => {
-                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                return matchKapal && matchPosisi;
-            });
+            return this.offboardList;
+        },
+        get offTotalPages() {
+            return Math.max(1, Math.ceil(this.filteredOffboard.length / this.perPage));
+        },
+        get paginatedOffboard() {
+            const start = (this.offPage - 1) * this.perPage;
+            return this.filteredOffboard.slice(start, start + this.perPage);
         },
 
         get filteredPlotting() {
-            return this.plottingList.filter(item => {
-                const matchKapal = (this.filterKapal === 'semua') || (item.kapal === this.filterKapal);
-                const matchPosisi = (this.filterPosisi === 'semua') || (item.posisi === this.filterPosisi);
-                return matchKapal && matchPosisi;
-            });
+            return this.plottingList;
+        },
+        get plotTotalPages() {
+            return Math.max(1, Math.ceil(this.filteredPlotting.length / this.perPage));
+        },
+        get paginatedPlotting() {
+            const start = (this.plotPage - 1) * this.perPage;
+            return this.filteredPlotting.slice(start, start + this.perPage);
+        },
+
+        pageNumbers(total) {
+            return Array.from({ length: total }, (_, i) => i + 1);
         }
     }">
 
-        <!-- Filter Bar (Di Bawah Header) -->
-        <div
-            class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+        <!-- Filter Bar (Di Bawah Header — Memengaruhi Seluruh Card, Grafik & Tabel) -->
+        <form method="GET" action="{{ route('staff-crewing.dashboard') }}"
+            class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
             <div class="flex items-center gap-2 text-slate-700">
                 <span class="w-2 h-2 rounded-full bg-sky-500"></span>
                 <span class="text-xs font-bold text-slate-900">Filter Analitik Dashboard:</span>
@@ -61,22 +74,23 @@
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                     <span class="text-[11px] font-semibold text-slate-500">Periode:</span>
-                    <select x-model="periode"
+                    <select name="periode" onchange="this.form.submit()"
                         class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
-                        <option value="November 2026" selected>November 2026</option>
-                        <option value="Oktober 2026">Oktober 2026</option>
-                        <option value="September 2026">September 2026</option>
+                        <option value="semua" @selected($selectedPeriode === 'semua')>Semua Periode</option>
+                        @foreach ($periodeOptions as $opt)
+                            <option value="{{ $opt['value'] }}" @selected($selectedPeriode === $opt['value'])>{{ $opt['label'] }}</option>
+                        @endforeach
                     </select>
                 </div>
 
                 <!-- Filter Kapal -->
                 <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 shadow-sm">
                     <span class="text-[11px] font-semibold text-slate-500">Kapal:</span>
-                    <select x-model="filterKapal"
+                    <select name="kapal" onchange="this.form.submit()"
                         class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
-                        <option value="semua" selected>Semua Kapal</option>
+                        <option value="semua" @selected($selectedKapal === 'semua')>Semua Kapal</option>
                         @foreach ($kapalNames as $kn)
-                            <option value="{{ $kn }}">{{ $kn }}</option>
+                            <option value="{{ $kn }}" @selected($selectedKapal === $kn)>{{ $kn }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -84,33 +98,29 @@
                 <!-- Filter Posisi -->
                 <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 shadow-sm">
                     <span class="text-[11px] font-semibold text-slate-500">Posisi:</span>
-                    <select x-model="filterPosisi"
+                    <select name="posisi" onchange="this.form.submit()"
                         class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
-                        <option value="semua" selected>Semua Posisi</option>
+                        <option value="semua" @selected($selectedPosisi === 'semua')>Semua Posisi</option>
                         @foreach ($posisiNames as $pn)
-                            <option value="{{ $pn }}">{{ $pn }}</option>
+                            <option value="{{ $pn }}" @selected($selectedPosisi === $pn)>{{ $pn }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <!-- Filter Status Kru -->
-                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 shadow-sm">
-                    <span class="text-[11px] font-semibold text-slate-500">Status Kru:</span>
-                    <select x-model="filterStatusKru"
-                        class="text-xs font-bold bg-transparent text-slate-800 focus:outline-none cursor-pointer">
-                        <option value="semua" selected>Semua Status</option>
-                        <option value="Onboard">Onboard</option>
-                        <option value="Offboard">Offboard</option>
-                    </select>
-                </div>
+                @if ($selectedPeriode !== 'semua' || $selectedKapal !== 'semua' || $selectedPosisi !== 'semua')
+                    <a href="{{ route('staff-crewing.dashboard') }}"
+                        class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg font-semibold transition">
+                        Reset
+                    </a>
+                @endif
             </div>
-        </div>
+        </form>
 
         <!-- 5 Top KPI Metric Cards (Sesuai Desain Mockup) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <!-- Card 1: Total Kru (Cyan / Sky Accent) -->
             <div
-                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -119,22 +129,26 @@
                         </svg>
                     </div>
                     <span
-                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        &uarr; +4%
+                        title="Jumlah kru baru yang ditambahkan hari ini"
+                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $kruAddedToday > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                        +{{ $kruAddedToday }} hari ini
                     </span>
                 </div>
                 <div class="mt-3">
-                    <span class="text-xs font-semibold text-slate-700 block">Total Kru</span>
+                    <span class="text-xs font-semibold text-slate-700 block">{{ $periodeLabel ? 'Kru Ditambahkan' : 'Total Kru' }}</span>
                     <div class="flex items-baseline gap-1 mt-0.5">
                         <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $totalKru }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
+                    @if ($periodeLabel)
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Periode {{ $periodeLabel }}</span>
+                    @endif
                 </div>
             </div>
 
             <!-- Card 2: Kru Onboard (Green / Emerald Accent) -->
             <div
-                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -148,12 +162,15 @@
                         <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $kruOnboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
+                    @if ($periodeLabel)
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Aktif di {{ $periodeLabel }}</span>
+                    @endif
                 </div>
             </div>
 
             <!-- Card 3: Kru Offboard / Cuti (Purple Accent) -->
             <div
-                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -168,12 +185,15 @@
                         <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $kruOffboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
+                    @if ($periodeLabel)
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Offboard di {{ $periodeLabel }}</span>
+                    @endif
                 </div>
             </div>
 
             <!-- Card 4: Kru Mendekati Offboard <= 30 Hari (Yellow / Amber Accent) -->
             <div
-                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -184,17 +204,22 @@
                 </div>
                 <div class="mt-3">
                     <span class="text-xs font-semibold text-slate-700 block truncate"
-                        title="Kru Mendekati Offboard (<= 30 Hari)">Kru Mendekati Offboard (&le; 30 Hari)</span>
+                        title="{{ $periodeLabel ? 'Jadwal Offboard (' . $periodeLabel . ')' : 'Kru Mendekati Offboard (<= 30 Hari)' }}">
+                        {{ $periodeLabel ? 'Jadwal Offboard' : 'Kru Mendekati Offboard (≤ 30 Hari)' }}
+                    </span>
                     <div class="flex items-baseline gap-1 mt-0.5">
                         <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $mendekatiOffboard }}</span>
                         <span class="text-xs text-slate-900 font-normal">orang</span>
                     </div>
+                    @if ($periodeLabel)
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Rencana {{ $periodeLabel }}</span>
+                    @endif
                 </div>
             </div>
 
             <!-- Card 5: Pengajuan Plotting Menunggu Persetujuan (Orange Accent) -->
             <div
-                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md">
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -210,6 +235,9 @@
                         <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ $plottingPendingCount }}</span>
                         <span class="text-xs text-slate-900 font-normal">pengajuan</span>
                     </div>
+                    @if ($periodeLabel)
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Rencana {{ $periodeLabel }}</span>
+                    @endif
                 </div>
             </div>
         </div>
@@ -235,7 +263,7 @@
                             <canvas id="crewCompositionChart"></canvas>
                             <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                 <span class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Total</span>
-                                <span class="text-3xl font-extrabold text-slate-900 leading-none my-0.5">{{ $totalKru }}</span>
+                                <span class="text-3xl font-extrabold text-slate-900 leading-none my-0.5">{{ $donutTotal }}</span>
                                 <span class="text-xs text-slate-500 font-medium">orang</span>
                             </div>
                         </div>
@@ -288,6 +316,9 @@
             </div>
         </div>
 
+        <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
+        <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />
+
         <!-- Row 3: 3 Bottom Tables (3 Columns) -->
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
@@ -308,7 +339,7 @@
                             <h4 class="text-xs font-bold text-slate-900 truncate"
                                 title="Daftar Dokumen Kru Perlu Tindak Lanjut">Daftar Dokumen Kru Perlu Tindak Lanjut</h4>
                         </div>
-                        <a href="{{ route('staff-crewing.dokumen') }}"
+                        <a href="{{ route('staff-crewing.kru', ['dokumen' => 'perlu-tindak']) }}"
                             class="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition shadow-sm shrink-0">
                             Lihat Semua
                         </a>
@@ -329,15 +360,15 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 font-medium">
-                                    <template x-for="item in filteredDokumen" :key="item.no">
+                                    <template x-for="(item, idx) in paginatedDokumen" :key="item.no + '-' + item.jenis">
                                         <tr class="hover:bg-slate-50/70 transition">
-                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="item.no"></td>
+                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="(dokPage - 1) * perPage + idx + 1"></td>
                                             <td class="py-2.5 px-2 font-bold text-slate-900 whitespace-nowrap"
                                                 x-text="item.nama"></td>
                                             <td class="py-2.5 px-2 text-slate-600 whitespace-nowrap" x-text="item.jenis">
                                             </td>
                                             <td class="py-2.5 px-2 text-slate-500 whitespace-nowrap" x-text="item.tgl"></td>
-                                            <td class="py-2.5 px-2 font-bold"
+                                            <td class="py-2.5 px-2 font-bold whitespace-nowrap"
                                                 :class="item.sisa.includes('-') ? 'text-rose-600' : 'text-slate-700'"
                                                 x-text="item.sisa"></td>
                                             <td class="py-2.5 px-3 text-right whitespace-nowrap">
@@ -356,6 +387,24 @@
                         </div>
                     </div>
                 </div>
+                <!-- Pagination Table 1 -->
+                <div x-show="filteredDokumen.length > 0"
+                    class="px-4 sm:px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-500 font-medium"
+                        x-text="((dokPage - 1) * perPage + 1) + '–' + Math.min(dokPage * perPage, filteredDokumen.length) + ' dari ' + filteredDokumen.length"></span>
+                    <div class="inline-flex items-center gap-1" x-show="dokTotalPages > 1">
+                        <button type="button" @click="if (dokPage > 1) dokPage--" :disabled="dokPage === 1"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&lsaquo;</button>
+                        <template x-for="p in pageNumbers(dokTotalPages)" :key="'dok-p-' + p">
+                            <button type="button" @click="dokPage = p"
+                                class="min-w-7 h-7 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer"
+                                :class="dokPage === p ? 'bg-[#0B1E36] text-white border-[#0B1E36]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
+                                x-text="p"></button>
+                        </template>
+                        <button type="button" @click="if (dokPage < dokTotalPages) dokPage++" :disabled="dokPage === dokTotalPages"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&rsaquo;</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Table 2: Kru Mendekati Jadwal Offboard (<= 30 Hari) -->
@@ -372,7 +421,7 @@
                                 </svg>
                             </div>
                             <h4 class="text-xs font-bold text-slate-900 truncate"
-                                title="Kru Mendekati Jadwal Offboard (â‰¤ 30 Hari)">Kru Mendekati Jadwal Offboard (&le; 30
+                                title="Kru Mendekati Jadwal Offboard (<= 30 Hari)">Kru Mendekati Jadwal Offboard (&le; 30
                                 Hari)</h4>
                         </div>
                         <a href="{{ route('staff-crewing.roster') }}"
@@ -396,9 +445,9 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 font-medium">
-                                    <template x-for="item in filteredOffboard" :key="item.no">
+                                    <template x-for="(item, idx) in paginatedOffboard" :key="item.no + '-' + item.nama">
                                         <tr class="hover:bg-slate-50/70 transition">
-                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="item.no"></td>
+                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="(offPage - 1) * perPage + idx + 1"></td>
                                             <td class="py-2.5 px-2 font-bold text-slate-900 whitespace-nowrap"
                                                 x-text="item.nama"></td>
                                             <td class="py-2.5 px-2 text-slate-600 whitespace-nowrap" x-text="item.kapal">
@@ -406,7 +455,8 @@
                                             <td class="py-2.5 px-2 text-slate-600 whitespace-nowrap" x-text="item.posisi">
                                             </td>
                                             <td class="py-2.5 px-2 text-slate-500 whitespace-nowrap" x-text="item.tgl"></td>
-                                            <td class="py-2.5 px-3 text-right font-bold text-slate-700 whitespace-nowrap"
+                                            <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap"
+                                                :class="item.sisa.includes('-') ? 'text-rose-600' : 'text-slate-700'"
                                                 x-text="item.sisa"></td>
                                         </tr>
                                     </template>
@@ -417,6 +467,24 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+                <!-- Pagination Table 2 -->
+                <div x-show="filteredOffboard.length > 0"
+                    class="px-4 sm:px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-500 font-medium"
+                        x-text="((offPage - 1) * perPage + 1) + '–' + Math.min(offPage * perPage, filteredOffboard.length) + ' dari ' + filteredOffboard.length"></span>
+                    <div class="inline-flex items-center gap-1" x-show="offTotalPages > 1">
+                        <button type="button" @click="if (offPage > 1) offPage--" :disabled="offPage === 1"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&lsaquo;</button>
+                        <template x-for="p in pageNumbers(offTotalPages)" :key="'off-p-' + p">
+                            <button type="button" @click="offPage = p"
+                                class="min-w-7 h-7 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer"
+                                :class="offPage === p ? 'bg-[#0B1E36] text-white border-[#0B1E36]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
+                                x-text="p"></button>
+                        </template>
+                        <button type="button" @click="if (offPage < offTotalPages) offPage++" :disabled="offPage === offTotalPages"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&rsaquo;</button>
                     </div>
                 </div>
             </div>
@@ -459,9 +527,9 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 font-medium">
-                                    <template x-for="item in filteredPlotting" :key="item.no">
+                                    <template x-for="(item, idx) in paginatedPlotting" :key="item.no + '-' + item.nama">
                                         <tr class="hover:bg-slate-50/70 transition">
-                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="item.no"></td>
+                                            <td class="py-2.5 px-3 text-center text-slate-400" x-text="(plotPage - 1) * perPage + idx + 1"></td>
                                             <td class="py-2.5 px-2 font-bold text-slate-900 whitespace-nowrap"
                                                 x-text="item.nama"></td>
                                             <td class="py-2.5 px-2 text-slate-600 whitespace-nowrap" x-text="item.posisi">
@@ -485,6 +553,24 @@
                         </div>
                     </div>
                 </div>
+                <!-- Pagination Table 3 -->
+                <div x-show="filteredPlotting.length > 0"
+                    class="px-4 sm:px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-500 font-medium"
+                        x-text="((plotPage - 1) * perPage + 1) + '–' + Math.min(plotPage * perPage, filteredPlotting.length) + ' dari ' + filteredPlotting.length"></span>
+                    <div class="inline-flex items-center gap-1" x-show="plotTotalPages > 1">
+                        <button type="button" @click="if (plotPage > 1) plotPage--" :disabled="plotPage === 1"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&lsaquo;</button>
+                        <template x-for="p in pageNumbers(plotTotalPages)" :key="'plot-p-' + p">
+                            <button type="button" @click="plotPage = p"
+                                class="min-w-7 h-7 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer"
+                                :class="plotPage === p ? 'bg-[#0B1E36] text-white border-[#0B1E36]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
+                                x-text="p"></button>
+                        </template>
+                        <button type="button" @click="if (plotPage < plotTotalPages) plotPage++" :disabled="plotPage === plotTotalPages"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold cursor-pointer">&rsaquo;</button>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -493,7 +579,7 @@
     <!-- Chart.js Initialization Scripts (100% Live DB) -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const totalKru = {{ (int) $totalKru }};
+            const donutTotal = {{ (int) $donutTotal }};
             const onboardCount = {{ (int) $kruOnboard }};
             const offboardCount = {{ (int) $kruOffboard }};
             const docCounts = @json($docChartCounts);
@@ -506,7 +592,7 @@
                     data: {
                         labels: ['Onboard', 'Offboard'],
                         datasets: [{
-                            data: totalKru > 0 ? [onboardCount, offboardCount] : [0, 0],
+                            data: donutTotal > 0 ? [onboardCount, offboardCount] : [0, 0],
                             backgroundColor: ['#0284c7', '#93c5fd'],
                             borderWidth: 3,
                             borderColor: '#ffffff',
@@ -523,7 +609,7 @@
                                 callbacks: {
                                     label: function (context) {
                                         const val = context.parsed;
-                                        const pct = totalKru > 0 ? ((val / totalKru) * 100).toFixed(1) : '0.0';
+                                        const pct = donutTotal > 0 ? ((val / donutTotal) * 100).toFixed(1) : '0.0';
                                         return ' ' + context.label + ': ' + val + ' orang (' + pct + '%)';
                                     }
                                 }

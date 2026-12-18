@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesRoleActor;
 use App\Models\CallingKru;
 use App\Models\CrewChange;
 use App\Models\CrewChangeDetail;
+use App\Models\DokumenKru;
 use App\Models\Kapal;
 use App\Models\Kru;
 use App\Models\Notifikasi;
@@ -14,8 +15,12 @@ use App\Models\Posisi;
 use App\Models\RiwayatMutasi;
 use App\Support\FormatTanggal;
 use Carbon\Carbon;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -43,9 +48,23 @@ class CrewingExecutiveController extends Controller
         return $phone ?: '-';
     }
 
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
-        $allCallings = CallingKru::with(['kru.posisi', 'mutasi.kapal', 'mutasi.posisi'])->latest('created_at')->get();
+        $selectedKapal = trim((string) $request->query('kapal', 'semua')) ?: 'semua';
+        $selectedPosisi = trim((string) $request->query('posisi', 'semua')) ?: 'semua';
+
+        $allCallings = CallingKru::with(['kru.posisi', 'mutasi.kapal', 'mutasi.posisi'])
+            ->latest('created_at')
+            ->get()
+            ->filter(function (CallingKru $c) use ($selectedKapal, $selectedPosisi) {
+                $kapal = $c->mutasi?->kapal?->nama_kapal ?? '-';
+                $posisi = $c->mutasi?->posisi?->nama_posisi ?? ($c->kru?->posisi?->nama_posisi ?? '-');
+
+                return ($selectedKapal === 'semua' || $kapal === $selectedKapal)
+                    && ($selectedPosisi === 'semua' || $posisi === $selectedPosisi);
+            })
+            ->values();
+
         $belumDihubungi = $allCallings->where('status_calling', 'Belum Dihubungi')->count();
         $menungguRespon = $allCallings->where('status_calling', 'Menunggu Respon')->count();
         $dikonfirmasi = $allCallings->where('status_calling', 'Dikonfirmasi')->count();
@@ -53,7 +72,7 @@ class CrewingExecutiveController extends Controller
         $tidakDapatDihubungi = $allCallings->where('status_calling', 'Tidak Dapat Dihubungi')->count();
         $totalCalling = $allCallings->count();
 
-        $pct = fn (int $n) => $totalCalling > 0 ? round(($n / $totalCalling) * 100, 1) : 0.0;
+        $pct = fn(int $n) => $totalCalling > 0 ? round(($n / $totalCalling) * 100, 1) : 0.0;
 
         $callingStats = [
             'total' => $totalCalling,
@@ -64,15 +83,59 @@ class CrewingExecutiveController extends Controller
             'tidakDapat' => ['count' => $tidakDapatDihubungi, 'pct' => $pct($tidakDapatDihubungi)],
         ];
 
-        $penempatanTerjadwal = RiwayatMutasi::where('status_onoff_mutasi', 'On Signing')->count();
-        $menungguSpm = CrewChange::where('status_crew_change', 'Disetujui Manager')->count();
-        $totalSpm = RiwayatMutasi::count();
+        $approvedStatuses = ['Disetujui Manager', 'Diterbitkan SPM'];
 
-        // Rencana vs Realisasi per Kapal (100% live DB)
-        $vessels = Kapal::orderBy('nama_kapal')->get();
-        $kapalRealisasi = $vessels->map(function (Kapal $v) {
-            $rencana = CrewChangeDetail::whereHas('crewChange', fn ($q) => $q->where('kapal_id', $v->kapal_id))->count();
-            $realisasi = RiwayatMutasi::where('kapal_id', $v->kapal_id)->count();
+        $ccDetails = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik.kapalTerakhir', 'kruTurun.kapalTerakhir', 'posisi'])
+            ->whereHas('crewChange', fn($q) => $q->whereIn('status_crew_change', $approvedStatuses))
+            ->latest('detail_id')
+            ->get()
+            ->filter(function (CrewChangeDetail $d) use ($selectedKapal, $selectedPosisi) {
+                $kapalTujuan = $d->crewChange?->kapal?->nama_kapal ?? '-';
+                $posisi = $d->posisi?->nama_posisi ?? '-';
+
+                return ($selectedKapal === 'semua' || $kapalTujuan === $selectedKapal)
+                    && ($selectedPosisi === 'semua' || $posisi === $selectedPosisi);
+            })
+            ->values();
+
+        $mutasiRows = RiwayatMutasi::with(['kru', 'kapal', 'posisi'])
+            ->latest('tanggal_input')
+            ->get()
+            ->filter(function (RiwayatMutasi $m) use ($selectedKapal, $selectedPosisi) {
+                $kapal = $m->kapal?->nama_kapal ?? '-';
+                $posisi = $m->posisi?->nama_posisi ?? '-';
+
+                return ($selectedKapal === 'semua' || $kapal === $selectedKapal)
+                    && ($selectedPosisi === 'semua' || $posisi === $selectedPosisi);
+            })
+            ->values();
+
+        $penempatanTerjadwal = $mutasiRows->where('status_onoff_mutasi', 'On Signing')->count();
+        $menungguSpm = CrewChange::with(['kapal', 'details.posisi'])
+            ->where('status_crew_change', 'Disetujui Manager')
+            ->get()
+            ->filter(function (CrewChange $cc) use ($selectedKapal, $selectedPosisi) {
+                if ($selectedKapal !== 'semua' && ($cc->kapal?->nama_kapal ?? '-') !== $selectedKapal) {
+                    return false;
+                }
+                if ($selectedPosisi !== 'semua' && !$cc->details->contains(fn(CrewChangeDetail $d) => ($d->posisi?->nama_posisi ?? '-') === $selectedPosisi)) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->count();
+        $totalSpm = $mutasiRows->pluck('no_spm')->unique()->count();
+
+        // Rencana vs Realisasi per Kapal (hanya plotting yang sudah disetujui Manager, mengikuti filter)
+        $vesselsQuery = Kapal::orderBy('nama_kapal');
+        if ($selectedKapal !== 'semua') {
+            $vesselsQuery->where('nama_kapal', $selectedKapal);
+        }
+        $vessels = $vesselsQuery->get();
+        $kapalRealisasi = $vessels->map(function (Kapal $v) use ($ccDetails, $mutasiRows) {
+            $rencana = $ccDetails->filter(fn(CrewChangeDetail $d) => $d->crewChange?->kapal_id === $v->kapal_id)->count();
+            $realisasi = $mutasiRows->where('kapal_id', $v->kapal_id)->count();
 
             return [
                 'kapal' => $v->nama_kapal,
@@ -83,11 +146,11 @@ class CrewingExecutiveController extends Controller
 
         $totalRencana = $kapalRealisasi->sum('rencana');
         $totalRealisasi = $kapalRealisasi->sum('realisasi');
-        $maxBar = max(1, (int) $kapalRealisasi->max(fn ($r) => max($r['rencana'], $r['realisasi'])));
+        $maxBar = max(1, (int) $kapalRealisasi->max(fn($r) => max($r['rencana'], $r['realisasi'])));
         $persenRealisasi = $totalRencana > 0 ? round(($totalRealisasi / $totalRencana) * 100, 1) : 0;
 
-        // 4 Live Tables
-        $callingTable = $allCallings->take(6)->values()->map(fn (CallingKru $c, int $idx) => [
+        // 4 Live Tables (Crewing Executive hanya menerima plotting yang sudah disetujui Manager)
+        $callingTable = $allCallings->map(fn(CallingKru $c, int $idx) => [
             'no' => $idx + 1,
             'nama' => $c->kru?->nama_lengkap ?? '-',
             'posisi' => $c->mutasi?->posisi?->nama_posisi ?? ($c->kru?->posisi?->nama_posisi ?? '-'),
@@ -95,13 +158,7 @@ class CrewingExecutiveController extends Controller
             'status' => $c->status_calling,
         ]);
 
-        $ccDetails = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik.kapalTerakhir', 'kruTurun.kapalTerakhir', 'posisi'])
-            ->latest('detail_id')
-            ->take(6)
-            ->get()
-            ->values();
-
-        $rotasiTable = $ccDetails->map(fn (CrewChangeDetail $d, int $idx) => [
+        $rotasiTable = $ccDetails->map(fn(CrewChangeDetail $d, int $idx) => [
             'no' => $idx + 1,
             'nama' => $d->kruNaik?->nama_lengkap ?? ($d->kruTurun?->nama_lengkap ?? ($d->catatan ?: '-')),
             'posisi' => $d->posisi?->nama_posisi ?? '-',
@@ -112,7 +169,7 @@ class CrewingExecutiveController extends Controller
             'status' => $d->crewChange?->status_crew_change ?? '-',
         ]);
 
-        $crewChangeTable = $ccDetails->map(fn (CrewChangeDetail $d, int $idx) => [
+        $crewChangeTable = $ccDetails->map(fn(CrewChangeDetail $d, int $idx) => [
             'no' => $idx + 1,
             'tanggal' => FormatTanggal::tanggal($d->crewChange?->tanggal_rencana),
             'kapal' => $d->crewChange?->kapal?->nama_kapal ?? '-',
@@ -122,19 +179,31 @@ class CrewingExecutiveController extends Controller
             'status' => $d->crewChange?->status_crew_change ?? '-',
         ]);
 
-        $mutasiTable = RiwayatMutasi::with(['kru', 'kapal', 'posisi'])
-            ->latest('tanggal_input')
-            ->take(6)
-            ->get()
-            ->map(fn (RiwayatMutasi $m) => [
-                'noSurat' => $m->no_spm,
-                'nama' => $m->kru?->nama_lengkap ?? '-',
-                'posisi' => $m->posisi?->nama_posisi ?? '-',
-                'kapal' => $m->kapal?->nama_kapal ?? '-',
-                'jenis' => $m->status_onoff_mutasi === 'Off Signing' ? 'Offboard' : 'Onboard / Rotasi',
-                'tanggal' => FormatTanggal::tanggal($m->tanggal_mutasi),
-                'status' => $m->status_onoff_mutasi,
-            ]);
+        $mutasiTable = $mutasiRows
+            ->groupBy('no_spm')
+            ->values()
+            ->map(function (Collection $group) {
+                $first = $group->first();
+                $crewNames = $group->map(fn(RiwayatMutasi $m) => $m->kru?->nama_lengkap)->filter()->values();
+                $namaLabel = $crewNames->count() > 1
+                    ? $crewNames->first() . ' (+' . ($crewNames->count() - 1) . ' kru lainnya)'
+                    : ($crewNames->first() ?? '-');
+                $posisiLabel = $group->count() > 1
+                    ? $group->count() . ' Personil'
+                    : ($first->posisi?->nama_posisi ?? '-');
+
+                return [
+                    'noSurat' => $first->no_spm,
+                    'nama' => $namaLabel,
+                    'posisi' => $posisiLabel,
+                    'kapal' => $first->kapal?->nama_kapal ?? '-',
+                    'jenis' => $first->jenis_mutasi ?: ($first->status_onoff_mutasi === 'Off Signing' ? 'Offboard' : 'Onboard / Rotasi'),
+                    'tanggal' => FormatTanggal::tanggal($first->tanggal_mutasi),
+                    'status' => $group->every(fn(RiwayatMutasi $m) => $m->status_onoff_mutasi === 'Selesai')
+                        ? 'Selesai'
+                        : $first->status_onoff_mutasi,
+                ];
+            });
 
         return view('roles.crewing-executive.dashboard', [
             'belumDihubungi' => $belumDihubungi,
@@ -154,29 +223,36 @@ class CrewingExecutiveController extends Controller
             'mutasiTable' => $mutasiTable,
             'kapalNames' => Kapal::orderBy('nama_kapal')->pluck('nama_kapal'),
             'posisiNames' => Posisi::orderBy('posisi_id')->pluck('nama_posisi'),
+            'selectedKapal' => $selectedKapal,
+            'selectedPosisi' => $selectedPosisi,
+            'onboardManifest' => Penempatan::buildOnboardManifest($selectedKapal, $selectedPosisi),
         ]);
     }
 
     public function plottingKru(): View
     {
-        $plottings = CrewChange::with(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun'])
-            ->whereIn('status_crew_change', ['Disetujui Manager', 'Diterbitkan SPM', 'Menunggu Review'])
-            ->latest('created_at')
-            ->get()
+        DokumenKru::syncStatuses();
+
+        // Crewing Executive HANYA menerima plotting yang sudah disetujui oleh Crewing Manager
+        $plottingModels = CrewChange::with(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun'])
+            ->whereIn('status_crew_change', ['Disetujui Manager', 'Diterbitkan SPM'])
+            ->orderByDesc('tgl_review')
+            ->latest('updated_at')
+            ->get();
+
+        $plottings = $plottingModels
             ->map(function (CrewChange $cc) {
-                $statusReview = $cc->status_crew_change === 'Menunggu Review' ? 'Review Manager' : 'Disetujui Manager';
-                $statusOtorisasi = match ($cc->status_crew_change) {
-                    'Disetujui Manager' => 'Siap Terbit SPM',
-                    'Diterbitkan SPM' => 'Surat Mutasi Terbit',
-                    default => 'Menunggu Review Manager',
-                };
+                $statusReview = 'Disetujui Manager';
+                $statusOtorisasi = $cc->status_crew_change === 'Diterbitkan SPM'
+                    ? 'Surat Mutasi Terbit'
+                    : 'Siap Terbit SPM';
                 $days = FormatTanggal::sisaHari($cc->tanggal_rencana);
                 $urgensi = $cc->status_crew_change === 'Diterbitkan SPM'
                     ? 'Selesai'
                     : ($days !== null && $days <= 3 ? "Tinggi (H-{$days})" : ($days !== null && $days <= 7 ? "Sedang (H-{$days})" : 'Normal'));
 
                 $kruExchange = $cc->details->map(function (CrewChangeDetail $d) {
-                    $mcu = $d->kruNaik?->dokumen?->firstWhere('jenis_dokumen', 'MCU');
+                    $mcu = $d->kruNaik?->dokumen?->sortByDesc('dokumen_id')->firstWhere('jenis_dokumen', 'MCU');
 
                     return [
                         'posisi' => $d->posisi?->nama_posisi ?? '-',
@@ -194,12 +270,12 @@ class CrewingExecutiveController extends Controller
                     'tipeKapal' => $cc->kapal?->jenis_kapal ?? 'MV',
                     'pelabuhan' => $cc->pelabuhan,
                     'tanggalEst' => FormatTanggal::tanggal($cc->tanggal_rencana),
-                    'bulan' => $cc->tanggal_rencana?->format('m') ?? now()->format('m'),
+                    'bulan' => $cc->tanggal_rencana?->format('Y-m') ?? now()->format('Y-m'),
                     'diajukanOleh' => ($cc->pembuat?->name ?? 'Staff Crewing') . ' (Staff Crewing)',
                     'tanggalPengajuan' => FormatTanggal::tanggal($cc->created_at),
                     'statusReviewManager' => $statusReview,
                     'statusOtorisasi' => $statusOtorisasi,
-                    'statusBadge' => $cc->status_crew_change === 'Disetujui Manager' ? 'emerald' : ($cc->status_crew_change === 'Diterbitkan SPM' ? 'sky' : 'blue'),
+                    'statusBadge' => $cc->status_crew_change === 'Disetujui Manager' ? 'emerald' : 'sky',
                     'urgensi' => $urgensi,
                     'kruExchange' => $kruExchange,
                     'catatanStaff' => $cc->catatan_staff ?: '-',
@@ -210,6 +286,7 @@ class CrewingExecutiveController extends Controller
         return view('roles.crewing-executive.plotting-kru', [
             'initialPlottings' => $plottings,
             'kapalNames' => Kapal::orderBy('nama_kapal')->pluck('nama_kapal'),
+            'periodeOptions' => FormatTanggal::periodeBulanOptions($plottingModels->pluck('tanggal_rencana'), true),
         ]);
     }
 
@@ -217,21 +294,32 @@ class CrewingExecutiveController extends Controller
     {
         $approvedPlots = CrewChange::with(['kapal', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen'])
             ->whereIn('status_crew_change', ['Disetujui Manager', 'Diterbitkan SPM'])
-            ->latest('created_at')
+            ->orderByRaw("CASE WHEN status_crew_change = 'Disetujui Manager' THEN 0 ELSE 1 END")
+            ->latest('updated_at')
             ->get();
 
-        $nextSeq = RiwayatMutasi::count() + 1;
+        $nextSeq = RiwayatMutasi::distinct('no_spm')->count('no_spm') + 1;
         $romanMonths = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
         $romanMonth = $romanMonths[(int) now()->format('n')];
-        $suggestedNoSurat = str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT) . "/SPM-AML/CREW/{$romanMonth}/" . now()->format('Y');
+        $year = now()->format('Y');
+        do {
+            $suggestedNoSurat = str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT) . "/SPM-AML/CREW/{$romanMonth}/{$year}";
+            $exists = RiwayatMutasi::where('no_spm', $suggestedNoSurat)->exists();
+            if ($exists) {
+                $nextSeq++;
+            }
+        } while ($exists);
 
         $plottingTemplates = $approvedPlots->map(function (CrewChange $cc) use ($suggestedNoSurat) {
+            $hasReplacement = $cc->details->contains(fn(CrewChangeDetail $d) => $d->tipe_perubahan === 'Pergantian' && $d->kru_turun_id);
+
             return [
                 'cc_id' => $cc->cc_id,
                 'kapal' => $cc->kapal?->nama_kapal ?? '-',
                 'kapal_id' => $cc->kapal_id,
                 'pelabuhan' => $cc->pelabuhan,
                 'tglEfektif' => $cc->tanggal_rencana?->format('Y-m-d') ?? '',
+                'jenisMutasi' => $hasReplacement ? 'Rotasi Antar Kru (Crew Change)' : 'Penugasan Baru (Onboard)',
                 'status' => $cc->status_crew_change,
                 'noSurat' => $suggestedNoSurat,
                 'kruList' => $cc->details->map(function (CrewChangeDetail $d) {
@@ -266,8 +354,9 @@ class CrewingExecutiveController extends Controller
             ];
         })->values();
 
-        // Kosongan kecuali ?ref=... dikirim eksplisit dari tombol Buat SPM di halaman Plotting Kru
-        $selectedRef = (string) $request->query('ref', '');
+        // Hanya izinkan pre-select ref jika plotting tersebut benar-benar sudah disetujui Manager
+        $requestedRef = (string) $request->query('ref', '');
+        $selectedRef = $plottingTemplates->contains('cc_id', $requestedRef) ? $requestedRef : '';
 
         return view('roles.crewing-executive.surat-mutasi', [
             'plottingTemplates' => $plottingTemplates,
@@ -285,7 +374,10 @@ class CrewingExecutiveController extends Controller
             'nama_kapal' => ['nullable', 'string', 'max:100'],
             'pelabuhan' => ['nullable', 'string', 'max:150'],
             'no_surat' => ['required', 'string', 'max:50'],
+            'tgl_surat' => ['nullable', 'date'],
             'tgl_efektif' => ['required', 'date'],
+            'jenis_mutasi' => ['nullable', 'string', 'max:100'],
+            'penandatangan' => ['nullable', 'string', 'max:120'],
             'posisi_penandatangan' => ['nullable', 'string', 'max:100'],
             'jabatan_penandatangan' => ['nullable', 'string', 'max:100'],
             'catatan' => ['nullable', 'string'],
@@ -293,39 +385,52 @@ class CrewingExecutiveController extends Controller
             'kru_list.*.namaOn' => ['required', 'string'],
         ]);
 
-        $cc = ! empty($validated['ref_plotting'])
+        $cc = !empty($validated['ref_plotting'])
             ? CrewChange::with(['kapal', 'details'])->find($validated['ref_plotting'])
             : null;
 
-        $kapal = $cc?->kapal
-            ?? (! empty($validated['nama_kapal']) ? Kapal::where('nama_kapal', trim($validated['nama_kapal']))->first() : null);
+        if ($cc && !in_array($cc->status_crew_change, ['Disetujui Manager', 'Diterbitkan SPM'], true)) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Plotting {$cc->cc_id} belum disetujui oleh Crewing Manager. Surat Perintah Mutasi hanya dapat diterbitkan setelah mendapatkan persetujuan Crewing Manager.",
+            ], 422);
+        }
 
-        if (! $kapal) {
+        $kapal = $cc?->kapal
+            ?? (!empty($validated['nama_kapal']) ? Kapal::where('nama_kapal', trim($validated['nama_kapal']))->first() : null);
+
+        if (!$kapal) {
             return response()->json(['ok' => false, 'message' => 'Kapal penugasan tidak ditemukan di database.'], 422);
         }
 
         $actor = $this->resolveActor('crewing-executive');
+        $penandatangan = trim($validated['penandatangan'] ?? '') ?: ($actor?->name ?? 'Crewing Executive');
         $posisiTtd = trim($validated['posisi_penandatangan'] ?? $validated['jabatan_penandatangan'] ?? 'Crewing Executive');
         $pelabuhan = trim($validated['pelabuhan'] ?? ($cc?->pelabuhan ?? ($kapal->lokasi_kapal ?? '-')));
+        $tglSurat = !empty($validated['tgl_surat']) ? Carbon::parse($validated['tgl_surat'])->toDateString() : now()->toDateString();
+        $jenisMutasi = trim($validated['jenis_mutasi'] ?? '') ?: null;
 
-        $createdSpm = DB::transaction(function () use ($validated, $cc, $kapal, $actor, $posisiTtd, $pelabuhan) {
+        // Pastikan seluruh kru dalam 1 kali penerbitan SPM menggunakan 1 nomor SPM yang sama (1 dokumen PDF)
+        $docNoSpm = trim($validated['no_surat']);
+        if (RiwayatMutasi::where('no_spm', $docNoSpm)->exists()) {
+            $suffix = 2;
+            while (RiwayatMutasi::where('no_spm', "{$docNoSpm}-R{$suffix}")->exists()) {
+                $suffix++;
+            }
+            $docNoSpm = "{$docNoSpm}-R{$suffix}";
+        }
+
+        $createdSpm = DB::transaction(function () use ($validated, $cc, $kapal, $actor, $penandatangan, $posisiTtd, $pelabuhan, $tglSurat, $jenisMutasi, $docNoSpm) {
             $results = [];
-            $baseNo = trim($validated['no_surat']);
             $tglEfektif = Carbon::parse($validated['tgl_efektif']);
+            $hasAnyOff = collect($validated['kru_list'])->contains(fn($r) => !empty($r['namaOff']) && $r['namaOff'] !== '-');
+            $resolvedJenis = $jenisMutasi ?: ($hasAnyOff ? 'Rotasi Antar Kru (Crew Change)' : 'Penugasan Baru (Onboard)');
 
-            foreach ($validated['kru_list'] as $idx => $row) {
+            foreach ($validated['kru_list'] as $row) {
                 $kruOff = null;
                 $kruOn = Kru::findByNormalizedName($row['namaOn'] ?? '');
-                if (! $kruOn) {
+                if (!$kruOn) {
                     continue;
-                }
-
-                $noSpm = count($validated['kru_list']) > 1
-                    ? ($idx === 0 ? $baseNo : $baseNo . '-' . ($idx + 1))
-                    : $baseNo;
-
-                while (RiwayatMutasi::where('no_spm', $noSpm)->exists()) {
-                    $noSpm .= '-' . random_int(10, 99);
                 }
 
                 $posisiName = $row['posisiOn'] ?? $row['jabatanOn'] ?? '';
@@ -334,15 +439,19 @@ class CrewingExecutiveController extends Controller
                     ?? Posisi::first();
 
                 $mutasi = RiwayatMutasi::create([
-                    'no_spm' => $noSpm,
+                    'no_spm' => $docNoSpm,
                     'cc_id' => $cc?->cc_id,
                     'kru_id' => $kruOn->kru_id,
                     'kapal_id' => $kapal->kapal_id,
+                    'pelabuhan' => $pelabuhan,
                     'posisi_id' => $posisi->posisi_id,
                     'tanggal_input' => now(),
+                    'tanggal_surat' => $tglSurat,
                     'tanggal_mutasi' => $tglEfektif->toDateString(),
                     'diterbitkan_oleh' => $actor->id,
+                    'penandatangan' => $penandatangan,
                     'posisi_penandatangan' => $posisiTtd,
+                    'jenis_mutasi' => $resolvedJenis,
                     'status_onoff_mutasi' => 'On Signing',
                     'catatan' => trim($validated['catatan'] ?? ('Mutasi onboard ke ' . $kapal->nama_kapal)),
                 ]);
@@ -355,26 +464,29 @@ class CrewingExecutiveController extends Controller
                         'tanggal_offboard' => $tglEfektif->toDateString(),
                     ]);
 
+                $rencanaOffboard = $tglEfektif->copy()->addMonths(3);
+                $initialStatus = $rencanaOffboard->copy()->startOfDay()->lt(now()->startOfDay()) ? 'Overstay' : 'Onboard';
+
                 Penempatan::create([
                     'kru_id' => $kruOn->kru_id,
                     'kapal_id' => $kapal->kapal_id,
                     'posisi_id' => $posisi->posisi_id,
                     'tanggal_onboard' => $tglEfektif->toDateString(),
-                    'rencana_offboard' => $tglEfektif->copy()->addMonths(6)->toDateString(),
-                    'durasi_kontrak_bulan' => 6,
-                    'status_penempatan' => 'Onboard',
+                    'rencana_offboard' => $rencanaOffboard->toDateString(),
+                    'durasi_kontrak_bulan' => 3,
+                    'status_penempatan' => $initialStatus,
                     'pelabuhan_sandar' => $pelabuhan,
-                    'catatan' => "Penempatan otomatis dari SPM {$noSpm}",
+                    'catatan' => "Penempatan otomatis dari SPM {$docNoSpm}",
                 ]);
 
                 $kruOn->update([
-                    'status_kru' => 'Onboard',
+                    'status_kru' => $initialStatus,
                     'kapal_terakhir_id' => $kapal->kapal_id,
                     'tgl_kontrak_mulai' => $tglEfektif->toDateString(),
-                    'tgl_kontrak_selesai' => $tglEfektif->copy()->addMonths(6)->toDateString(),
+                    'tgl_kontrak_selesai' => $rencanaOffboard->toDateString(),
                 ]);
 
-                if (! empty($row['namaOff']) && $row['namaOff'] !== '-') {
+                if (!empty($row['namaOff']) && $row['namaOff'] !== '-') {
                     $kruOff = Kru::findByNormalizedName($row['namaOff']);
                     if ($kruOff && $kruOff->kru_id !== $kruOn->kru_id) {
                         Penempatan::where('kru_id', $kruOff->kru_id)
@@ -396,6 +508,7 @@ class CrewingExecutiveController extends Controller
                         : (($days !== null && $days <= 3) ? 'h3'
                             : (($days !== null && $days <= 7) ? 'minggu_ini' : 'normal')));
 
+                // Pemanggilan WhatsApp tetap dibuat per kru (satu per satu)
                 CallingKru::create([
                     'mutasi_id' => $mutasi->mutasi_id,
                     'kru_id' => $kruOn->kru_id,
@@ -404,21 +517,21 @@ class CrewingExecutiveController extends Controller
                     'pesan_template' => 'konfirmasi',
                     'no_wa' => $this->formatWaRaw($kruOn->no_hp),
                     'dipanggil_oleh' => $actor->id,
-                    'catatan' => "Terbit otomatis dari SPM {$noSpm} untuk penugasan di {$kapal->nama_kapal}",
+                    'catatan' => "Terbit otomatis dari SPM {$docNoSpm} untuk penugasan di {$kapal->nama_kapal}",
                 ]);
 
                 // Kirim notifikasi web langsung ke akun Kru yang naik (Onboard)
                 Notifikasi::sendToKru(
                     $kruOn,
                     'Anda Dijadwalkan Onboard!',
-                    "Surat Perintah Mutasi ({$noSpm}) telah diterbitkan. Anda ditugaskan Onboard di kapal {$kapal->nama_kapal} sebagai {$posisi->nama_posisi} efektif " . FormatTanggal::tanggal($tglEfektif) . " di {$pelabuhan}.",
+                    "Surat Perintah Mutasi ({$docNoSpm}) telah diterbitkan. Anda ditugaskan Onboard di kapal {$kapal->nama_kapal} sebagai {$posisi->nama_posisi} efektif " . FormatTanggal::tanggal($tglEfektif) . " di {$pelabuhan}.",
                     'onboard',
                     '/kru-kapal/jadwal-penugasan'
                 );
 
                 // Jika ada kru turun (Offboard), kirim notifikasi web juga ke akunnya
                 if (isset($kruOff) && $kruOff && $kruOff->kru_id !== $kruOn->kru_id) {
-                    $alasanOffText = ! empty($row['alasanOff']) ? " (Alasan: {$row['alasanOff']})." : '.';
+                    $alasanOffText = !empty($row['alasanOff']) ? " (Alasan: {$row['alasanOff']})." : '.';
                     Notifikasi::sendToKru(
                         $kruOff,
                         'Jadwal Offboard Diterbitkan',
@@ -445,8 +558,8 @@ class CrewingExecutiveController extends Controller
             $actor,
             'PUBLISH_SPM',
             'mutasi',
-            $validated['no_surat'],
-            "Menerbitkan Surat Perintah Mutasi {$validated['no_surat']} untuk {$kapal->nama_kapal} (" . count($createdSpm) . ' kru)'
+            $docNoSpm,
+            "Menerbitkan Surat Perintah Mutasi {$docNoSpm} untuk {$kapal->nama_kapal} (" . count($createdSpm) . ' kru dalam 1 dokumen SPM)'
         );
 
         $tglEfektifStr = FormatTanggal::tanggal($validated['tgl_efektif']);
@@ -455,7 +568,7 @@ class CrewingExecutiveController extends Controller
         Notifikasi::sendToRole(
             'head-support',
             'Penugasan Kru Baru (SPM Terbit)',
-            "SPM {$validated['no_surat']} diterbitkan untuk kapal {$kapal->nama_kapal} ({$jumlahKru} kru onboard efektif {$tglEfektifStr}). Silakan pantau kesiapan operasional dan MCU.",
+            "SPM {$docNoSpm} diterbitkan untuk kapal {$kapal->nama_kapal} ({$jumlahKru} kru onboard efektif {$tglEfektifStr}). Silakan pantau kesiapan operasional dan MCU.",
             'mutasi',
             '/head-support/monitoring-mcu'
         );
@@ -463,7 +576,7 @@ class CrewingExecutiveController extends Controller
         Notifikasi::sendToRole(
             'staff-crewing',
             'Surat Perintah Mutasi Diterbitkan',
-            "Crewing Executive menerbitkan SPM {$validated['no_surat']} untuk kapal {$kapal->nama_kapal} ({$jumlahKru} kru).",
+            "Crewing Executive menerbitkan SPM {$docNoSpm} untuk kapal {$kapal->nama_kapal} ({$jumlahKru} kru).",
             'mutasi',
             '/staff-crewing/roster'
         );
@@ -471,7 +584,7 @@ class CrewingExecutiveController extends Controller
         Notifikasi::sendToRole(
             'crewing-manager',
             'SPM Diterbitkan oleh Executive',
-            "SPM {$validated['no_surat']} untuk kapal {$kapal->nama_kapal} telah resmi disahkan dan diterbitkan.",
+            "SPM {$docNoSpm} untuk kapal {$kapal->nama_kapal} telah resmi disahkan dan diterbitkan.",
             'mutasi',
             '/crewing-manager/riwayat-review'
         );
@@ -479,15 +592,17 @@ class CrewingExecutiveController extends Controller
         Notifikasi::sendToRole(
             'super-admin',
             'Penerbitan Surat Mutasi Baru',
-            "Crewing Executive menerbitkan SPM {$validated['no_surat']} untuk kapal {$kapal->nama_kapal}.",
+            "Crewing Executive menerbitkan SPM {$docNoSpm} untuk kapal {$kapal->nama_kapal}.",
             'mutasi',
             '/super-admin/log-aktivitas'
         );
 
         return response()->json([
             'ok' => true,
-            'message' => 'Surat Perintah Mutasi berhasil diterbitkan ke database dan tersinkron ke seluruh role!',
-            'count' => count($createdSpm),
+            'message' => "Surat Perintah Mutasi {$docNoSpm} ({$jumlahKru} kru dalam 1 dokumen) berhasil diterbitkan dan tersinkron ke seluruh role!",
+            'no_surat' => $docNoSpm,
+            'pdf_url' => route('crewing-executive.riwayat-mutasi.pdf', ['no_spm' => $docNoSpm]),
+            'count' => $jumlahKru,
         ], 201);
     }
 
@@ -617,53 +732,155 @@ class CrewingExecutiveController extends Controller
         ]);
     }
 
+    protected function formatSpmGroup(Collection $group): array
+    {
+        /** @var RiwayatMutasi $first */
+        $first = $group->first();
+
+        $crews = $group->values()->map(function (RiwayatMutasi $m) {
+            $detail = $m->crewChange?->details?->firstWhere('kru_naik_id', $m->kru_id);
+            $kruOff = $detail?->kruTurun;
+            $sbOn = $m->kru?->dokumen?->firstWhere('jenis_dokumen', 'Buku Pelaut');
+            $sbOff = $kruOff?->dokumen?->firstWhere('jenis_dokumen', 'Buku Pelaut');
+
+            $statusUi = match ($m->status_onoff_mutasi) {
+                'Selesai' => 'Selesai (Sudah Onboard)',
+                'Off Signing' => 'Proses Off Signing',
+                'Dibatalkan' => 'Dibatalkan',
+                default => 'Menunggu Onboard',
+            };
+
+            return [
+                'mutasiId' => $m->mutasi_id,
+                'kruOn' => $m->kru?->nama_lengkap ?? '-',
+                'posisiOn' => $m->posisi?->nama_posisi ?? '-',
+                'noBukuPelautOn' => $sbOn?->nomor_dokumen ?? '-',
+                'kruOff' => $kruOff?->nama_lengkap ?? '-',
+                'posisiOff' => $kruOff ? ($detail?->posisi?->nama_posisi ?? '-') : '-',
+                'noBukuPelautOff' => $sbOff?->nomor_dokumen ?? '-',
+                'alasanOff' => $detail?->alasan ?? '-',
+                'waRaw' => $this->formatWaRaw($m->kru?->no_hp),
+                'waDisplay' => $this->formatWaDisplay($m->kru?->no_hp),
+                'statusPelaksanaan' => $statusUi,
+                'dbStatus' => $m->status_onoff_mutasi,
+            ];
+        })->all();
+
+        $totalCrews = count($crews);
+        $doneCount = collect($crews)->where('dbStatus', 'Selesai')->count();
+        $cancelCount = collect($crews)->where('dbStatus', 'Dibatalkan')->count();
+        $hasOff = collect($crews)->contains(fn($c) => $c['kruOff'] !== '-');
+
+        if ($totalCrews > 0 && $doneCount === $totalCrews) {
+            $aggStatus = 'Selesai (Sudah Onboard)';
+            $aggDbStatus = 'Selesai';
+        } elseif ($totalCrews > 0 && $cancelCount === $totalCrews) {
+            $aggStatus = 'Dibatalkan';
+            $aggDbStatus = 'Dibatalkan';
+        } elseif ($doneCount > 0) {
+            $aggStatus = "Sebagian Onboard ({$doneCount}/{$totalCrews} Kru)";
+            $aggDbStatus = 'On Signing';
+        } else {
+            $aggStatus = 'Menunggu Onboard';
+            $aggDbStatus = 'On Signing';
+        }
+
+        $jenisMutasi = $first->jenis_mutasi ?: ($hasOff ? 'Rotasi Antar Kru' : 'Onboard');
+        if (str_contains(strtolower($jenisMutasi), 'rotasi')) {
+            $jenisFilter = 'Rotasi Antar Kru';
+        } elseif (str_contains(strtolower($jenisMutasi), 'offboard') || str_contains(strtolower($jenisMutasi), 'penurunan')) {
+            $jenisFilter = 'Offboard';
+        } else {
+            $jenisFilter = 'Onboard';
+        }
+
+        return [
+            'id' => $first->mutasi_id,
+            'noSurat' => $first->no_spm,
+            'refPlotting' => $first->cc_id ?? '-',
+            'tglSurat' => FormatTanggal::tanggal($first->tanggal_surat ?? $first->tanggal_input),
+            'bulan' => $first->tanggal_mutasi?->format('Y-m') ?? now()->format('Y-m'),
+            'kapal' => $first->kapal?->nama_kapal ?? '-',
+            'pelabuhan' => $first->pelabuhan ?: ($first->crewChange?->pelabuhan ?? ($first->kapal?->lokasi_kapal ?? '-')),
+            'tglEfektif' => FormatTanggal::tanggal($first->tanggal_mutasi),
+            'jenisMutasi' => $jenisMutasi,
+            'jenisFilter' => $jenisFilter,
+            'catatan' => $first->catatan ?: '',
+            'crewCount' => $totalCrews,
+            'doneCount' => $doneCount,
+            'crews' => $crews,
+            'kruOn' => $crews[0]['kruOn'] ?? '-',
+            'posisiOn' => $crews[0]['posisiOn'] ?? '-',
+            'noBukuPelautOn' => $crews[0]['noBukuPelautOn'] ?? '-',
+            'kruOff' => $crews[0]['kruOff'] ?? '-',
+            'posisiOff' => $crews[0]['posisiOff'] ?? '-',
+            'noBukuPelautOff' => $crews[0]['noBukuPelautOff'] ?? '-',
+            'waRaw' => $crews[0]['waRaw'] ?? '6281200000000',
+            'statusPelaksanaan' => $aggStatus,
+            'dbStatus' => $aggDbStatus,
+            'statusBadge' => $aggDbStatus === 'Selesai' ? 'emerald' : 'amber',
+            'penandatangan' => $first->penandatangan ?: ($first->penerbit?->name ?? 'Crewing Executive'),
+            'posisiTtd' => $first->posisi_penandatangan ?: 'Crewing Executive',
+            'pdfUrl' => route('crewing-executive.riwayat-mutasi.pdf', ['no_spm' => $first->no_spm]),
+            'previewPdfUrl' => route('crewing-executive.riwayat-mutasi.pdf', ['no_spm' => $first->no_spm, 'preview' => 1]),
+        ];
+    }
+
     public function riwayatMutasi(): View
     {
-        $spmList = RiwayatMutasi::with(['crewChange.details.kruTurun.dokumen', 'kru.dokumen', 'kapal', 'posisi', 'penerbit'])
+        $rows = RiwayatMutasi::with(['crewChange.details.kruTurun.dokumen', 'crewChange.details.posisi', 'kru.dokumen', 'kapal', 'posisi', 'penerbit'])
             ->latest('tanggal_input')
-            ->get()
-            ->map(function (RiwayatMutasi $m) {
-                $detail = $m->crewChange?->details?->firstWhere('kru_naik_id', $m->kru_id);
-                $kruOff = $detail?->kruTurun;
-                $sbOn = $m->kru?->dokumen?->firstWhere('jenis_dokumen', 'Buku Pelaut');
-                $sbOff = $kruOff?->dokumen?->firstWhere('jenis_dokumen', 'Buku Pelaut');
+            ->orderBy('mutasi_id')
+            ->get();
 
-                $statusUi = match ($m->status_onoff_mutasi) {
-                    'Selesai' => 'Selesai (Sudah Onboard)',
-                    'Off Signing' => 'Proses Off Signing',
-                    'Dibatalkan' => 'Dibatalkan',
-                    default => 'Menunggu Onboard',
-                };
-
-                return [
-                    'id' => $m->mutasi_id,
-                    'noSurat' => $m->no_spm,
-                    'refPlotting' => $m->cc_id ?? '-',
-                    'tglSurat' => FormatTanggal::tanggal($m->tanggal_input),
-                    'bulan' => $m->tanggal_mutasi?->format('m') ?? now()->format('m'),
-                    'kapal' => $m->kapal?->nama_kapal ?? '-',
-                    'pelabuhan' => $m->crewChange?->pelabuhan ?? ($m->kapal?->lokasi_kapal ?? '-'),
-                    'tglEfektif' => FormatTanggal::tanggal($m->tanggal_mutasi),
-                    'jenisMutasi' => $kruOff ? 'Rotasi Antar Kru' : 'Onboard',
-                    'kruOn' => $m->kru?->nama_lengkap ?? '-',
-                    'posisiOn' => $m->posisi?->nama_posisi ?? '-',
-                    'noBukuPelautOn' => $sbOn?->nomor_dokumen ?? '-',
-                    'kruOff' => $kruOff?->nama_lengkap ?? '-',
-                    'posisiOff' => $kruOff ? ($detail?->posisi?->nama_posisi ?? '-') : '-',
-                    'noBukuPelautOff' => $sbOff?->nomor_dokumen ?? '-',
-                    'alasanOff' => $detail?->alasan ?? '-',
-                    'waRaw' => $this->formatWaRaw($m->kru?->no_hp),
-                    'statusPelaksanaan' => $statusUi,
-                    'dbStatus' => $m->status_onoff_mutasi,
-                    'statusBadge' => $m->status_onoff_mutasi === 'Selesai' ? 'emerald' : 'amber',
-                    'penandatangan' => $m->penerbit?->name ?? 'Crewing Executive',
-                    'posisiTtd' => $m->posisi_penandatangan ?: 'Crewing Executive',
-                ];
-            })->values();
+        $spmList = $rows
+            ->groupBy('no_spm')
+            ->map(fn(Collection $group) => $this->formatSpmGroup($group))
+            ->values();
 
         return view('roles.crewing-executive.riwayat-mutasi', [
             'initialSpm' => $spmList,
+            'totalKruDimutasi' => $rows->count(),
+            'totalKruSelesai' => $rows->where('status_onoff_mutasi', 'Selesai')->count(),
             'kapalNames' => Kapal::orderBy('nama_kapal')->pluck('nama_kapal'),
+            'periodeOptions' => FormatTanggal::periodeBulanOptions($rows->pluck('tanggal_mutasi'), true),
+        ]);
+    }
+
+    public function downloadSuratMutasiPdf(Request $request): Response
+    {
+        $noSpm = trim((string) $request->query('no_spm', ''));
+        if ($noSpm === '') {
+            abort(404, 'Nomor Surat Perintah Mutasi tidak ditemukan.');
+        }
+
+        $rows = RiwayatMutasi::with(['crewChange.details.kruTurun.dokumen', 'crewChange.details.posisi', 'kru.dokumen', 'kapal', 'posisi', 'penerbit'])
+            ->where('no_spm', $noSpm)
+            ->orderBy('mutasi_id')
+            ->get();
+
+        if ($rows->isEmpty()) {
+            abort(404, 'Dokumen Surat Perintah Mutasi tidak ditemukan.');
+        }
+
+        $spmData = $this->formatSpmGroup($rows);
+        $html = view('roles.crewing-executive.surat-mutasi-pdf', $spmData)->render();
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('defaultFont', 'DejaVu Sans');
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $safeFilename = 'SPM-' . preg_replace('/[^A-Za-z0-9\-_]+/', '-', $spmData['noSurat']) . '.pdf';
+        $disposition = $request->boolean('preview') ? 'inline' : 'attachment';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposition}; filename=\"{$safeFilename}\"",
         ]);
     }
 }

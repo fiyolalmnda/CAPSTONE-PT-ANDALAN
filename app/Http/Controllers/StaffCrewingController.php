@@ -19,7 +19,9 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StaffCrewingController extends Controller
 {
@@ -53,7 +55,7 @@ class StaffCrewingController extends Controller
 
     protected function normalizeAlasan(?string $alasan): ?string
     {
-        if (! $alasan) {
+        if (!$alasan) {
             return null;
         }
         $clean = trim($alasan);
@@ -82,18 +84,26 @@ class StaffCrewingController extends Controller
 
     protected function computeDocValidasi(?string $expiredDate): string
     {
-        if (! $expiredDate) {
+        if (!$expiredDate) {
             return 'Belum Divalidasi';
         }
         $days = (int) now()->startOfDay()->diffInDays(Carbon::parse($expiredDate)->startOfDay(), false);
         if ($days < 0) {
             return 'Kedaluwarsa';
         }
-        if ($days <= 60) {
+        if ($days <= 30) {
             return 'Mendekati Expire';
         }
 
         return 'Valid';
+    }
+
+    /**
+     * Sinkronkan otomatis status_validasi dokumen berdasarkan tanggal_kadaluwarsa hari ini.
+     */
+    protected function syncDocumentStatuses(): void
+    {
+        DokumenKru::syncStatuses();
     }
 
     protected function formatCrewRow(Kru $k): array
@@ -103,13 +113,14 @@ class StaffCrewingController extends Controller
         $colors = ['bg-sky-100 text-sky-700', 'bg-cyan-100 text-cyan-700', 'bg-blue-100 text-blue-700', 'bg-indigo-100 text-indigo-700'];
         $color = $colors[crc32($k->kru_id) % count($colors)];
 
-        $sertif = $k->dokumen->firstWhere('jenis_dokumen', 'Sertifikat');
-        $mcu = $k->dokumen->firstWhere('jenis_dokumen', 'MCU');
-        $sb = $k->dokumen->firstWhere('jenis_dokumen', 'Buku Pelaut');
+        $sortedDocs = $k->dokumen->sortByDesc('dokumen_id');
+        $sertif = $sortedDocs->firstWhere('jenis_dokumen', 'Sertifikat');
+        $mcu = $sortedDocs->firstWhere('jenis_dokumen', 'MCU');
+        $sb = $sortedDocs->firstWhere('jenis_dokumen', 'Buku Pelaut');
 
         $allDocs = collect([$sertif, $mcu, $sb])->filter();
-        $expiredDoc = $allDocs->first(fn ($d) => $d->status_validasi === 'Kedaluwarsa' || ($d->tanggal_kadaluwarsa && FormatTanggal::sisaHari($d->tanggal_kadaluwarsa) < 0));
-        $warningDoc = $allDocs->first(fn ($d) => $d->status_validasi === 'Mendekati Expire' || ($d->tanggal_kadaluwarsa && FormatTanggal::sisaHari($d->tanggal_kadaluwarsa) <= 60));
+        $expiredDoc = $allDocs->first(fn($d) => $d->status_validasi === 'Kedaluwarsa' || ($d->tanggal_kadaluwarsa && FormatTanggal::sisaHari($d->tanggal_kadaluwarsa) < 0));
+        $warningDoc = $allDocs->first(fn($d) => $d->status_validasi === 'Mendekati Expire' || ($d->tanggal_kadaluwarsa && FormatTanggal::sisaHari($d->tanggal_kadaluwarsa) <= 30));
 
         if ($allDocs->isEmpty()) {
             $statusDok = 'Belum Lengkap';
@@ -128,12 +139,57 @@ class StaffCrewingController extends Controller
             $alertTitle = $warningDoc->jenis_dokumen . ' Segera Berakhir';
             $days = max(0, (int) FormatTanggal::sisaHari($warningDoc->tanggal_kadaluwarsa));
             $alertDesc = 'Berlaku hingga ' . FormatTanggal::tanggal($warningDoc->tanggal_kadaluwarsa) . " ({$days} hari lagi)";
+        } elseif ($allDocs->count() < 3) {
+            $missing = collect(['Sertifikat' => $sertif, 'MCU' => $mcu, 'Buku Pelaut' => $sb])
+                ->filter(fn($d) => $d === null)
+                ->keys()
+                ->implode(', ');
+            $statusDok = 'Belum Lengkap';
+            $alertType = 'warning';
+            $alertTitle = 'Dokumen Belum Lengkap';
+            $alertDesc = "Dokumen belum diunggah: {$missing}";
         } else {
             $statusDok = 'Lengkap & Valid';
             $alertType = 'valid';
             $alertTitle = 'Seluruh Dokumen Memenuhi Syarat';
             $alertDesc = 'Sertifikat, MCU, dan Buku Pelaut aktif terverifikasi';
         }
+
+        $docMeta = function (?DokumenKru $d, string $validLabel): array {
+            if (!$d) {
+                return [
+                    'status' => 'Belum Diunggah',
+                    'statusKey' => 'missing',
+                    'fileUrl' => null,
+                    'hasFile' => false,
+                ];
+            }
+
+            $days = $d->tanggal_kadaluwarsa ? FormatTanggal::sisaHari($d->tanggal_kadaluwarsa) : null;
+            if ($d->status_validasi === 'Kedaluwarsa' || ($days !== null && $days < 0)) {
+                $status = 'Kedaluwarsa';
+                $statusKey = 'expired';
+            } elseif ($d->status_validasi === 'Mendekati Expire' || ($days !== null && $days <= 30)) {
+                $status = 'Segera Berakhir';
+                $statusKey = 'warning';
+            } else {
+                $status = $validLabel;
+                $statusKey = 'valid';
+            }
+
+            $hasFile = $d->hasPhysicalFile();
+
+            return [
+                'status' => $status,
+                'statusKey' => $statusKey,
+                'fileUrl' => $hasFile ? route('dokumen.file', $d->dokumen_id) : null,
+                'hasFile' => $hasFile,
+            ];
+        };
+
+        $sertifMeta = $docMeta($sertif, 'Valid Aktif');
+        $mcuMeta = $docMeta($mcu, 'Fit to Sea Duty');
+        $sbMeta = $docMeta($sb, 'Terdaftar Aktif');
 
         return [
             'id' => $k->kru_id,
@@ -149,14 +205,26 @@ class StaffCrewingController extends Controller
             'sertif_exp' => $sertif?->tanggal_kadaluwarsa ? FormatTanggal::tanggal($sertif->tanggal_kadaluwarsa) : '-',
             'sertif_exp_raw' => $sertif?->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
             'sertif_file' => $sertif?->file_path ? basename($sertif->file_path) : '-',
+            'sertif_status' => $sertifMeta['status'],
+            'sertif_status_key' => $sertifMeta['statusKey'],
+            'sertif_file_url' => $sertifMeta['fileUrl'],
+            'sertif_has_file' => $sertifMeta['hasFile'],
             'mcu_nomor' => $mcu?->nomor_dokumen ?? '-',
             'mcu_exp' => $mcu?->tanggal_kadaluwarsa ? FormatTanggal::tanggal($mcu->tanggal_kadaluwarsa) : '-',
             'mcu_exp_raw' => $mcu?->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
             'mcu_file' => $mcu?->file_path ? basename($mcu->file_path) : '-',
+            'mcu_status' => $mcuMeta['status'],
+            'mcu_status_key' => $mcuMeta['statusKey'],
+            'mcu_file_url' => $mcuMeta['fileUrl'],
+            'mcu_has_file' => $mcuMeta['hasFile'],
             'seaman_book_nomor' => $sb?->nomor_dokumen ?? '-',
             'seaman_book_exp' => $sb?->tanggal_kadaluwarsa ? FormatTanggal::tanggal($sb->tanggal_kadaluwarsa) : '-',
             'seaman_book_exp_raw' => $sb?->tanggal_kadaluwarsa?->format('Y-m-d') ?? '',
             'seaman_book_file' => $sb?->file_path ? basename($sb->file_path) : '-',
+            'seaman_book_status' => $sbMeta['status'],
+            'seaman_book_status_key' => $sbMeta['statusKey'],
+            'seaman_book_file_url' => $sbMeta['fileUrl'],
+            'seaman_book_has_file' => $sbMeta['hasFile'],
             'statusDokumen' => $statusDok,
             'alertType' => $alertType,
             'alertTitle' => $alertTitle,
@@ -181,9 +249,7 @@ class StaffCrewingController extends Controller
         [$uiStatus, $badgeClass] = $this->mapRosterStatusToUi($cc->status_crew_change);
         $rawDate = $cc->tanggal_rencana?->format('Y-m-d') ?? now()->format('Y-m-d');
         $bulanKey = $cc->tanggal_rencana?->format('Y-m') ?? now()->format('Y-m');
-        $months = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
-        $mIdx = (int) ($cc->tanggal_rencana?->format('n') ?? now()->format('n'));
-        $bulanLabel = $months[$mIdx] . ' ' . ($cc->tanggal_rencana?->format('Y') ?? now()->format('Y'));
+        $bulanLabel = FormatTanggal::bulanTahun($cc->tanggal_rencana ?? now());
 
         $crews = $cc->details->map(function (CrewChangeDetail $d) {
             $isReplace = $d->tipe_perubahan === 'Pergantian' && $d->kru_turun_id && $d->kru_naik_id;
@@ -207,7 +273,7 @@ class StaffCrewingController extends Controller
         })->values()->all();
 
         $nahkodaDetail = $cc->details->first(
-            fn (CrewChangeDetail $d) => ($d->posisi?->kode_posisi === 'MAS') || strtolower($d->posisi?->nama_posisi ?? '') === 'nahkoda'
+            fn(CrewChangeDetail $d) => ($d->posisi?->kode_posisi === 'MAS') || strtolower($d->posisi?->nama_posisi ?? '') === 'nahkoda'
         );
         $nahkodaName = $nahkodaDetail
             ? ($nahkodaDetail->kruNaik?->nama_lengkap ?? ($nahkodaDetail->catatan ?: null))
@@ -225,7 +291,7 @@ class StaffCrewingController extends Controller
             'rawDate' => $rawDate,
             'bulan' => $bulanKey,
             'bulanLabel' => $bulanLabel,
-            'durasi' => '6 Bulan',
+            'durasi' => '3 Bulan',
             'alasan' => $cc->details->first()?->alasan ?? $cc->jenis_cc,
             'catatan' => $cc->catatan_manager ?: ($cc->catatan_staff ?: ''),
             'catatanStaff' => $cc->catatan_staff ?: '',
@@ -237,31 +303,176 @@ class StaffCrewingController extends Controller
         ];
     }
 
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
-        $totalKru = Kru::count();
-        $kruOnboard = Kru::whereIn('status_kru', ['Onboard', 'Overstay'])->count();
-        $kruOffboard = Kru::whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])->count();
+        Penempatan::syncOverstayStatuses();
+        $this->syncDocumentStatuses();
 
-        $activePlacements = Penempatan::with(['kru.posisi', 'kapal', 'posisi'])
-            ->whereIn('status_penempatan', ['Onboard', 'Overstay'])
+        $rawPeriode = trim((string) $request->query('periode', 'semua'));
+        $selectedPeriode = preg_match('/^\d{4}-\d{2}$/', $rawPeriode) ? $rawPeriode : 'semua';
+        $selectedKapal = trim((string) $request->query('kapal', 'semua')) ?: 'semua';
+        $selectedPosisi = trim((string) $request->query('posisi', 'semua')) ?: 'semua';
+
+        $monthStart = null;
+        $monthEnd = null;
+        $periodeLabel = null;
+        if ($selectedPeriode !== 'semua') {
+            $monthStart = Carbon::createFromFormat('Y-m', $selectedPeriode)->startOfMonth();
+            $monthEnd = $monthStart->copy()->endOfMonth();
+            $periodeLabel = FormatTanggal::bulanTahun($monthStart);
+        }
+
+        $allCrews = Kru::with(['posisi', 'dokumen', 'penempatanAktif.kapal', 'kapalTerakhir'])
+            ->orderBy('nama_lengkap')
+            ->get();
+
+        $allPlacements = Penempatan::with(['kru.posisi', 'kapal', 'posisi'])
             ->orderBy('rencana_offboard')
             ->get();
 
-        $mendekatiOffboard = $activePlacements->filter(function (Penempatan $p) {
-            $days = FormatTanggal::sisaHari($p->rencana_offboard);
-
-            return $days !== null && $days <= 30;
-        })->count();
-
-        $plottingPendingCount = CrewChange::where('status_crew_change', 'Menunggu Review')->count();
-
-        $dokumenPerluTindak = DokumenKru::with(['kru.posisi', 'kru.penempatanAktif.kapal', 'kru.kapalTerakhir'])
-            ->whereIn('status_validasi', ['Kedaluwarsa', 'Mendekati Expire', 'Belum Divalidasi'])
-            ->orderBy('tanggal_kadaluwarsa')
+        $allCrewChanges = CrewChange::with(['kapal', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
             ->get();
 
-        $dokumenList = $dokumenPerluTindak->values()->map(function (DokumenKru $d, int $idx) {
+        // Hitung dokumen perlu tindak lanjut per kru (sebelum filter periode agar opsi periode selalu lengkap)
+        $allDokumenPerluTindak = collect();
+        foreach ($allCrews as $k) {
+            $sortedDocs = $k->dokumen->sortByDesc('dokumen_id');
+            foreach (['Sertifikat', 'MCU', 'Buku Pelaut'] as $jenis) {
+                /** @var DokumenKru|null $doc */
+                $doc = $sortedDocs->firstWhere('jenis_dokumen', $jenis);
+                if (!$doc) {
+                    continue;
+                }
+                $liveStatus = $this->computeDocValidasi($doc->tanggal_kadaluwarsa?->format('Y-m-d'));
+                if (!in_array($liveStatus, ['Kedaluwarsa', 'Mendekati Expire', 'Belum Divalidasi'], true)) {
+                    continue;
+                }
+                $doc->setRelation('kru', $k);
+                $doc->status_validasi = $liveStatus;
+                $allDokumenPerluTindak->push($doc);
+            }
+        }
+
+        $periodeDates = $allDokumenPerluTindak->pluck('tanggal_kadaluwarsa')
+            ->merge($allPlacements->whereIn('status_penempatan', ['Onboard', 'Overstay'])->pluck('rencana_offboard'))
+            ->merge($allCrewChanges->pluck('tanggal_rencana'))
+            ->merge($allCrews->pluck('created_at'));
+        $periodeOptions = FormatTanggal::periodeBulanOptions($periodeDates, false);
+
+        $matchesCrewKapalPosisi = function (Kru $k) use ($selectedKapal, $selectedPosisi): bool {
+            $kapalNama = $k->penempatanAktif?->kapal?->nama_kapal ?? ($k->kapalTerakhir?->nama_kapal ?? '-');
+            $posisiNama = $k->posisi?->nama_posisi ?? '-';
+
+            return ($selectedKapal === 'semua' || $kapalNama === $selectedKapal)
+                && ($selectedPosisi === 'semua' || $posisiNama === $selectedPosisi);
+        };
+
+        $matchesPlacementKapalPosisi = function (Penempatan $p) use ($selectedKapal, $selectedPosisi): bool {
+            $kapalNama = $p->kapal?->nama_kapal ?? '-';
+            $posisiNama = $p->posisi?->nama_posisi ?? ($p->kru?->posisi?->nama_posisi ?? '-');
+
+            return ($selectedKapal === 'semua' || $kapalNama === $selectedKapal)
+                && ($selectedPosisi === 'semua' || $posisiNama === $selectedPosisi);
+        };
+
+        $crewsByKapalPosisi = $allCrews->filter($matchesCrewKapalPosisi)->values();
+        $placementsByKapalPosisi = $allPlacements->filter($matchesPlacementKapalPosisi)->values();
+        $todayStr = now()->toDateString();
+
+        if ($selectedPeriode === 'semua') {
+            $totalKru = $crewsByKapalPosisi->count();
+            $kruAddedToday = $crewsByKapalPosisi->filter(fn(Kru $k) => $k->created_at?->toDateString() === $todayStr)->count();
+            $kruOnboard = $crewsByKapalPosisi->whereIn('status_kru', ['Onboard', 'Overstay'])->count();
+            $kruOffboard = $crewsByKapalPosisi->whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])->count();
+
+            $offboardSource = $placementsByKapalPosisi
+                ->whereIn('status_penempatan', ['Onboard', 'Overstay'])
+                ->values();
+
+            $mendekatiOffboard = $offboardSource->filter(function (Penempatan $p) {
+                $days = FormatTanggal::sisaHari($p->rencana_offboard);
+
+                return $days !== null && $days <= 30;
+            })->count();
+        } else {
+            $crewsAddedInMonth = $crewsByKapalPosisi
+                ->filter(fn(Kru $k) => $k->created_at?->format('Y-m') === $selectedPeriode)
+                ->values();
+            $totalKru = $crewsAddedInMonth->count();
+            $kruAddedToday = $crewsAddedInMonth->filter(fn(Kru $k) => $k->created_at?->toDateString() === $todayStr)->count();
+
+            $nonCancelled = $placementsByKapalPosisi->where('status_penempatan', '!=', 'Dibatalkan');
+
+            $onboardInMonthIds = $nonCancelled
+                ->filter(function (Penempatan $p) use ($monthStart, $monthEnd) {
+                    if (!$p->tanggal_onboard || $p->tanggal_onboard->gt($monthEnd)) {
+                        return false;
+                    }
+                    $actualEnd = $p->tanggal_offboard;
+
+                    return $actualEnd === null || $actualEnd->gte($monthStart);
+                })
+                ->pluck('kru_id')
+                ->unique();
+
+            $offboardInMonthIds = $placementsByKapalPosisi
+                ->filter(function (Penempatan $p) use ($selectedPeriode) {
+                    if ($p->status_penempatan !== 'Selesai') {
+                        return false;
+                    }
+                    $end = $p->tanggal_offboard ?? $p->rencana_offboard;
+
+                    return $end?->format('Y-m') === $selectedPeriode;
+                })
+                ->pluck('kru_id')
+                ->unique();
+
+            $addedOffboardIds = $crewsAddedInMonth
+                ->whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])
+                ->pluck('kru_id')
+                ->diff($onboardInMonthIds);
+
+            $kruOnboard = $onboardInMonthIds->count();
+            $kruOffboard = $offboardInMonthIds->merge($addedOffboardIds)->unique()->count();
+
+            $offboardSource = $nonCancelled
+                ->filter(fn(Penempatan $p) => $p->rencana_offboard?->format('Y-m') === $selectedPeriode)
+                ->values();
+
+            $mendekatiOffboard = $offboardSource->count();
+        }
+
+        $filteredCrewChanges = $allCrewChanges->filter(function (CrewChange $cc) use ($selectedPeriode, $selectedKapal, $selectedPosisi) {
+            if ($selectedPeriode !== 'semua' && $cc->tanggal_rencana?->format('Y-m') !== $selectedPeriode) {
+                return false;
+            }
+            if ($selectedKapal !== 'semua' && ($cc->kapal?->nama_kapal ?? '-') !== $selectedKapal) {
+                return false;
+            }
+            if ($selectedPosisi !== 'semua' && !$cc->details->contains(fn(CrewChangeDetail $d) => ($d->posisi?->nama_posisi ?? '-') === $selectedPosisi)) {
+                return false;
+            }
+
+            return true;
+        });
+
+        $plottingPendingCount = $filteredCrewChanges->where('status_crew_change', 'Menunggu Review')->count();
+
+        $dokumenPerluTindak = $allDokumenPerluTindak
+            ->filter(function (DokumenKru $d) use ($selectedPeriode, $matchesCrewKapalPosisi) {
+                if (!$d->kru || !$matchesCrewKapalPosisi($d->kru)) {
+                    return false;
+                }
+                if ($selectedPeriode !== 'semua' && $d->tanggal_kadaluwarsa?->format('Y-m') !== $selectedPeriode) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->sortBy(fn(DokumenKru $d) => $d->tanggal_kadaluwarsa?->timestamp ?? PHP_INT_MAX)
+            ->values();
+
+        $dokumenList = $dokumenPerluTindak->map(function (DokumenKru $d, int $idx) {
             $statusUi = match ($d->status_validasi) {
                 'Kedaluwarsa' => 'Kedaluwarsa',
                 'Mendekati Expire' => 'Segera Berakhir',
@@ -275,30 +486,37 @@ class StaffCrewingController extends Controller
 
             return [
                 'no' => $idx + 1,
+                'kruId' => $d->kru?->kru_id ?? '',
                 'nama' => $d->kru?->nama_lengkap ?? '-',
                 'kapal' => $d->kru?->penempatanAktif?->kapal?->nama_kapal ?? ($d->kru?->kapalTerakhir?->nama_kapal ?? '-'),
                 'posisi' => $d->kru?->posisi?->nama_posisi ?? '-',
                 'jenis' => $d->jenis_dokumen,
                 'tgl' => FormatTanggal::tanggal($d->tanggal_kadaluwarsa),
+                'bulan' => $d->tanggal_kadaluwarsa?->format('Y-m') ?? '',
                 'sisa' => FormatTanggal::labelSisaHari($d->tanggal_kadaluwarsa),
                 'status' => $statusUi,
                 'badge' => $badge,
             ];
         });
 
-        $offboardList = $activePlacements->values()->map(fn (Penempatan $p, int $idx) => [
+        $offboardList = $offboardSource->map(fn(Penempatan $p, int $idx) => [
             'no' => $idx + 1,
             'nama' => $p->kru?->nama_lengkap ?? '-',
             'kapal' => $p->kapal?->nama_kapal ?? '-',
             'posisi' => $p->posisi?->nama_posisi ?? '-',
             'tgl' => FormatTanggal::tanggal($p->rencana_offboard),
+            'bulan' => $p->rencana_offboard?->format('Y-m') ?? '',
             'sisa' => FormatTanggal::labelSisaHari($p->rencana_offboard),
         ]);
 
-        $plottingList = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik', 'kruTurun', 'posisi'])
-            ->latest('detail_id')
-            ->take(10)
-            ->get()
+        $plottingList = $filteredCrewChanges
+            ->flatMap(fn(CrewChange $cc) => $cc->details->map(function (CrewChangeDetail $d) use ($cc) {
+                $d->setRelation('crewChange', $cc);
+
+                return $d;
+            }))
+            ->filter(fn(CrewChangeDetail $d) => $selectedPosisi === 'semua' || ($d->posisi?->nama_posisi ?? '-') === $selectedPosisi)
+            ->sortByDesc('detail_id')
             ->values()
             ->map(function (CrewChangeDetail $d, int $idx) {
                 $st = $d->crewChange?->status_crew_change ?? 'Draft';
@@ -321,13 +539,15 @@ class StaffCrewingController extends Controller
                     'posisi' => $d->posisi?->nama_posisi ?? '-',
                     'kapal' => $d->crewChange?->kapal?->nama_kapal ?? '-',
                     'tgl' => FormatTanggal::tanggal($d->crewChange?->tanggal_rencana),
+                    'bulan' => $d->crewChange?->tanggal_rencana?->format('Y-m') ?? '',
                     'status' => $label,
                     'badge' => $badge,
                 ];
             });
 
-        $onboardPct = $totalKru > 0 ? round(($kruOnboard / $totalKru) * 100, 1) : 0;
-        $offboardPct = $totalKru > 0 ? round(($kruOffboard / $totalKru) * 100, 1) : 0;
+        $donutTotal = $kruOnboard + $kruOffboard;
+        $onboardPct = $donutTotal > 0 ? round(($kruOnboard / $donutTotal) * 100, 1) : 0;
+        $offboardPct = $donutTotal > 0 ? round(($kruOffboard / $donutTotal) * 100, 1) : 0;
 
         $mcuExpiring = $dokumenPerluTindak->where('jenis_dokumen', 'MCU')->count();
         $sbExpiring = $dokumenPerluTindak->where('jenis_dokumen', 'Buku Pelaut')->count();
@@ -335,8 +555,10 @@ class StaffCrewingController extends Controller
 
         return view('roles.staff-crewing.dashboard', [
             'totalKru' => $totalKru,
+            'kruAddedToday' => $kruAddedToday,
             'kruOnboard' => $kruOnboard,
             'kruOffboard' => $kruOffboard,
+            'donutTotal' => $donutTotal,
             'onboardPct' => number_format($onboardPct, 1, ',', '.'),
             'offboardPct' => number_format($offboardPct, 1, ',', '.'),
             'mendekatiOffboard' => $mendekatiOffboard,
@@ -347,15 +569,24 @@ class StaffCrewingController extends Controller
             'kapalNames' => Kapal::orderBy('nama_kapal')->pluck('nama_kapal'),
             'posisiNames' => Posisi::orderBy('posisi_id')->pluck('nama_posisi'),
             'docChartCounts' => [$mcuExpiring, $sbExpiring, $sertifExpiring],
+            'periodeOptions' => $periodeOptions,
+            'selectedPeriode' => $selectedPeriode,
+            'selectedKapal' => $selectedKapal,
+            'selectedPosisi' => $selectedPosisi,
+            'periodeLabel' => $periodeLabel,
+            'onboardManifest' => Penempatan::buildOnboardManifest($selectedKapal, $selectedPosisi, $monthStart, $monthEnd),
         ]);
     }
 
     public function kru(): View
     {
+        Penempatan::syncOverstayStatuses();
+        $this->syncDocumentStatuses();
+
         $crews = Kru::with(['posisi', 'dokumen'])
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Kru $k) => $this->formatCrewRow($k))
+            ->map(fn(Kru $k) => $this->formatCrewRow($k))
             ->values();
 
         return view('roles.staff-crewing.kru', [
@@ -375,24 +606,30 @@ class StaffCrewingController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'sertif_nomor' => ['required', 'string', 'max:100'],
             'sertif_exp' => ['required', 'date'],
-            'sertif_file' => ['nullable', 'string', 'max:255'],
+            'sertif_file' => DokumenKru::fileValidationRule($request, 'sertif_file'),
             'mcu_nomor' => ['required', 'string', 'max:100'],
             'mcu_exp' => ['required', 'date'],
-            'mcu_file' => ['nullable', 'string', 'max:255'],
+            'mcu_file' => DokumenKru::fileValidationRule($request, 'mcu_file'),
             'seaman_book_nomor' => ['required', 'string', 'max:100'],
             'seaman_book_exp' => ['required', 'date'],
-            'seaman_book_file' => ['nullable', 'string', 'max:255'],
+            'seaman_book_file' => DokumenKru::fileValidationRule($request, 'seaman_book_file'),
         ], [
             'kontak.regex' => 'Nomor telepon hanya boleh berisi angka.',
+            'sertif_file.mimes' => 'Berkas Sertifikat harus berformat PDF, JPG, JPEG, atau PNG.',
+            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal 10 MB.',
+            'mcu_file.mimes' => 'Berkas MCU harus berformat PDF, JPG, JPEG, atau PNG.',
+            'mcu_file.max' => 'Ukuran berkas MCU maksimal 10 MB.',
+            'seaman_book_file.mimes' => 'Berkas Buku Pelaut harus berformat PDF, JPG, JPEG, atau PNG.',
+            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal 10 MB.',
         ]);
 
         $posisiLabel = $validated['posisi'] ?? $validated['jabatan'] ?? null;
-        if (! $posisiLabel) {
+        if (!$posisiLabel) {
             return response()->json(['ok' => false, 'message' => 'Posisi wajib dipilih.'], 422);
         }
         $posisi = $this->resolvePosisi($posisiLabel);
 
-        $kru = DB::transaction(function () use ($validated, $posisi) {
+        $kru = DB::transaction(function () use ($request, $validated, $posisi) {
             $nextNumber = 1040 + Kru::count();
             while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
                 $nextNumber++;
@@ -417,7 +654,7 @@ class StaffCrewingController extends Controller
                 'domisili' => trim($validated['domisili']),
                 'alamat' => trim($validated['domisili']),
                 'no_hp' => trim($validated['kontak']),
-                'email' => ! empty($validated['email']) ? strtolower(trim($validated['email'])) : ($matchedUser?->email ?? null),
+                'email' => !empty($validated['email']) ? strtolower(trim($validated['email'])) : ($matchedUser?->email ?? null),
                 'status_kru' => 'Offboard',
             ]);
 
@@ -427,7 +664,7 @@ class StaffCrewingController extends Controller
                 'nomor_dokumen' => trim($validated['sertif_nomor']),
                 'tanggal_terbit' => now()->toDateString(),
                 'tanggal_kadaluwarsa' => $validated['sertif_exp'],
-                'file_path' => 'dokumen/' . basename(($validated['sertif_file'] ?? '') ?: 'sertifikat.pdf'),
+                'file_path' => DokumenKru::storeUploadedOrKeep($request, 'sertif_file', null, 'sertifikat.pdf'),
                 'status_validasi' => $this->computeDocValidasi($validated['sertif_exp']),
             ]);
 
@@ -437,7 +674,7 @@ class StaffCrewingController extends Controller
                 'nomor_dokumen' => trim($validated['mcu_nomor']),
                 'tanggal_terbit' => now()->toDateString(),
                 'tanggal_kadaluwarsa' => $validated['mcu_exp'],
-                'file_path' => 'dokumen/' . basename(($validated['mcu_file'] ?? '') ?: 'mcu.pdf'),
+                'file_path' => DokumenKru::storeUploadedOrKeep($request, 'mcu_file', null, 'mcu.pdf'),
                 'status_validasi' => $this->computeDocValidasi($validated['mcu_exp']),
             ]);
 
@@ -447,7 +684,7 @@ class StaffCrewingController extends Controller
                 'nomor_dokumen' => trim($validated['seaman_book_nomor']),
                 'tanggal_terbit' => now()->toDateString(),
                 'tanggal_kadaluwarsa' => $validated['seaman_book_exp'],
-                'file_path' => 'dokumen/' . basename(($validated['seaman_book_file'] ?? '') ?: 'buku_pelaut.pdf'),
+                'file_path' => DokumenKru::storeUploadedOrKeep($request, 'seaman_book_file', null, 'buku_pelaut.pdf'),
                 'status_validasi' => $this->computeDocValidasi($validated['seaman_book_exp']),
             ]);
 
@@ -505,20 +742,26 @@ class StaffCrewingController extends Controller
             'domisili' => ['required', 'string', 'max:200'],
             'sertif_nomor' => ['nullable', 'string', 'max:100'],
             'sertif_exp' => ['nullable', 'date'],
-            'sertif_file' => ['nullable', 'string', 'max:255'],
+            'sertif_file' => DokumenKru::fileValidationRule($request, 'sertif_file'),
             'mcu_nomor' => ['nullable', 'string', 'max:100'],
             'mcu_exp' => ['nullable', 'date'],
-            'mcu_file' => ['nullable', 'string', 'max:255'],
+            'mcu_file' => DokumenKru::fileValidationRule($request, 'mcu_file'),
             'seaman_book_nomor' => ['nullable', 'string', 'max:100'],
             'seaman_book_exp' => ['nullable', 'date'],
-            'seaman_book_file' => ['nullable', 'string', 'max:255'],
+            'seaman_book_file' => DokumenKru::fileValidationRule($request, 'seaman_book_file'),
         ], [
             'kontak.regex' => 'Nomor telepon hanya boleh berisi angka.',
+            'sertif_file.mimes' => 'Berkas Sertifikat harus berformat PDF, JPG, JPEG, atau PNG.',
+            'sertif_file.max' => 'Ukuran berkas Sertifikat maksimal 10 MB.',
+            'mcu_file.mimes' => 'Berkas MCU harus berformat PDF, JPG, JPEG, atau PNG.',
+            'mcu_file.max' => 'Ukuran berkas MCU maksimal 10 MB.',
+            'seaman_book_file.mimes' => 'Berkas Buku Pelaut harus berformat PDF, JPG, JPEG, atau PNG.',
+            'seaman_book_file.max' => 'Ukuran berkas Buku Pelaut maksimal 10 MB.',
         ]);
 
         $posisi = $this->resolvePosisi($validated['posisi'] ?? $validated['jabatan'] ?? null);
 
-        DB::transaction(function () use ($kru, $validated, $posisi) {
+        DB::transaction(function () use ($request, $kru, $validated, $posisi) {
             $cleanNama = Kru::cleanDisplayName($validated['nama_lengkap']);
             $updateData = [
                 'nama_lengkap' => $cleanNama,
@@ -528,7 +771,7 @@ class StaffCrewingController extends Controller
                 'alamat' => trim($validated['domisili']),
             ];
 
-            if (! $kru->user_id) {
+            if (!$kru->user_id) {
                 $matchedUser = Kru::findMatchingKruUser($cleanNama, $kru->email);
                 if ($matchedUser) {
                     $updateData['user_id'] = $matchedUser->id;
@@ -548,15 +791,16 @@ class StaffCrewingController extends Controller
                     ->update(['no_wa' => $cleanWa]);
             }
 
-            $syncDoc = function (string $jenis, ?string $nomor, ?string $exp, ?string $file) use ($kru) {
-                if (! $nomor || $nomor === '-') {
+            $syncDoc = function (string $jenis, string $fileField, ?string $nomor, ?string $exp, string $defaultName) use ($request, $kru) {
+                $cleanNomor = is_string($nomor) ? trim($nomor) : '';
+                if ($cleanNomor === '' || $cleanNomor === '-') {
                     return;
                 }
                 $existing = $kru->dokumen()->where('jenis_dokumen', $jenis)->first();
                 $payload = [
-                    'nomor_dokumen' => trim($nomor),
+                    'nomor_dokumen' => $cleanNomor,
                     'tanggal_kadaluwarsa' => $exp ?: $existing?->tanggal_kadaluwarsa,
-                    'file_path' => $file && $file !== '-' ? 'dokumen/' . basename($file) : ($existing?->file_path ?? 'dokumen/dokumen.pdf'),
+                    'file_path' => DokumenKru::storeUploadedOrKeep($request, $fileField, $existing?->file_path, $defaultName),
                     'status_validasi' => $this->computeDocValidasi($exp ?: $existing?->tanggal_kadaluwarsa?->format('Y-m-d')),
                 ];
                 if ($existing) {
@@ -566,9 +810,9 @@ class StaffCrewingController extends Controller
                 }
             };
 
-            $syncDoc('Sertifikat', $validated['sertif_nomor'] ?? null, $validated['sertif_exp'] ?? null, $validated['sertif_file'] ?? null);
-            $syncDoc('MCU', $validated['mcu_nomor'] ?? null, $validated['mcu_exp'] ?? null, $validated['mcu_file'] ?? null);
-            $syncDoc('Buku Pelaut', $validated['seaman_book_nomor'] ?? null, $validated['seaman_book_exp'] ?? null, $validated['seaman_book_file'] ?? null);
+            $syncDoc('Sertifikat', 'sertif_file', $validated['sertif_nomor'] ?? null, $validated['sertif_exp'] ?? null, 'sertifikat.pdf');
+            $syncDoc('MCU', 'mcu_file', $validated['mcu_nomor'] ?? null, $validated['mcu_exp'] ?? null, 'mcu.pdf');
+            $syncDoc('Buku Pelaut', 'seaman_book_file', $validated['seaman_book_nomor'] ?? null, $validated['seaman_book_exp'] ?? null, 'buku_pelaut.pdf');
         });
 
         $kru->load(['posisi', 'dokumen']);
@@ -597,6 +841,9 @@ class StaffCrewingController extends Controller
             ]);
         }
 
+        foreach ($kru->dokumen as $dok) {
+            $dok->deletePhysicalFile();
+        }
         $kru->delete();
         $actor = $this->resolveActor('staff-crewing');
         $this->logActivity($actor, 'DELETE_KRU', 'kru', $id, "Menghapus data kru {$nama}");
@@ -607,58 +854,101 @@ class StaffCrewingController extends Controller
         ]);
     }
 
+    protected function mapJenisKapal(string $label): string
+    {
+        $jenisMap = [
+            'Offshore Supply Vessel' => 'Supply Vessel',
+            'Supply Vessel' => 'Supply Vessel',
+            'Container Vessel' => 'MV',
+            'Bulk Carrier' => 'MV',
+            'Cargo Vessel' => 'MV',
+            'MV' => 'MV',
+            'Tugboat' => 'Tug',
+            'Tug' => 'Tug',
+            'Oil & Chemical Tanker' => 'Tanker',
+            'Tanker' => 'Tanker',
+            'AHTS' => 'AHTS',
+            'Other' => 'Other',
+        ];
+
+        return $jenisMap[$label] ?? 'Other';
+    }
+
+    protected function formatVesselRow(Kapal $v): array
+    {
+        $onboardRows = $v->penempatanAktif->values()->map(function (Penempatan $p, int $idx) {
+            $docs = $p->kru?->dokumen?->sortByDesc('dokumen_id') ?? collect();
+            $sb = $docs->firstWhere('jenis_dokumen', 'Buku Pelaut');
+            $mcu = $docs->firstWhere('jenis_dokumen', 'MCU');
+
+            $days = FormatTanggal::sisaHari($p->rencana_offboard);
+            if ($p->isOverstay()) {
+                $statusUi = 'Overstay (' . max(1, abs((int) $days)) . ' Hari)';
+                $statusKey = 'overstay';
+            } elseif ($days !== null && $days <= 30) {
+                $statusUi = 'Mendekati Offboard';
+                $statusKey = 'soon';
+            } else {
+                $statusUi = 'Onboard Aktif';
+                $statusKey = 'active';
+            }
+
+            return [
+                'no' => $idx + 1,
+                'dept' => strtolower($p->posisi?->departemen ?? 'deck'),
+                'posisi' => $p->posisi?->nama_posisi ?? '-',
+                'nama' => $p->kru?->nama_lengkap ?? '-',
+                'tglOnboard' => FormatTanggal::tanggal($p->tanggal_onboard),
+                'tglOffboard' => FormatTanggal::tanggal($p->rencana_offboard),
+                'durasiKontrak' => ($p->durasi_kontrak_bulan ?? 3) . ' Bulan',
+                'seamanBook' => $sb?->nomor_dokumen ?? '-',
+                'mcu' => $mcu ? ($mcu->status_validasi === 'Valid' ? 'Fit to Sea Duty' : $mcu->status_validasi) : 'Belum Ada',
+                'status' => $statusUi,
+                'statusKey' => $statusKey,
+            ];
+        })->all();
+
+        $master = $v->penempatanAktif->first(fn($p) => $p->posisi?->kode_posisi === 'MAS');
+        $officer = $v->penempatanAktif->first(fn($p) => $p->posisi?->kode_posisi === 'CO');
+
+        $masterName = $master?->kru?->nama_lengkap;
+        if (!$masterName) {
+            $plottedMaster = CrewChangeDetail::with(['kruNaik', 'posisi'])
+                ->whereHas('posisi', fn($q) => $q->where('kode_posisi', 'MAS'))
+                ->whereHas('crewChange', fn($q) => $q->where('kapal_id', $v->kapal_id)->whereIn('status_crew_change', ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM']))
+                ->latest('detail_id')
+                ->first();
+            $masterName = $plottedMaster?->kruNaik?->nama_lengkap ?? ($plottedMaster?->catatan ?: null);
+        }
+
+        return [
+            'id' => $v->kapal_id,
+            'nama_kapal' => $v->nama_kapal,
+            'kategori_kapal' => $v->jenis_kapal,
+            'total_kru' => (int) ($v->kapasitas_kru ?? 24),
+            'kru_onboard' => count($onboardRows),
+            'lokasi_kapal' => $v->lokasi_kapal ?? '-',
+            'status' => $v->status_kapal === 'Aktif Beroperasi' ? 'Sedang Berlayar' : 'Tidak Berlayar',
+            'dbStatus' => $v->status_kapal,
+            'dwt' => '-',
+            'imo' => $v->kapal_id,
+            'master' => $masterName ?: 'Belum Ditentukan di Plotting',
+            'officer' => $officer?->kru?->nama_lengkap ?? 'Belum Ditugaskan',
+            'color' => 'sky',
+            'crewManifest' => $onboardRows,
+        ];
+    }
+
     public function kapal(): View
     {
+        Penempatan::syncOverstayStatuses();
+        $this->syncDocumentStatuses();
+
         $vessels = Kapal::with(['penempatanAktif.kru.dokumen', 'penempatanAktif.posisi'])
             ->orderBy('kapal_id')
             ->get()
-            ->map(function (Kapal $v) {
-                $onboardRows = $v->penempatanAktif->values()->map(function (Penempatan $p, int $idx) {
-                    $sb = $p->kru?->dokumen?->firstWhere('jenis_dokumen', 'Buku Pelaut');
-                    $mcu = $p->kru?->dokumen?->firstWhere('jenis_dokumen', 'MCU');
-
-                    return [
-                        'no' => $idx + 1,
-                        'dept' => strtolower($p->posisi?->departemen ?? 'deck'),
-                        'posisi' => $p->posisi?->nama_posisi ?? '-',
-                        'nama' => $p->kru?->nama_lengkap ?? '-',
-                        'tglOffboard' => FormatTanggal::tanggal($p->rencana_offboard),
-                        'seamanBook' => $sb?->nomor_dokumen ?? '-',
-                        'mcu' => $mcu ? ($mcu->status_validasi === 'Valid' ? 'Fit to Sea Duty' : $mcu->status_validasi) : 'Belum Ada',
-                        'status' => $p->status_penempatan,
-                    ];
-                })->all();
-
-                $master = $v->penempatanAktif->first(fn ($p) => $p->posisi?->kode_posisi === 'MAS');
-                $officer = $v->penempatanAktif->first(fn ($p) => $p->posisi?->kode_posisi === 'CO');
-
-                $masterName = $master?->kru?->nama_lengkap;
-                if (! $masterName) {
-                    $plottedMaster = CrewChangeDetail::with(['kruNaik', 'posisi'])
-                        ->whereHas('posisi', fn ($q) => $q->where('kode_posisi', 'MAS'))
-                        ->whereHas('crewChange', fn ($q) => $q->where('kapal_id', $v->kapal_id)->whereIn('status_crew_change', ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM']))
-                        ->latest('detail_id')
-                        ->first();
-                    $masterName = $plottedMaster?->kruNaik?->nama_lengkap ?? ($plottedMaster?->catatan ?: null);
-                }
-
-                return [
-                    'id' => $v->kapal_id,
-                    'nama_kapal' => $v->nama_kapal,
-                    'kategori_kapal' => $v->jenis_kapal,
-                    'total_kru' => (int) ($v->kapasitas_kru ?? 24),
-                    'kru_onboard' => count($onboardRows),
-                    'lokasi_kapal' => $v->lokasi_kapal ?? '-',
-                    'status' => $v->status_kapal === 'Aktif Beroperasi' ? 'Sedang Berlayar' : 'Tidak Berlayar',
-                    'dbStatus' => $v->status_kapal,
-                    'dwt' => '-',
-                    'imo' => $v->kapal_id,
-                    'master' => $masterName ?: 'Belum Ditentukan di Plotting',
-                    'officer' => $officer?->kru?->nama_lengkap ?? 'Belum Ditugaskan',
-                    'color' => 'sky',
-                    'crewManifest' => $onboardRows,
-                ];
-            })->values();
+            ->map(fn(Kapal $v) => $this->formatVesselRow($v))
+            ->values();
 
         return view('roles.staff-crewing.kapal', [
             'initialVessels' => $vessels,
@@ -676,20 +966,7 @@ class StaffCrewingController extends Controller
             'status' => ['required', 'string'],
         ]);
 
-        $jenisMap = [
-            'Offshore Supply Vessel' => 'Supply Vessel',
-            'Supply Vessel' => 'Supply Vessel',
-            'Container Vessel' => 'MV',
-            'Bulk Carrier' => 'MV',
-            'Cargo Vessel' => 'MV',
-            'MV' => 'MV',
-            'Tugboat' => 'Tug',
-            'Tug' => 'Tug',
-            'Oil & Chemical Tanker' => 'Tanker',
-            'Tanker' => 'Tanker',
-            'AHTS' => 'AHTS',
-        ];
-        $jenisEnum = $jenisMap[$validated['kategori_kapal']] ?? 'Other';
+        $jenisEnum = $this->mapJenisKapal($validated['kategori_kapal']);
         $statusEnum = $validated['status'] === 'Sedang Berlayar' ? 'Aktif Beroperasi' : 'Sandar';
 
         $seq = Kapal::count() + 1;
@@ -710,26 +987,88 @@ class StaffCrewingController extends Controller
         $actor = $this->resolveActor('staff-crewing');
         $this->logActivity($actor, 'CREATE_KAPAL', 'kapal', $vessel->kapal_id, "Menambahkan data kapal baru {$vessel->nama_kapal} ({$vessel->kapal_id})");
 
+        $vessel->load(['penempatanAktif.kru.dokumen', 'penempatanAktif.posisi']);
+
         return response()->json([
             'ok' => true,
             'message' => "Kapal {$vessel->nama_kapal} berhasil ditambahkan ke database!",
-            'vessel' => [
-                'id' => $vessel->kapal_id,
-                'nama_kapal' => $vessel->nama_kapal,
-                'kategori_kapal' => $vessel->jenis_kapal,
-                'total_kru' => (int) $vessel->kapasitas_kru,
-                'kru_onboard' => 0,
-                'lokasi_kapal' => $vessel->lokasi_kapal,
-                'status' => $vessel->status_kapal === 'Aktif Beroperasi' ? 'Sedang Berlayar' : 'Tidak Berlayar',
-                'dbStatus' => $vessel->status_kapal,
-                'dwt' => '-',
-                'imo' => $vessel->kapal_id,
-                'master' => 'Belum Ditugaskan',
-                'officer' => 'Belum Ditugaskan',
-                'color' => 'sky',
-                'crewManifest' => [],
-            ],
+            'vessel' => $this->formatVesselRow($vessel),
         ], 201);
+    }
+
+    public function updateKapal(Request $request, Kapal $kapal): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama_kapal' => ['required', 'string', 'max:100'],
+            'kategori_kapal' => ['required', 'string', 'max:50'],
+            'total_kru' => ['required', 'integer', 'min:1', 'max:250'],
+            'lokasi_kapal' => ['required', 'string', 'max:150'],
+            'status' => ['required', 'string'],
+        ]);
+
+        Penempatan::syncOverstayStatuses();
+        $activeCount = $kapal->penempatanAktif()->count();
+        if ((int) $validated['total_kru'] < $activeCount) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Kapasitas kru tidak boleh kurang dari jumlah kru yang sedang onboard saat ini ({$activeCount} kru).",
+            ], 422);
+        }
+
+        $jenisEnum = $this->mapJenisKapal($validated['kategori_kapal']);
+        $statusEnum = $validated['status'] === 'Sedang Berlayar' ? 'Aktif Beroperasi' : 'Sandar';
+
+        $kapal->update([
+            'nama_kapal' => trim($validated['nama_kapal']),
+            'jenis_kapal' => $jenisEnum,
+            'lokasi_kapal' => trim($validated['lokasi_kapal']),
+            'kapasitas_kru' => (int) $validated['total_kru'],
+            'status_kapal' => $statusEnum,
+        ]);
+
+        $actor = $this->resolveActor('staff-crewing');
+        $this->logActivity($actor, 'UPDATE_KAPAL', 'kapal', $kapal->kapal_id, "Memperbarui data kapal {$kapal->nama_kapal} ({$kapal->kapal_id})");
+
+        $kapal->load(['penempatanAktif.kru.dokumen', 'penempatanAktif.posisi']);
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Data kapal {$kapal->nama_kapal} berhasil diperbarui!",
+            'vessel' => $this->formatVesselRow($kapal),
+        ]);
+    }
+
+    public function destroyKapal(Kapal $kapal): JsonResponse
+    {
+        $reasons = [];
+        if ($kapal->penempatan()->exists()) {
+            $reasons[] = 'riwayat penempatan kru';
+        }
+        if ($kapal->crewChanges()->exists()) {
+            $reasons[] = 'data plotting crew change';
+        }
+        if ($kapal->riwayatMutasi()->exists()) {
+            $reasons[] = 'riwayat surat mutasi';
+        }
+
+        if ($reasons !== []) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Kapal {$kapal->nama_kapal} tidak dapat dihapus karena masih terkait dengan " . implode(', ', $reasons) . '.',
+            ], 422);
+        }
+
+        $id = $kapal->kapal_id;
+        $nama = $kapal->nama_kapal;
+        $kapal->delete();
+
+        $actor = $this->resolveActor('staff-crewing');
+        $this->logActivity($actor, 'DELETE_KAPAL', 'kapal', $id, "Menghapus data kapal {$nama} ({$id})");
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Data kapal {$nama} berhasil dihapus dari database!",
+        ]);
     }
 
     public function toggleKapalStatus(Kapal $kapal): JsonResponse
@@ -751,6 +1090,8 @@ class StaffCrewingController extends Controller
 
     public function dokumen(): View
     {
+        $this->syncDocumentStatuses();
+
         $docs = DokumenKru::with(['kru.posisi'])
             ->latest('created_at')
             ->get()
@@ -766,7 +1107,7 @@ class StaffCrewingController extends Controller
                 $expDetail = $expStr;
                 if ($days !== null && $days < 0) {
                     $expDetail .= ' (Lewat ' . abs($days) . ' hari)';
-                } elseif ($days !== null && $days <= 60) {
+                } elseif ($days !== null && $days <= 30) {
                     $expDetail .= " ({$days} hari lagi)";
                 }
 
@@ -783,6 +1124,8 @@ class StaffCrewingController extends Controller
                     'expiredDetail' => $expDetail,
                     'status' => $statusUi,
                     'file' => $d->file_path ? basename($d->file_path) : 'dokumen.pdf',
+                    'hasFile' => $d->hasPhysicalFile(),
+                    'fileUrl' => $d->hasPhysicalFile() ? route('dokumen.file', $d->dokumen_id) : null,
                     'catatan' => $d->catatan ?: 'Dokumen legal kepelautan terdata di sistem PT Andalan.',
                 ];
             })->values();
@@ -790,7 +1133,7 @@ class StaffCrewingController extends Controller
         return view('roles.staff-crewing.dokumen', [
             'initialDocs' => $docs,
             'posisiList' => Posisi::orderBy('posisi_id')->get(),
-            'kruOptions' => Kru::with('posisi')->orderBy('nama_lengkap')->get()->map(fn (Kru $k) => [
+            'kruOptions' => Kru::with('posisi')->orderBy('nama_lengkap')->get()->map(fn(Kru $k) => [
                 'kru_id' => $k->kru_id,
                 'nama' => $k->nama_lengkap,
                 'posisi' => $k->posisi?->nama_posisi ?? '-',
@@ -808,11 +1151,15 @@ class StaffCrewingController extends Controller
             'nomor' => ['required', 'string', 'max:100'],
             'expired' => ['required', 'date'],
             'status' => ['required', 'string'],
+            'file' => DokumenKru::fileValidationRule($request, 'file'),
+        ], [
+            'file.mimes' => 'Berkas dokumen harus berformat PDF, JPG, JPEG, atau PNG.',
+            'file.max' => 'Ukuran berkas dokumen maksimal 10 MB.',
         ]);
 
         $posisiLabel = $validated['posisi'] ?? $validated['jabatan'] ?? null;
         $kru = Kru::whereRaw('LOWER(nama_lengkap) = ?', [strtolower(trim($validated['kru']))])->first();
-        if (! $kru) {
+        if (!$kru) {
             $posisi = $this->resolvePosisi($posisiLabel);
             $nextNumber = 1040 + Kru::count();
             while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
@@ -843,7 +1190,12 @@ class StaffCrewingController extends Controller
             'nomor_dokumen' => trim($validated['nomor']),
             'tanggal_terbit' => now()->toDateString(),
             'tanggal_kadaluwarsa' => $validated['expired'],
-            'file_path' => 'dokumen/' . strtolower(str_replace(' ', '_', $jenisEnum)) . '_' . $kru->kru_id . '.pdf',
+            'file_path' => DokumenKru::storeUploadedOrKeep(
+                $request,
+                'file',
+                null,
+                strtolower(str_replace(' ', '_', $jenisEnum)) . '_' . $kru->kru_id . '.pdf'
+            ),
             'status_validasi' => $statusEnum,
             'catatan' => 'Diverifikasi oleh Staff Crewing PT Andalan.',
         ]);
@@ -894,16 +1246,20 @@ class StaffCrewingController extends Controller
 
     public function roster(): View
     {
-        $rosters = CrewChange::with(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen'])
+        $rosterModels = CrewChange::with(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen'])
             ->latest('created_at')
-            ->get()
-            ->map(fn (CrewChange $cc) => $this->formatCrewChangeForRoster($cc))
+            ->get();
+
+        $rosters = $rosterModels
+            ->map(fn(CrewChange $cc) => $this->formatCrewChangeForRoster($cc))
             ->values();
+
+        $periodeOptions = FormatTanggal::periodeBulanOptions($rosterModels->pluck('tanggal_rencana'), true);
 
         $crewMasterList = Kru::with('posisi')
             ->orderBy('nama_lengkap')
             ->get()
-            ->map(fn (Kru $k) => [
+            ->map(fn(Kru $k) => [
                 'id' => $k->kru_id,
                 'nama' => $k->nama_lengkap,
                 'posisi' => $k->posisi?->nama_posisi ?? 'Able Seaman',
@@ -911,7 +1267,7 @@ class StaffCrewingController extends Controller
             ])->values();
 
         $kapalList = Kapal::orderBy('nama_kapal')->get();
-        $kapalMaster = $kapalList->map(fn (Kapal $k) => [
+        $kapalMaster = $kapalList->map(fn(Kapal $k) => [
             'id' => $k->kapal_id,
             'nama_kapal' => $k->nama_kapal,
             'jenis_kapal' => $k->jenis_kapal,
@@ -925,6 +1281,7 @@ class StaffCrewingController extends Controller
             'kapalList' => $kapalList,
             'kapalMaster' => $kapalMaster,
             'posisiList' => Posisi::orderBy('posisi_id')->get(),
+            'periodeOptions' => $periodeOptions,
         ]);
     }
 
@@ -947,7 +1304,7 @@ class StaffCrewingController extends Controller
 
         $validCrews = array_values(array_filter(
             $validated['crews'],
-            fn ($c) => trim((string) ($c['nama'] ?? '')) !== ''
+            fn($c) => trim((string) ($c['nama'] ?? '')) !== ''
         ));
 
         if (count($validCrews) === 0) {
@@ -964,7 +1321,7 @@ class StaffCrewingController extends Controller
             ], 422);
         }
 
-        $actor = $this->resolveActor('staff-crewing');
+        $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
         $asDraft = (bool) ($validated['as_draft'] ?? false);
         $status = $asDraft ? 'Draft' : 'Menunggu Review';
 
@@ -1012,12 +1369,13 @@ class StaffCrewingController extends Controller
             ($asDraft ? 'Menyimpan draf plotting ' : 'Mengajukan plotting kru ') . "{$cc->cc_id} untuk {$kapal->nama_kapal}"
         );
 
-        if (! $asDraft) {
+        if (!$asDraft) {
             $tglStr = FormatTanggal::tanggal($cc->tanggal_rencana);
+            $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
             Notifikasi::sendToRole(
                 'crewing-manager',
                 'Plotting Baru Perlu Review',
-                "Staff Crewing mengajukan plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}) yang menunggu persetujuan Anda.",
+                "{$senderRole} mengajukan plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}) yang menunggu persetujuan Anda.",
                 'plotting',
                 '/crewing-manager/review-plotting'
             );
@@ -1051,6 +1409,7 @@ class StaffCrewingController extends Controller
             'pelabuhan' => ['required', 'string', 'max:150'],
             'tanggal' => ['required', 'date'],
             'catatan' => ['nullable', 'string'],
+            'as_draft' => ['nullable', 'boolean'],
             'edit_mode' => ['required', 'in:tambah,ganti'],
             'crews' => ['nullable', 'array'],
             'replace_crews' => ['nullable', 'array'],
@@ -1062,11 +1421,11 @@ class StaffCrewingController extends Controller
 
         $incomingCrews = array_values(array_filter(
             $validated['crews'] ?? [],
-            fn ($c) => trim((string) ($c['nama'] ?? '')) !== ''
+            fn($c) => trim((string) ($c['nama'] ?? '')) !== ''
         ));
         $incomingReplace = array_values(array_filter(
             $validated['replace_crews'] ?? [],
-            fn ($r) => trim((string) ($r['nama'] ?? '')) !== '' || trim((string) ($r['kruPengganti'] ?? '')) !== ''
+            fn($r) => trim((string) ($r['nama'] ?? '')) !== '' || trim((string) ($r['kruPengganti'] ?? '')) !== ''
         ));
 
         if ($kapal->kapasitas_kru) {
@@ -1086,25 +1445,40 @@ class StaffCrewingController extends Controller
             }
         }
 
-        $actor = $this->resolveActor('staff-crewing');
+        $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
+        $previousStatus = $crewChange->status_crew_change;
+        $keepUnpublished = $request->boolean('as_draft', false);
 
+        if ($previousStatus === 'Perlu Revisi') {
+            $nextStatus = $keepUnpublished ? 'Perlu Revisi' : 'Menunggu Review';
+        } elseif ($previousStatus === 'Draft') {
+            $nextStatus = ($request->has('as_draft') && !$keepUnpublished) ? 'Menunggu Review' : 'Draft';
+        } else {
+            $nextStatus = $previousStatus;
+        }
+
+        $resubmitted = $previousStatus === 'Perlu Revisi' && $nextStatus === 'Menunggu Review';
+        $submittedFromDraft = $previousStatus === 'Draft' && $nextStatus === 'Menunggu Review';
         $addedDetails = [];
 
-        DB::transaction(function () use ($crewChange, $validated, $incomingCrews, $incomingReplace, $kapal, &$addedDetails) {
-            $nextStatus = $crewChange->status_crew_change === 'Perlu Revisi'
-                ? 'Menunggu Review'
-                : $crewChange->status_crew_change;
+        DB::transaction(function () use ($crewChange, $validated, $incomingCrews, $incomingReplace, $kapal, $nextStatus, &$addedDetails) {
+            $nextJenis = $crewChange->jenis_cc;
+            if ($validated['edit_mode'] === 'ganti' && !empty($incomingReplace)) {
+                $nextJenis = 'Pergantian Kru';
+            } elseif (!empty($incomingCrews)) {
+                $nextJenis = 'Tambahan Kru';
+            }
 
             $crewChange->update([
                 'kapal_id' => $kapal->kapal_id,
                 'pelabuhan' => trim($validated['pelabuhan']),
                 'tanggal_rencana' => $validated['tanggal'],
-                'jenis_cc' => $validated['edit_mode'] === 'ganti' ? 'Pergantian Kru' : 'Tambahan Kru',
+                'jenis_cc' => $nextJenis,
                 'catatan_staff' => trim($validated['catatan'] ?? '') ?: $crewChange->catatan_staff,
                 'status_crew_change' => $nextStatus,
             ]);
 
-            if ($validated['edit_mode'] === 'ganti' && ! empty($incomingReplace)) {
+            if ($validated['edit_mode'] === 'ganti' && !empty($incomingReplace)) {
                 $crewChange->details()->delete();
                 foreach ($incomingReplace as $r) {
                     $posisi = $this->resolvePosisi($r['posisiPengganti'] ?? $r['posisi'] ?? null);
@@ -1119,7 +1493,7 @@ class StaffCrewingController extends Controller
                         'alasan' => $this->normalizeAlasan($r['alasan'] ?? 'Selesai Kontrak'),
                     ]);
                 }
-            } elseif (! empty($incomingCrews)) {
+            } elseif (!empty($incomingCrews)) {
                 foreach ($incomingCrews as $c) {
                     $posisi = $this->resolvePosisi($c['posisi'] ?? null);
                     $kruNaik = Kru::findByNormalizedName($c['nama']);
@@ -1140,19 +1514,32 @@ class StaffCrewingController extends Controller
         });
 
         $crewChange->load(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen']);
-        $this->logActivity($actor, 'UPDATE_CC', 'crew_change', $crewChange->cc_id, "Memperbarui plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})");
+        $this->logActivity(
+            $actor,
+            'UPDATE_CC',
+            'crew_change',
+            $crewChange->cc_id,
+            $resubmitted
+            ? "Memperbarui revisi dan mengajukan kembali plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
+            : "Memperbarui plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
+        );
 
         if ($crewChange->status_crew_change === 'Menunggu Review') {
+            $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
             Notifikasi::sendToRole(
                 'crewing-manager',
                 'Pembaruan Plotting Perlu Review',
-                "Staff Crewing memperbarui plotting {$crewChange->cc_id} untuk kapal {$kapal->nama_kapal}. Silakan lakukan review.",
+                $resubmitted
+                ? "{$senderRole} menyelesaikan revisi dan mengajukan kembali plotting {$crewChange->cc_id} untuk kapal {$kapal->nama_kapal}. Silakan review kembali."
+                : "{$senderRole} memperbarui plotting {$crewChange->cc_id} untuk kapal {$kapal->nama_kapal}. Silakan lakukan review.",
                 'plotting',
                 '/crewing-manager/review-plotting'
             );
         }
 
-        if ($validated['edit_mode'] === 'tambah' && ! empty($addedDetails) && $crewChange->status_crew_change !== 'Draft') {
+        $isSubmittedStatus = !in_array($crewChange->status_crew_change, ['Draft', 'Perlu Revisi'], true);
+
+        if ($validated['edit_mode'] === 'tambah' && !empty($addedDetails) && $isSubmittedStatus) {
             $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
             foreach ($addedDetails as [$kruNaik, $posisiNama]) {
                 Notifikasi::sendToKru(
@@ -1165,7 +1552,7 @@ class StaffCrewingController extends Controller
             }
         }
 
-        if ($validated['edit_mode'] === 'ganti') {
+        if ($validated['edit_mode'] === 'ganti' && $isSubmittedStatus) {
             $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
             foreach ($crewChange->details as $detail) {
                 if ($detail->kruNaik) {
@@ -1189,27 +1576,53 @@ class StaffCrewingController extends Controller
             }
         }
 
+        $responseMessage = match (true) {
+            $resubmitted => "Perubahan plotting {$crewChange->cc_id} berhasil disimpan dan diajukan kembali ke Crewing Manager!",
+            $submittedFromDraft => "Perubahan draf plotting {$crewChange->cc_id} berhasil disimpan dan diajukan ke Crewing Manager!",
+            $crewChange->status_crew_change === 'Perlu Revisi' => "Perubahan revisi plotting {$crewChange->cc_id} berhasil disimpan! Klik 'Ajukan Lagi' jika siap dikirim kembali ke Crewing Manager.",
+            default => "Perubahan plotting {$crewChange->cc_id} berhasil disimpan ke database!",
+        };
+
         return response()->json([
             'ok' => true,
-            'message' => "Perubahan plotting {$crewChange->cc_id} berhasil disimpan ke database!",
+            'message' => $responseMessage,
             'roster' => $this->formatCrewChangeForRoster($crewChange),
         ]);
     }
 
     public function publishRoster(CrewChange $crewChange): JsonResponse
     {
+        if (!in_array($crewChange->status_crew_change, ['Draft', 'Perlu Revisi'], true)) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Plotting {$crewChange->cc_id} saat ini berstatus {$crewChange->status_crew_change} dan tidak dapat diajukan ulang.",
+            ], 422);
+        }
+
+        $wasRevision = $crewChange->status_crew_change === 'Perlu Revisi';
         $crewChange->update(['status_crew_change' => 'Menunggu Review']);
         $crewChange->load(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen']);
 
-        $actor = $this->resolveActor('staff-crewing');
-        $this->logActivity($actor, 'PUBLISH_CC', 'crew_change', $crewChange->cc_id, "Mengajukan draf plotting {$crewChange->cc_id} ke Crewing Manager");
+        $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
+        $this->logActivity(
+            $actor,
+            $wasRevision ? 'RESUBMIT_CC' : 'PUBLISH_CC',
+            'crew_change',
+            $crewChange->cc_id,
+            $wasRevision
+            ? "Mengajukan kembali hasil revisi plotting {$crewChange->cc_id} ke Crewing Manager"
+            : "Mengajukan draf plotting {$crewChange->cc_id} ke Crewing Manager"
+        );
 
         $kapalNama = $crewChange->kapal?->nama_kapal ?? '-';
         $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
+        $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
         Notifikasi::sendToRole(
             'crewing-manager',
-            'Plotting Baru Perlu Review',
-            "Staff Crewing mengajukan draf plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) untuk direview.",
+            $wasRevision ? 'Pengajuan Ulang Plotting Hasil Revisi' : 'Plotting Baru Perlu Review',
+            $wasRevision
+            ? "{$senderRole} mengajukan kembali plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) setelah direvisi. Silakan review kembali."
+            : "{$senderRole} mengajukan draf plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) untuk direview.",
             'plotting',
             '/crewing-manager/review-plotting'
         );
@@ -1228,7 +1641,9 @@ class StaffCrewingController extends Controller
 
         return response()->json([
             'ok' => true,
-            'message' => "Plotting {$crewChange->cc_id} berhasil diajukan ke Crewing Manager!",
+            'message' => $wasRevision
+                ? "Plotting {$crewChange->cc_id} hasil revisi berhasil diajukan kembali ke Crewing Manager!"
+                : "Plotting {$crewChange->cc_id} berhasil diajukan ke Crewing Manager!",
             'roster' => $this->formatCrewChangeForRoster($crewChange),
         ]);
     }
@@ -1241,12 +1656,56 @@ class StaffCrewingController extends Controller
         }
 
         $crewChange->delete();
-        $actor = $this->resolveActor('staff-crewing');
+        $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
         $this->logActivity($actor, 'DELETE_CC', 'crew_change', $id, "Menghapus draf plotting {$id}");
 
         return response()->json([
             'ok' => true,
             'message' => "Jadwal plotting {$id} berhasil dihapus dari database.",
         ]);
+    }
+
+    /**
+     * Sajikan berkas fisik dokumen pelaut secara terproteksi (inline preview atau ?download=1).
+     * Kru Kapal hanya boleh mengakses dokumen miliknya sendiri.
+     */
+    public function serveDokumenFile(Request $request, DokumenKru $dokumen): StreamedResponse|JsonResponse
+    {
+        $user = $request->user();
+        $user?->loadMissing('role');
+        $slug = $user?->role?->slug;
+
+        $dokumen->loadMissing('kru');
+
+        if ($slug === 'kru-kapal') {
+            if (!$dokumen->kru || (int) $dokumen->kru->user_id !== (int) $user->id) {
+                if ($request->expectsJson()) {
+                    return response()->json(['ok' => false, 'message' => 'Anda tidak berhak mengakses berkas milik pelaut lain.'], 403);
+                }
+                abort(403, 'Anda tidak berhak mengakses berkas milik pelaut lain.');
+            }
+        } elseif (!in_array($slug, ['staff-crewing', 'crewing-manager', 'crewing-executive', 'head-support', 'super-admin'], true)) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Anda tidak memiliki hak akses ke berkas ini.'], 403);
+            }
+            abort(403, 'Anda tidak memiliki hak akses ke berkas ini.');
+        }
+
+        if (!$dokumen->hasPhysicalFile()) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Berkas fisik belum diunggah ke server.'], 404);
+            }
+            abort(404, 'Berkas fisik belum diunggah ke server.');
+        }
+
+        $ext = strtolower(pathinfo((string) $dokumen->file_path, PATHINFO_EXTENSION) ?: 'pdf');
+        $safeBase = preg_replace('/[^A-Za-z0-9._-]+/', '_', ($dokumen->jenis_dokumen ?? 'dokumen') . '_' . ($dokumen->nomor_dokumen ?? $dokumen->dokumen_id));
+        $downloadName = trim((string) $safeBase, '_') . '.' . $ext;
+
+        if ($request->boolean('download')) {
+            return Storage::disk('public')->download($dokumen->file_path, $downloadName);
+        }
+
+        return Storage::disk('public')->response($dokumen->file_path, $downloadName);
     }
 }

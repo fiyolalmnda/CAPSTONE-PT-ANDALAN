@@ -66,5 +66,10 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Aktif',
             ]
         );
+
+        // 4. Data dummy operasional untuk database utama (dilewati saat APP_ENV=testing agar unit test tetap bersih)
+        if (! app()->environment('testing')) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }

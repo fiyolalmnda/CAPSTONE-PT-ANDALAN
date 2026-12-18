@@ -12,8 +12,6 @@
         $spOver = $statusPenempatan['overstay'];
     @endphp
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        filterKapal: 'semua',
-        filterPosisi: 'semua',
         toastMessage: '',
         showToast: false,
 
@@ -23,20 +21,10 @@
             setTimeout(() => this.showToast = false, 3000);
         },
 
-        resetFilter() {
-            this.filterKapal = 'semua';
-            this.filterPosisi = 'semua';
-            this.notify('Filter dashboard berhasil direset.');
-        },
-
         overstayList: {{ \Illuminate\Support\Js::from($overstayList) }},
 
         get filteredOverstay() {
-            return this.overstayList.filter(item => {
-                const matchKapal = this.filterKapal === 'semua' || item.kapal === this.filterKapal;
-                const matchPosisi = this.filterPosisi === 'semua' || item.posisi === this.filterPosisi;
-                return matchKapal && matchPosisi;
-            });
+            return this.overstayList;
         }
     }">
 
@@ -49,8 +37,8 @@
             <span x-text="toastMessage"></span>
         </div>
 
-        <!-- Top Filter Bar -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3">
+        <!-- Top Filter Bar (Memengaruhi Seluruh Card, Grafik & Tabel) -->
+        <form method="GET" action="{{ route('head-support.dashboard') }}" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-[#0B1E36]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -63,30 +51,30 @@
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Kapal:</span>
-                    <select x-model="filterKapal" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Kapal</option>
+                    <select name="kapal" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedKapal === 'semua')>Semua Kapal</option>
                         @foreach ($kapalNames as $kn)
-                            <option value="{{ $kn }}">{{ $kn }}</option>
+                            <option value="{{ $kn }}" @selected($selectedKapal === $kn)>{{ $kn }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Posisi:</span>
-                    <select x-model="filterPosisi" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Posisi</option>
+                    <select name="posisi" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedPosisi === 'semua')>Semua Posisi</option>
                         @foreach ($posisiNames as $pn)
-                            <option value="{{ $pn }}">{{ $pn }}</option>
+                            <option value="{{ $pn }}" @selected($selectedPosisi === $pn)>{{ $pn }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <button @click="resetFilter()"
-                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition cursor-pointer">
+                <a href="{{ route('head-support.dashboard') }}"
+                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition">
                     Reset
-                </button>
+                </a>
             </div>
-        </div>
+        </form>
 
         <!-- 5 KPI Summary Cards (100% Live DB) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -334,7 +322,7 @@
                                 <th class="py-2.5 px-3 text-right">LAMA OVERSTAY</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                             <template x-for="item in filteredOverstay" :key="item.no">
                                 <tr class="hover:bg-slate-50/80 transition">
                                     <td class="py-2.5 px-3 text-center text-slate-400" x-text="item.no"></td>
@@ -352,5 +340,7 @@
                 </div>
             </div>
         </div>
+        <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
+        <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />
     </main>
 @endsection

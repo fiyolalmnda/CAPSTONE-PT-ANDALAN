@@ -35,7 +35,7 @@
 
         <!-- Control & Action Row (Di Bawah Header) -->
         <div
-            class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
             <div>
                 <h2 class="text-sm font-bold text-slate-900">Filter Parameter & Ekspor Dokumen Executive</h2>
                 <p class="text-xs text-slate-500">Pilih rentang periode audit dan format laporan resmi manajemen.</p>
@@ -102,25 +102,25 @@
 
         <!-- 4 Executive Strategic KPI Summary Cards (Konsisten dengan Roster) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Utilisasi SDM Maritim</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">94.8%</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">+2.3% di atas target Direksi</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Kepatuhan Audit ISM/MLC</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">99.2%</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Zero Deficiency (Flag State Lolos)</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Realisasi Biaya Kru</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">Rp 1.84 M</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Efisiensi 3.4% dari pagu Rp 1.90 M</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Retensi Perwira Kapal</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5">92.4%</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Sangat Baik (Rata-rata industri: 85%)</span>

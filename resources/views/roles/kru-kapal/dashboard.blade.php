@@ -13,7 +13,7 @@
         </div>
 
         <!-- Top Status Banner Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 p-5 sm:p-6">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md p-5 sm:p-6">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
                 <div class="md:col-span-5 flex items-center gap-4">
                     <div class="w-16 h-16 rounded-2xl bg-[#0B1E36] text-cyan-400 flex items-center justify-center shrink-0 shadow-sm">
@@ -52,7 +52,7 @@
 
         <!-- Middle Row: Jadwal & Penugasan + Dokumen Saya -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col">
                 <div class="bg-[#0B1E36] px-5 sm:px-6 py-4 flex items-center justify-between border-b border-slate-900">
                     <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
                         <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -98,7 +98,7 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col">
                 <div class="bg-[#0B1E36] px-5 sm:px-6 py-4 flex items-center justify-between border-b border-slate-900 gap-3">
                     <div>
                         <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-2">

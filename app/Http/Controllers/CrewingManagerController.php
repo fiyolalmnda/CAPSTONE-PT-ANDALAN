@@ -8,8 +8,10 @@ use App\Models\CrewChangeDetail;
 use App\Models\Kapal;
 use App\Models\Kru;
 use App\Models\Notifikasi;
+use App\Models\Penempatan;
 use App\Models\Posisi;
 use App\Support\FormatTanggal;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -48,30 +50,101 @@ class CrewingManagerController extends Controller
             'catatanStaff' => $cc->catatan_staff ?: '-',
             'catatanManager' => $cc->catatan_manager ?: '',
             'decidedAt' => $cc->tgl_review ? FormatTanggal::tanggalWaktu($cc->tgl_review) : '-',
-            'bulan' => ($cc->tgl_review ?? $cc->tanggal_rencana)?->format('m') ?? now()->format('m'),
+            'bulan' => ($cc->tgl_review ?? $cc->tanggal_rencana)?->format('Y-m') ?? now()->format('Y-m'),
             'notes' => $cc->catatan_manager ?: '',
             'crews' => $crews,
         ];
     }
 
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
-        $activeStatuses = ['Draft', 'Menunggu Review', 'Perlu Revisi', 'Disetujui Manager'];
-        $activeDetails = CrewChangeDetail::with(['crewChange.kapal', 'posisi'])
-            ->whereHas('crewChange', fn ($q) => $q->whereIn('status_crew_change', $activeStatuses))
+        $rawPeriode = trim((string) $request->query('periode', 'semua'));
+        $selectedPeriode = preg_match('/^\d{4}-\d{2}$/', $rawPeriode) ? $rawPeriode : 'semua';
+        $selectedKapal = trim((string) $request->query('kapal', 'semua')) ?: 'semua';
+        $selectedPosisi = trim((string) $request->query('posisi', 'semua')) ?: 'semua';
+
+        $monthStart = null;
+        $monthEnd = null;
+        if ($selectedPeriode !== 'semua') {
+            $monthStart = Carbon::createFromFormat('Y-m', $selectedPeriode)->startOfMonth();
+            $monthEnd = $monthStart->copy()->endOfMonth();
+        }
+        $todayStr = now()->toDateString();
+
+        $allDetails = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik', 'kruTurun', 'posisi'])
+            ->latest('detail_id')
             ->get();
 
-        $kebutuhanKru = $activeDetails->count();
-        $availableCrews = Kru::with('posisi')->whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])->get();
-        $kruTersedia = $availableCrews->count();
-        $belumDitentukan = CrewChangeDetail::whereNull('kru_naik_id')->count();
-        $crewChangeMendatang = CrewChange::whereIn('status_crew_change', ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM'])->count();
+        $periodeOptions = FormatTanggal::periodeBulanOptions(CrewChange::pluck('tanggal_rencana'), false);
 
-        $plottingList = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik', 'kruTurun', 'posisi'])
-            ->latest('detail_id')
-            ->take(8)
+        $matchesDetail = function (CrewChangeDetail $d) use ($selectedPeriode, $selectedKapal, $selectedPosisi): bool {
+            if ($selectedPeriode !== 'semua' && $d->crewChange?->tanggal_rencana?->format('Y-m') !== $selectedPeriode) {
+                return false;
+            }
+            if ($selectedKapal !== 'semua' && ($d->crewChange?->kapal?->nama_kapal ?? '-') !== $selectedKapal) {
+                return false;
+            }
+            if ($selectedPosisi !== 'semua' && ($d->posisi?->nama_posisi ?? '-') !== $selectedPosisi) {
+                return false;
+            }
+
+            return true;
+        };
+
+        $filteredDetails = $allDetails->filter($matchesDetail)->values();
+        $activeStatuses = ['Draft', 'Menunggu Review', 'Perlu Revisi', 'Disetujui Manager'];
+        $activeDetails = $filteredDetails
+            ->filter(fn (CrewChangeDetail $d) => in_array($d->crewChange?->status_crew_change, $activeStatuses, true))
+            ->values();
+
+        $kebutuhanKru = $activeDetails->count();
+        $kebutuhanToday = $activeDetails->filter(fn (CrewChangeDetail $d) => $d->crewChange?->created_at?->toDateString() === $todayStr)->count();
+
+        $availableCrews = Kru::with(['posisi', 'kapalTerakhir'])
+            ->whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])
             ->get()
-            ->values()
+            ->filter(function (Kru $k) use ($selectedKapal, $selectedPosisi, $monthEnd) {
+                if ($selectedKapal !== 'semua' && ($k->kapalTerakhir?->nama_kapal ?? '-') !== $selectedKapal) {
+                    return false;
+                }
+                if ($selectedPosisi !== 'semua' && ($k->posisi?->nama_posisi ?? '-') !== $selectedPosisi) {
+                    return false;
+                }
+                if ($monthEnd !== null && $k->created_at && $k->created_at->gt($monthEnd)) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->values();
+        $kruTersedia = $availableCrews->count();
+        $kruTersediaToday = $availableCrews->filter(fn (Kru $k) => $k->created_at?->toDateString() === $todayStr)->count();
+
+        $missingReplacement = $filteredDetails->filter(fn (CrewChangeDetail $d) => $d->kru_naik_id === null)->values();
+        $belumDitentukan = $missingReplacement->count();
+        $belumDitentukanToday = $missingReplacement->filter(fn (CrewChangeDetail $d) => $d->crewChange?->created_at?->toDateString() === $todayStr)->count();
+
+        $upcomingCrewChanges = CrewChange::with(['kapal', 'details.posisi'])
+            ->whereIn('status_crew_change', ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM'])
+            ->get()
+            ->filter(function (CrewChange $cc) use ($selectedPeriode, $selectedKapal, $selectedPosisi) {
+                if ($selectedPeriode !== 'semua' && $cc->tanggal_rencana?->format('Y-m') !== $selectedPeriode) {
+                    return false;
+                }
+                if ($selectedKapal !== 'semua' && ($cc->kapal?->nama_kapal ?? '-') !== $selectedKapal) {
+                    return false;
+                }
+                if ($selectedPosisi !== 'semua' && ! $cc->details->contains(fn (CrewChangeDetail $d) => ($d->posisi?->nama_posisi ?? '-') === $selectedPosisi)) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->values();
+        $crewChangeMendatang = $upcomingCrewChanges->count();
+        $crewChangeToday = $upcomingCrewChanges->filter(fn (CrewChange $cc) => $cc->created_at?->toDateString() === $todayStr)->count();
+
+        $plottingList = $filteredDetails
             ->map(function (CrewChangeDetail $d, int $idx) {
                 $st = $d->crewChange?->status_crew_change ?? 'Draft';
                 $label = match ($st) {
@@ -88,19 +161,18 @@ class CrewingManagerController extends Controller
                     'kapal' => $d->crewChange?->kapal?->nama_kapal ?? '-',
                     'kapalLabel' => $d->crewChange?->kapal?->nama_kapal ?? '-',
                     'tanggal' => FormatTanggal::tanggal($d->crewChange?->tanggal_rencana),
+                    'bulan' => $d->crewChange?->tanggal_rencana?->format('Y-m') ?? '',
                     'status' => $label,
                 ];
             });
 
-        $crewChangeList = CrewChangeDetail::with(['crewChange.kapal', 'kruNaik', 'kruTurun', 'posisi'])
-            ->whereHas('crewChange', fn ($q) => $q->whereIn('status_crew_change', ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM']))
-            ->latest('detail_id')
-            ->take(8)
-            ->get()
+        $crewChangeList = $filteredDetails
+            ->filter(fn (CrewChangeDetail $d) => in_array($d->crewChange?->status_crew_change, ['Menunggu Review', 'Disetujui Manager', 'Diterbitkan SPM'], true))
             ->values()
             ->map(fn (CrewChangeDetail $d, int $idx) => [
                 'no' => $idx + 1,
                 'tanggal' => FormatTanggal::tanggal($d->crewChange?->tanggal_rencana),
+                'bulan' => $d->crewChange?->tanggal_rencana?->format('Y-m') ?? '',
                 'kapal' => $d->crewChange?->kapal?->nama_kapal ?? '-',
                 'kapalLabel' => $d->crewChange?->kapal?->nama_kapal ?? '-',
                 'posisi' => $d->posisi?->nama_posisi ?? '-',
@@ -109,7 +181,7 @@ class CrewingManagerController extends Controller
                 'status' => $d->kruNaik ? 'Terjadwal' : 'Belum Ditentukan',
             ]);
 
-        // Bar chart: kebutuhan kru berdasarkan posisi (live DB)
+        // Bar chart: kebutuhan kru berdasarkan posisi (live DB, mengikuti filter)
         $posisiNeeds = $activeDetails
             ->groupBy(fn ($d) => $d->posisi?->nama_posisi ?? 'Lainnya')
             ->map(fn ($group) => $group->count())
@@ -122,21 +194,45 @@ class CrewingManagerController extends Controller
         ])->values();
         $maxPosisiNeed = max(1, (int) ($posisiChartItems->max('count') ?? 1));
 
-        // Matrix Ketersediaan & Kebutuhan Kru per Kapal (live DB)
-        $matrixPosisiList = Posisi::whereIn('kode_posisi', ['MAS', 'CO', '2O', '3E', 'OLR'])
-            ->orderBy('posisi_id')
-            ->get();
+        // Matrix Ketersediaan & Kebutuhan Kru per Kapal (live DB, mengikuti filter)
+        if ($selectedPosisi !== 'semua') {
+            $matrixPosisiList = Posisi::where('nama_posisi', $selectedPosisi)->get();
+        } else {
+            $matrixPosisiList = Posisi::whereIn('kode_posisi', ['MAS', 'CO', '2O', '3E', 'OLR'])
+                ->orderBy('posisi_id')
+                ->get();
+        }
         if ($matrixPosisiList->isEmpty()) {
             $matrixPosisiList = Posisi::orderBy('posisi_id')->take(5)->get();
         }
 
-        $vessels = Kapal::with(['penempatanAktif.posisi'])->orderBy('nama_kapal')->get();
-        $kapalMatrix = $vessels->map(function (Kapal $v) use ($matrixPosisiList, $activeDetails) {
+        $vesselsQuery = Kapal::with(['penempatanAktif.posisi'])->orderBy('nama_kapal');
+        if ($selectedKapal !== 'semua') {
+            $vesselsQuery->where('nama_kapal', $selectedKapal);
+        }
+        $vessels = $vesselsQuery->get();
+
+        $monthPlacements = null;
+        if ($monthStart !== null && $monthEnd !== null) {
+            $monthPlacements = Penempatan::where('status_penempatan', '!=', 'Dibatalkan')
+                ->whereDate('tanggal_onboard', '<=', $monthEnd->toDateString())
+                ->where(function ($q) use ($monthStart) {
+                    $q->whereNull('tanggal_offboard')
+                        ->orWhereDate('tanggal_offboard', '>=', $monthStart->toDateString());
+                })
+                ->get();
+        }
+
+        $kapalMatrix = $vessels->map(function (Kapal $v) use ($matrixPosisiList, $activeDetails, $monthPlacements) {
             $cells = [];
             $totalOnboard = 0;
             $totalKebutuhan = 0;
+            $vesselPlacements = $monthPlacements !== null
+                ? $monthPlacements->where('kapal_id', $v->kapal_id)
+                : $v->penempatanAktif;
+
             foreach ($matrixPosisiList as $pos) {
-                $onboard = $v->penempatanAktif->where('posisi_id', $pos->posisi_id)->count();
+                $onboard = $vesselPlacements->where('posisi_id', $pos->posisi_id)->count();
                 $need = $activeDetails->filter(fn ($d) => $d->crewChange?->kapal_id === $v->kapal_id && $d->posisi_id === $pos->posisi_id)->count();
                 $cells[] = ['onboard' => $onboard, 'need' => $need];
                 $totalOnboard += $onboard;
@@ -154,9 +250,13 @@ class CrewingManagerController extends Controller
 
         return view('roles.crewing-manager.dashboard', [
             'kebutuhanKru' => $kebutuhanKru,
+            'kebutuhanToday' => $kebutuhanToday,
             'kruTersedia' => $kruTersedia,
+            'kruTersediaToday' => $kruTersediaToday,
             'belumDitentukan' => $belumDitentukan,
+            'belumDitentukanToday' => $belumDitentukanToday,
             'crewChangeMendatang' => $crewChangeMendatang,
+            'crewChangeToday' => $crewChangeToday,
             'plottingList' => $plottingList,
             'crewChangeList' => $crewChangeList,
             'kapalNames' => Kapal::orderBy('nama_kapal')->pluck('nama_kapal'),
@@ -165,6 +265,11 @@ class CrewingManagerController extends Controller
             'maxPosisiNeed' => $maxPosisiNeed,
             'matrixPosisiList' => $matrixPosisiList,
             'kapalMatrix' => $kapalMatrix,
+            'periodeOptions' => $periodeOptions,
+            'selectedPeriode' => $selectedPeriode,
+            'selectedKapal' => $selectedKapal,
+            'selectedPosisi' => $selectedPosisi,
+            'onboardManifest' => Penempatan::buildOnboardManifest($selectedKapal, $selectedPosisi, $monthStart, $monthEnd),
         ]);
     }
 
@@ -172,7 +277,7 @@ class CrewingManagerController extends Controller
     {
         $plottings = CrewChange::with(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
             ->whereIn('status_crew_change', ['Menunggu Review', 'Perlu Revisi', 'Disetujui Manager', 'Diterbitkan SPM'])
-            ->latest('created_at')
+            ->latest('updated_at')
             ->get()
             ->map(fn (CrewChange $cc) => $this->formatPlotForManager($cc))
             ->values();
@@ -288,13 +393,20 @@ class CrewingManagerController extends Controller
 
     public function riwayatReview(): View
     {
-        $reviewed = CrewChange::with(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
+        $reviewedModels = CrewChange::with(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
             ->whereIn('status_crew_change', ['Disetujui Manager', 'Diterbitkan SPM', 'Perlu Revisi'])
             ->orderByDesc('tgl_review')
             ->orderByDesc('updated_at')
-            ->get()
+            ->get();
+
+        $reviewed = $reviewedModels
             ->map(fn (CrewChange $cc) => $this->formatPlotForManager($cc))
             ->values();
+
+        $periodeOptions = FormatTanggal::periodeBulanOptions(
+            $reviewedModels->map(fn (CrewChange $cc) => $cc->tgl_review ?? $cc->tanggal_rencana),
+            false
+        );
 
         $approvedCount = $reviewed->where('status', 'Disetujui')->count();
         $revisionCount = $reviewed->where('status', 'Perlu Revisi')->count();
@@ -304,6 +416,7 @@ class CrewingManagerController extends Controller
             'totalReviewed' => $reviewed->count(),
             'approvedCount' => $approvedCount,
             'revisionCount' => $revisionCount,
+            'periodeOptions' => $periodeOptions,
         ]);
     }
 }

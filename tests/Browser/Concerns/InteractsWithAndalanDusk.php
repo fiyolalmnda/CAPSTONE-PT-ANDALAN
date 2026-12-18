@@ -48,6 +48,7 @@ trait InteractsWithAndalanDusk
             CallingKru::whereIn('kru_id', $duskKruIds)->delete();
             RiwayatMutasi::whereIn('kru_id', $duskKruIds)->delete();
             Penempatan::whereIn('kru_id', $duskKruIds)->delete();
+            DokumenKru::whereIn('kru_id', $duskKruIds)->get()->each->deletePhysicalFile();
             DokumenKru::whereIn('kru_id', $duskKruIds)->delete();
         }
 

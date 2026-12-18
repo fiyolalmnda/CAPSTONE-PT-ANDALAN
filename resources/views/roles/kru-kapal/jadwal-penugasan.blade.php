@@ -77,7 +77,7 @@
                                     <th class="py-3 px-4 text-right">STATUS</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                 <template x-for="(item, idx) in filteredAssignments" :key="item.no">
                                     <tr class="hover:bg-slate-50/80 transition">
                                         <td class="py-3.5 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>

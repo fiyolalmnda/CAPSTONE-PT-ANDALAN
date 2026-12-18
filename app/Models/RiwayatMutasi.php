@@ -17,11 +17,15 @@ class RiwayatMutasi extends Model
         'cc_id',
         'kru_id',
         'kapal_id',
+        'pelabuhan',
         'posisi_id',
         'tanggal_input',
+        'tanggal_surat',
         'tanggal_mutasi',
         'diterbitkan_oleh',
+        'penandatangan',
         'posisi_penandatangan',
+        'jenis_mutasi',
         'status_onoff_mutasi',
         'catatan',
     ];
@@ -30,6 +34,7 @@ class RiwayatMutasi extends Model
     {
         return [
             'tanggal_input' => 'datetime',
+            'tanggal_surat' => 'date',
             'tanggal_mutasi' => 'date',
         ];
     }

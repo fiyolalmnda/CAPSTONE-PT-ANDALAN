@@ -122,25 +122,25 @@
 
         <!-- KPI Summary Cards (Live DB Counts) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Kru Bakal Onboard</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="crews.length"></div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">Kru dijadwalkan naik kapal</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Sudah Konfirmasi Siap</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Terkonfirmasi Siap').length"></div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Telah konfirmasi via WhatsApp</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Menunggu Respon WA</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Menunggu Respon').length"></div>
                 <span class="text-[11px] text-amber-600 font-medium block mt-1">Pesan konfirmasi terkirim</span>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-rose-700 font-bold uppercase tracking-wider block">Belum Dihubungi</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5" x-text="crews.filter(c => c.statusCalling === 'Belum Dihubungi').length"></div>
                 <span class="text-[11px] text-rose-500 font-medium block mt-1">Segera hubungi via WhatsApp</span>
@@ -236,7 +236,7 @@
                             <th class="py-3 px-5 text-right">TINDAKAN WHATSAPP</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                         <template x-for="crew in filteredCrews" :key="crew.id">
                             <tr class="hover:bg-slate-50/80 transition">
                                 <!-- Nama Kru & Posisi -->

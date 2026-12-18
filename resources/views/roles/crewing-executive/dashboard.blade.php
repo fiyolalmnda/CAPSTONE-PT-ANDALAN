@@ -17,9 +17,6 @@
         $off5 = $off4 - $cTidakBersedia['pct'];
     @endphp
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data="{
-        filterKapal: 'semua',
-        filterPosisi: 'semua',
-        filterStatus: 'semua',
         toastMessage: '',
         showToast: false,
         callingRows: {{ \Illuminate\Support\Js::from($callingTable) }},
@@ -28,41 +25,22 @@
         mutasiRows: {{ \Illuminate\Support\Js::from($mutasiTable) }},
 
         get filteredCalling() {
-            return this.callingRows.filter(r =>
-                (this.filterKapal === 'semua' || r.kapal === this.filterKapal) &&
-                (this.filterPosisi === 'semua' || r.posisi === this.filterPosisi)
-            );
+            return this.callingRows;
         },
         get filteredRotasi() {
-            return this.rotasiRows.filter(r =>
-                (this.filterKapal === 'semua' || r.kapalTujuan === this.filterKapal || r.kapalAsal === this.filterKapal) &&
-                (this.filterPosisi === 'semua' || r.posisi === this.filterPosisi)
-            );
+            return this.rotasiRows;
         },
         get filteredCrewChange() {
-            return this.crewChangeRows.filter(r =>
-                (this.filterKapal === 'semua' || r.kapal === this.filterKapal) &&
-                (this.filterPosisi === 'semua' || r.posisi === this.filterPosisi)
-            );
+            return this.crewChangeRows;
         },
         get filteredMutasi() {
-            return this.mutasiRows.filter(r =>
-                (this.filterKapal === 'semua' || r.kapal === this.filterKapal) &&
-                (this.filterPosisi === 'semua' || r.posisi === this.filterPosisi)
-            );
+            return this.mutasiRows;
         },
 
         notify(msg) {
             this.toastMessage = msg;
             this.showToast = true;
             setTimeout(() => this.showToast = false, 3500);
-        },
-
-        resetFilter() {
-            this.filterKapal = 'semua';
-            this.filterPosisi = 'semua';
-            this.filterStatus = 'semua';
-            this.notify('Filter dashboard berhasil direset.');
         }
     }">
 
@@ -75,8 +53,8 @@
             <span x-text="toastMessage"></span>
         </div>
 
-        <!-- Top Filter Bar -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3">
+        <!-- Top Filter Bar (Memengaruhi Seluruh Card, Grafik & Tabel) -->
+        <form method="GET" action="{{ route('crewing-executive.dashboard') }}" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-[#0B1E36]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -89,30 +67,30 @@
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Kapal:</span>
-                    <select x-model="filterKapal" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Kapal</option>
+                    <select name="kapal" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedKapal === 'semua')>Semua Kapal</option>
                         @foreach ($kapalNames as $kn)
-                            <option value="{{ $kn }}">{{ $kn }}</option>
+                            <option value="{{ $kn }}" @selected($selectedKapal === $kn)>{{ $kn }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                     <span class="text-slate-500 font-medium">Posisi:</span>
-                    <select x-model="filterPosisi" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
-                        <option value="semua">Semua Posisi</option>
+                    <select name="posisi" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-800 outline-none cursor-pointer">
+                        <option value="semua" @selected($selectedPosisi === 'semua')>Semua Posisi</option>
                         @foreach ($posisiNames as $pn)
-                            <option value="{{ $pn }}">{{ $pn }}</option>
+                            <option value="{{ $pn }}" @selected($selectedPosisi === $pn)>{{ $pn }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <button @click="resetFilter()"
-                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition cursor-pointer">
+                <a href="{{ route('crewing-executive.dashboard') }}"
+                    class="px-3 py-1.5 text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold transition">
                     Reset
-                </button>
+                </a>
             </div>
-        </div>
+        </form>
 
         <!-- 5 KPI Summary Cards (100% Live DB) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -299,6 +277,9 @@
             </div>
         </div>
 
+        <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
+        <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />
+
         <!-- 4 Live DB Tables -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Table 1: Daftar Pemanggilan Kru -->
@@ -320,7 +301,7 @@
                                         <th class="py-2.5 px-4 text-right">STATUS PEMANGGILAN</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="row in filteredCalling" :key="row.no">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-4 text-slate-400" x-text="row.no"></td>
@@ -360,7 +341,7 @@
                                         <th class="py-2.5 px-3 text-right">STATUS</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="row in filteredRotasi" :key="row.no">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-3 text-slate-400" x-text="row.no"></td>
@@ -402,7 +383,7 @@
                                         <th class="py-2.5 px-3 text-right">STATUS</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="row in filteredCrewChange" :key="row.no">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-3 text-slate-400" x-text="row.no"></td>
@@ -443,7 +424,7 @@
                                         <th class="py-2.5 px-4 text-right">STATUS</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                     <template x-for="row in filteredMutasi" :key="row.noSurat">
                                         <tr class="hover:bg-slate-50/80 transition">
                                             <td class="py-2.5 px-4 font-mono font-bold text-[#0B1E36]" x-text="row.noSurat"></td>
