@@ -372,6 +372,10 @@
                                     <option :value="r.role_id" x-text="r.role_name + ' (' + r.domain + ')'"></option>
                                 </template>
                             </select>
+                            <p x-show="selectedRoleObj && selectedRoleObj.slug === 'kru-kapal'"
+                                class="mt-1.5 text-[11px] text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5">
+                                Akun Kru Kapal otomatis terhubung/didaftarkan ke menu <strong>Data Kru</strong> (Staff Crewing) agar biodata &amp; dokumennya langsung dapat dilengkapi tanpa duplikasi ID.
+                            </p>
                         </div>
 
                         <div>

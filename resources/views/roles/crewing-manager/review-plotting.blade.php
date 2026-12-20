@@ -244,30 +244,38 @@
                                     class="bg-[#0B1E36] border-b border-slate-900 text-white font-bold uppercase text-[9px] tracking-wider">
                                     <th class="py-3 px-4 w-10 text-center">NO</th>
                                     <th class="py-3 px-4">KAPAL &amp; PELABUHAN</th>
-                                    <th class="py-3 px-4">TANGGAL &amp; PENGUSUL</th>
-                                    <th class="py-3 px-4">PENGAJUAN KRU</th>
+                                    <th class="py-3 px-4 min-w-[260px]">NAMA KRU &amp; JABATAN</th>
                                     <th class="py-3 px-4">STATUS</th>
                                     <th class="py-3 px-5 text-center">AKSI</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
                                 <template x-for="(plot, idx) in filteredPlottings" :key="plot.id">
-                                    <tr class="hover:bg-slate-50/80 transition">
+                                    <tr class="hover:bg-slate-50/80 transition align-top">
                                         <td class="py-3.5 px-4 text-center text-slate-400 font-bold" x-text="idx + 1"></td>
                                         <td class="py-3.5 px-4">
                                             <div class="font-bold text-slate-900" x-text="plot.kapal"></div>
                                             <div class="text-[11px] text-slate-500 mt-0.5" x-text="plot.pelabuhan"></div>
+                                            <div class="text-[10px] text-slate-400 mt-0.5 font-mono" x-text="plot.id + ' • ' + plot.jenis"></div>
                                         </td>
                                         <td class="py-3.5 px-4">
-                                            <div class="font-semibold text-slate-800" x-text="plot.tanggal"></div>
-                                            <div class="text-[10px] text-slate-400 mt-0.5" x-text="plot.pengusul"></div>
+                                            <div class="space-y-1.5">
+                                                <template x-for="(c, cIdx) in (plot.crews || []).slice(0, 4)" :key="cIdx">
+                                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] leading-snug">
+                                                        <span class="font-bold text-slate-900"
+                                                            x-text="c.kruTurun && c.kruTurun !== '-' ? (c.kruTurun + ' → ' + c.kruNaik) : c.kruNaik"></span>
+                                                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold"
+                                                            x-text="c.posisi"></span>
+                                                    </div>
+                                                </template>
+                                                <div x-show="(plot.crews || []).length > 4"
+                                                    class="text-[10px] font-bold text-sky-700 pt-0.5"
+                                                    x-text="'+ ' + ((plot.crews || []).length - 4) + ' kru lainnya (lihat Detail)'"></div>
+                                                <div x-show="(plot.crews || []).length === 0"
+                                                    class="text-[11px] text-slate-400 italic">Belum ada kru</div>
+                                            </div>
                                         </td>
-                                        <td class="py-3.5 px-4">
-                                            <div class="font-bold text-slate-900" x-text="plot.jenis"></div>
-                                            <div class="text-[11px] text-slate-500 mt-0.5"
-                                                x-text="plot.crews.length + ' Kru Diajukan'"></div>
-                                        </td>
-                                        <td class="py-3.5 px-4">
+                                        <td class="py-3.5 px-4 whitespace-nowrap">
                                             <span class="font-semibold text-slate-700" x-text="plot.status"></span>
                                         </td>
                                         <td class="py-3.5 px-5 text-center whitespace-nowrap">
@@ -290,7 +298,7 @@
                                     </tr>
                                 </template>
                                 <tr x-show="filteredPlottings.length === 0">
-                                    <td colspan="6" class="py-8 text-center text-slate-400 font-medium">Tidak ada pengajuan
+                                    <td colspan="5" class="py-8 text-center text-slate-400 font-medium">Tidak ada pengajuan
                                         plotting yang sesuai filter.</td>
                                 </tr>
                             </tbody>
@@ -320,6 +328,22 @@
                     </div>
 
                     <div class="p-6 space-y-4 text-xs text-slate-700 max-h-[70vh] overflow-y-auto" x-if="selectedPlot">
+                        <!-- Informasi Pengusul & Jadwal Pengajuan (Dipindah ke Detail) -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-semibold block">Tanggal Rencana:</span>
+                                <strong class="text-slate-900" x-text="selectedPlot.tanggal"></strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-semibold block">Tanggal Pengajuan:</span>
+                                <strong class="text-slate-900" x-text="selectedPlot.tanggalPengajuan || '-'"></strong>
+                            </div>
+                            <div class="col-span-2">
+                                <span class="text-[10px] text-slate-400 font-semibold block">Pengusul:</span>
+                                <strong class="text-slate-900" x-text="selectedPlot.pengusul"></strong>
+                            </div>
+                        </div>
+
                         <div class="space-y-2.5">
                             <h5 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Daftar Nama Kru Diajukan
                             </h5>

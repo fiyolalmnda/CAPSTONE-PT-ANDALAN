@@ -2005,4 +2005,210 @@ class ExampleTest extends TestCase
         $this->assertFalse($payload['ok'] ?? true);
         $this->assertStringContainsString('melebihi batas maksimal server', $payload['message'] ?? '');
     }
+
+    /**
+     * UAT 19-20 Dec 2026 fixes:
+     * 1. Super Admin Kru Kapal creation auto-creates linked Data Kru & prevents duplicate Kru IDs.
+     * 2. Plotting strictly enforces valid talent-pool crews (rejects empty/random/duplicate rows).
+     * 3. Crewing Manager take-over auto-approves straight to Crewing Executive (no Manager-to-Manager loop).
+     * 4. Ketersediaan & Kebutuhan Kru visible on Staff Crewing & Crewing Executive dashboards.
+     * 5. Manager Review Plotting table displays Nama Kru & Jabatan upfront and Tanggal/Pengusul in Detail.
+     * 6. Logout positioned at top-right (near profile) + mobile drawer close controls.
+     */
+    public function test_uat_dec20_feedback_fixes_validation_dedup_availability_review_and_layout(): void
+    {
+        $roles = Role::pluck('role_id', 'slug');
+        $this->actAsRole('super-admin');
+
+        $this->postJson('/super-admin/manajemen-pengguna', [
+            'name' => 'Staff UAT20',
+            'role_id' => $roles['staff-crewing'],
+            'username' => 'staff.uat20',
+            'temp_password' => 'Uat#2026',
+        ])->assertStatus(201);
+
+        $this->postJson('/super-admin/manajemen-pengguna', [
+            'name' => 'Manager UAT20',
+            'role_id' => $roles['crewing-manager'],
+            'username' => 'mgr.uat20',
+            'temp_password' => 'Uat#2026',
+        ])->assertStatus(201);
+
+        $this->postJson('/super-admin/manajemen-pengguna', [
+            'name' => 'Exec UAT20',
+            'role_id' => $roles['crewing-executive'],
+            'username' => 'exec.uat20',
+            'temp_password' => 'Uat#2026',
+        ])->assertStatus(201);
+
+        // 1. Super Admin creates Kru Kapal account "Bejo" -> auto-creates linked baseline Data Kru
+        $bejoUserRes = $this->postJson('/super-admin/manajemen-pengguna', [
+            'name' => 'Bejo Santoso',
+            'role_id' => $roles['kru-kapal'],
+            'username' => 'bejo.santoso',
+            'temp_password' => 'Bejo#2026',
+        ])->assertStatus(201);
+
+        $autoKruId = $bejoUserRes->json('user.kruId');
+        $this->assertNotEmpty($autoKruId);
+        $this->assertDatabaseHas('kru', [
+            'kru_id' => $autoKruId,
+            'nama_lengkap' => 'Bejo Santoso',
+        ]);
+
+        $staff = User::where('email', 'staff.uat20@staff.andalan.co.id')->firstOrFail();
+        $manager = User::where('email', 'mgr.uat20@manager.andalan.co.id')->firstOrFail();
+        $executive = User::where('email', 'exec.uat20@executive.andalan.co.id')->firstOrFail();
+
+        // Staff Crewing immediately sees Bejo in Data Kru!
+        $this->actingAs($staff);
+        $this->get('/staff-crewing/kru')->assertOk()->assertSee('Bejo Santoso')->assertSee($autoKruId);
+
+        // Completing Bejo via POST /staff-crewing/kru completes the baseline record IN-PLACE (same ID, NO duplicate!)
+        $completeRes = $this->postJson('/staff-crewing/kru', [
+            'nama_lengkap' => 'Bejo Santoso',
+            'posisi' => 'Chief Officer',
+            'kontak' => '081277770001',
+            'domisili' => 'Semarang',
+            'sertif_nomor' => 'SRT-BEJO-01',
+            'sertif_exp' => now()->addYear()->toDateString(),
+            'mcu_nomor' => 'MCU-BEJO-01',
+            'mcu_exp' => now()->addYear()->toDateString(),
+            'seaman_book_nomor' => 'SB-BEJO-01',
+            'seaman_book_exp' => now()->addYear()->toDateString(),
+        ])->assertStatus(201);
+
+        $this->assertSame($autoKruId, $completeRes->json('crew.id'));
+        $this->assertSame(1, Kru::where('nama_lengkap', 'Bejo Santoso')->count());
+
+        // 2. Submitting Bejo a second time (double submit / glitch retry) MUST be rejected with 422!
+        $this->postJson('/staff-crewing/kru', [
+            'nama_lengkap' => 'Bejo Santoso',
+            'posisi' => 'Chief Officer',
+            'kontak' => '081277770001',
+            'domisili' => 'Semarang',
+            'sertif_nomor' => 'SRT-BEJO-01',
+            'sertif_exp' => now()->addYear()->toDateString(),
+            'mcu_nomor' => 'MCU-BEJO-01',
+            'mcu_exp' => now()->addYear()->toDateString(),
+            'seaman_book_nomor' => 'SB-BEJO-01',
+            'seaman_book_exp' => now()->addYear()->toDateString(),
+        ])->assertStatus(422);
+        $this->assertSame(1, Kru::where('nama_lengkap', 'Bejo Santoso')->count());
+
+        // 3. Strict talent pool validation on Plotting Roster
+        $this->postJson('/staff-crewing/kapal', [
+            'nama_kapal' => 'SV Andalan Uji',
+            'kategori_kapal' => 'Offshore Supply Vessel',
+            'total_kru' => 24,
+            'lokasi_kapal' => 'Pelabuhan Tanjung Priok',
+            'status' => 'Sedang Berlayar',
+        ])->assertStatus(201);
+
+        // Empty crews -> 422
+        $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Tanjung Priok',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'as_draft' => false,
+            'crews' => [],
+        ])->assertStatus(422);
+
+        // Whitespace-only crew name -> 422
+        $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Tanjung Priok',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'as_draft' => false,
+            'crews' => [['nama' => '   ', 'posisi' => 'Chief Officer']],
+        ])->assertStatus(422);
+
+        // Random non-pool name -> 422
+        $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Tanjung Priok',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'as_draft' => false,
+            'crews' => [['nama' => 'Nama Ngawur Non Pool', 'posisi' => 'Able Seaman']],
+        ])->assertStatus(422);
+
+        // Duplicate crew in same plotting -> 422
+        $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Tanjung Priok',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'as_draft' => false,
+            'crews' => [
+                ['kru_id' => $autoKruId, 'nama' => 'Bejo Santoso', 'posisi' => 'Chief Officer'],
+                ['kru_id' => $autoKruId, 'nama' => 'Bejo Santoso', 'posisi' => 'Chief Officer'],
+            ],
+        ])->assertStatus(422);
+
+        // Valid pool crew by Staff -> Menunggu Review (201)
+        $staffPlot = $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Tanjung Priok',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'as_draft' => false,
+            'crews' => [
+                ['kru_id' => $autoKruId, 'nama' => 'Bejo Santoso', 'posisi' => 'Chief Officer'],
+            ],
+        ])->assertStatus(201);
+        $this->assertDatabaseHas('crew_change', [
+            'cc_id' => $staffPlot->json('roster.id'),
+            'status_crew_change' => 'Menunggu Review',
+        ]);
+
+        // 4. Crewing Manager take-over submits straight to Disetujui Manager -> notifies Executive (no Manager-to-Manager loop!)
+        $this->actingAs($manager);
+        $mgrPlot = $this->postJson('/staff-crewing/roster', [
+            'kapal' => 'SV Andalan Uji',
+            'pelabuhan' => 'Pelabuhan Kalimantan',
+            'tanggal' => now()->addDays(8)->toDateString(),
+            'as_draft' => false,
+            'crews' => [
+                ['kru_id' => $autoKruId, 'nama' => 'Bejo Santoso', 'posisi' => 'Chief Officer'],
+            ],
+        ])->assertStatus(201);
+
+        $mgrCcId = $mgrPlot->json('roster.id');
+        $this->assertDatabaseHas('crew_change', [
+            'cc_id' => $mgrCcId,
+            'dibuat_oleh' => $manager->id,
+            'direview_oleh' => $manager->id,
+            'status_crew_change' => 'Disetujui Manager',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'user_id' => $executive->id,
+            'judul' => 'Plotting Disetujui, Siap Terbit SPM',
+        ]);
+
+        // 5. Manager Review Plotting table shows Nama Kru & Jabatan upfront and moves Tanggal/Pengusul into Detail
+        $this->get('/crewing-manager/review-plotting')
+            ->assertOk()
+            ->assertSee('NAMA KRU &amp; JABATAN', false)
+            ->assertDontSee('TANGGAL &amp; PENGUSUL', false)
+            ->assertSee('Tanggal Pengajuan:')
+            ->assertSee('Bejo Santoso')
+            ->assertSee('Chief Officer');
+
+        // 6. Ketersediaan & Kebutuhan Kru panel visible on Staff Crewing & Crewing Executive dashboards
+        $this->actingAs($staff);
+        $this->get('/staff-crewing/dashboard')
+            ->assertOk()
+            ->assertSee('Ketersediaan dan Kebutuhan Kru')
+            ->assertSee('Ketersediaan Kru di Talent Pool per Posisi')
+            ->assertDontSee('dusk="btn-logout-header"', false)
+            ->assertDontSee('Akhiri sesi akun ini')
+            ->assertDontSee('PT Andalan &bull; Crewing System', false)
+            ->assertSee('dusk="btn-logout-dropdown"', false)
+            ->assertSee('id="mobileCloseBtn"', false);
+
+        $this->actingAs($executive);
+        $this->get('/crewing-executive/dashboard')
+            ->assertOk()
+            ->assertSee('Ketersediaan dan Kebutuhan Kru')
+            ->assertSee('Ketersediaan Kru di Talent Pool per Posisi')
+            ->assertSee('dusk="btn-logout-dropdown"', false);
+    }
 }

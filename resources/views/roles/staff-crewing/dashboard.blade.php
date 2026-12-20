@@ -174,8 +174,7 @@
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center p-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M12 4v16m0 0l-4-4m4 4l4-4m-4-12a3 3 0 100-6 3 3 0 000 6zM4 14h16" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                         </svg>
                     </div>
                 </div>
@@ -315,6 +314,9 @@
                 </p>
             </div>
         </div>
+
+        <!-- Ketersediaan & Kebutuhan Kru per Posisi dan Kapal -->
+        <x-crew-availability-panel :availability="$crewAvailability" />
 
         <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
         <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />

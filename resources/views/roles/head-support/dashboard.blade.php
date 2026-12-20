@@ -158,19 +158,25 @@
                     </div>
                 </div>
                 <div class="pt-5 pb-2">
-                    <div class="flex items-end justify-between gap-2 sm:gap-4 h-40 px-4 border-b border-slate-200">
+                    <div class="flex items-end justify-between gap-2 sm:gap-4 h-44 px-3 border-b border-slate-200">
                         @foreach ($trendBulanan as $tb)
                             @php
-                                $hKeb = $tb['kebutuhan'] > 0 ? max(15, (int) round(($tb['kebutuhan'] / $maxTrendKebutuhan) * 100)) : 4;
-                                $hTer = $tb['terpenuhi'] > 0 ? max(15, (int) round(($tb['terpenuhi'] / $maxTrendKebutuhan) * 100)) : 4;
+                                $hKebPx = $tb['kebutuhan'] > 0 ? max(14, (int) round(($tb['kebutuhan'] / $maxTrendKebutuhan) * 130)) : 4;
+                                $hTerPx = $tb['terpenuhi'] > 0 ? max(14, (int) round(($tb['terpenuhi'] / $maxTrendKebutuhan) * 130)) : 4;
                             @endphp
-                            <div class="flex-1 flex items-end justify-center gap-1 h-full">
-                                <div class="w-4 sm:w-5 bg-blue-600 rounded-t-md flex justify-center pt-1 text-[9px] font-bold text-white" style="height: {{ $hKeb }}%;">{{ $tb['kebutuhan'] }}</div>
-                                <div class="w-4 sm:w-5 bg-sky-300 rounded-t-md flex justify-center pt-1 text-[9px] font-bold text-slate-800" style="height: {{ $hTer }}%;">{{ $tb['terpenuhi'] }}</div>
+                            <div class="flex-1 flex items-end justify-center gap-1.5 h-full">
+                                <div class="flex flex-col items-center justify-end">
+                                    <span class="text-[9px] font-bold text-blue-700 mb-0.5 leading-none">{{ $tb['kebutuhan'] }}</span>
+                                    <div class="w-4 sm:w-5 bg-blue-600 rounded-t-md" style="height: {{ $hKebPx }}px;"></div>
+                                </div>
+                                <div class="flex flex-col items-center justify-end">
+                                    <span class="text-[9px] font-bold text-slate-600 mb-0.5 leading-none">{{ $tb['terpenuhi'] }}</span>
+                                    <div class="w-4 sm:w-5 bg-sky-300 rounded-t-md" style="height: {{ $hTerPx }}px;"></div>
+                                </div>
                             </div>
                         @endforeach
                     </div>
-                    <div class="flex items-center justify-between text-center pt-2 px-4 text-[10px] font-semibold text-slate-600">
+                    <div class="flex items-center justify-between text-center pt-2 px-3 text-[10px] font-semibold text-slate-600">
                         @foreach ($trendBulanan as $tb)
                             <div class="flex-1 truncate">{{ $tb['shortLabel'] }}</div>
                         @endforeach
@@ -187,19 +193,25 @@
                     </div>
                 </div>
                 <div class="pt-5 pb-2">
-                    <div class="flex items-end justify-between gap-2 sm:gap-4 h-40 px-4 border-b border-slate-200">
+                    <div class="flex items-end justify-between gap-2 sm:gap-4 h-44 px-3 border-b border-slate-200">
                         @foreach ($trendBulanan as $tb)
                             @php
-                                $hOn = $tb['onboard'] > 0 ? max(15, (int) round(($tb['onboard'] / $maxTrendOnOff) * 100)) : 4;
-                                $hOff = $tb['offboard'] > 0 ? max(15, (int) round(($tb['offboard'] / $maxTrendOnOff) * 100)) : 4;
+                                $hOnPx = $tb['onboard'] > 0 ? max(14, (int) round(($tb['onboard'] / $maxTrendOnOff) * 130)) : 4;
+                                $hOffPx = $tb['offboard'] > 0 ? max(14, (int) round(($tb['offboard'] / $maxTrendOnOff) * 130)) : 4;
                             @endphp
-                            <div class="flex-1 flex items-end justify-center gap-1 h-full">
-                                <div class="w-4 sm:w-5 bg-blue-600 rounded-t-md flex justify-center pt-1 text-[9px] font-bold text-white" style="height: {{ $hOn }}%;">{{ $tb['onboard'] }}</div>
-                                <div class="w-4 sm:w-5 bg-sky-300 rounded-t-md flex justify-center pt-1 text-[9px] font-bold text-slate-800" style="height: {{ $hOff }}%;">{{ $tb['offboard'] }}</div>
+                            <div class="flex-1 flex items-end justify-center gap-1.5 h-full">
+                                <div class="flex flex-col items-center justify-end">
+                                    <span class="text-[9px] font-bold text-blue-700 mb-0.5 leading-none">{{ $tb['onboard'] }}</span>
+                                    <div class="w-4 sm:w-5 bg-blue-600 rounded-t-md" style="height: {{ $hOnPx }}px;"></div>
+                                </div>
+                                <div class="flex flex-col items-center justify-end">
+                                    <span class="text-[9px] font-bold text-slate-600 mb-0.5 leading-none">{{ $tb['offboard'] }}</span>
+                                    <div class="w-4 sm:w-5 bg-sky-300 rounded-t-md" style="height: {{ $hOffPx }}px;"></div>
+                                </div>
                             </div>
                         @endforeach
                     </div>
-                    <div class="flex items-center justify-between text-center pt-2 px-4 text-[10px] font-semibold text-slate-600">
+                    <div class="flex items-center justify-between text-center pt-2 px-3 text-[10px] font-semibold text-slate-600">
                         @foreach ($trendBulanan as $tb)
                             <div class="flex-1 truncate">{{ $tb['shortLabel'] }}</div>
                         @endforeach
@@ -209,19 +221,19 @@
         </div>
 
         <!-- Row 3: Peringkat Kapal & Status Penempatan & Overstay -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <!-- Peringkat Kapal -->
-            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
-                <div class="border-b border-slate-100 pb-3">
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col">
+                <div class="border-b border-slate-100 pb-3 shrink-0">
                     <h3 class="text-xs font-bold text-slate-900">Peringkat Kapal Berdasarkan Pemenuhan Kru</h3>
                     <span class="text-[10px] text-slate-400">Onboard dibanding kapasitas kru armada</span>
                 </div>
-                <div class="space-y-3 py-3 text-xs">
+                <div class="space-y-3 py-3 text-xs flex-1 max-h-[320px] overflow-y-auto pr-1.5">
                     @forelse ($peringkatKapal as $pk)
                         <div>
-                            <div class="flex justify-between font-semibold text-slate-800 mb-1">
-                                <span>{{ $pk['kapal'] }} ({{ $pk['onboard'] }}/{{ $pk['kapasitas'] }})</span>
-                                <span>{{ number_format($pk['pct'], 1, ',', '.') }}%</span>
+                            <div class="flex justify-between font-semibold text-slate-800 mb-1 gap-2">
+                                <span class="truncate" title="{{ $pk['kapal'] }}">{{ $pk['kapal'] }} ({{ $pk['onboard'] }}/{{ $pk['kapasitas'] }})</span>
+                                <span class="shrink-0">{{ number_format($pk['pct'], 1, ',', '.') }}%</span>
                             </div>
                             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                 <div class="h-full bg-blue-600 rounded-full" style="width: {{ $pk['pct'] }}%;"></div>
@@ -234,55 +246,58 @@
             </div>
 
             <!-- Status Penempatan Kru Donut -->
-            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
-                <div class="border-b border-slate-100 pb-3">
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col">
+                <div class="border-b border-slate-100 pb-3 shrink-0">
                     <h3 class="text-xs font-bold text-slate-900">Status Penempatan Kru</h3>
                     <span class="text-[10px] text-slate-400">Data langsung dari tabel penempatan</span>
                 </div>
-                <div class="flex items-center justify-around gap-4 py-4">
-                    <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                <div class="flex-1 flex flex-col items-center justify-center gap-5 py-5">
+                    <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
                         <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                            <path class="text-slate-100" stroke-width="4.5" stroke="currentColor" fill="none"
+                            <path class="text-slate-100" stroke-width="4.2" stroke="currentColor" fill="none"
                                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                             @if ($spTotal > 0)
-                                <path class="text-blue-600" stroke-width="4.5" stroke-dasharray="{{ $spTepat['pct'] }}, 100" stroke-dashoffset="0" stroke="currentColor" fill="none"
+                                <path class="text-blue-600" stroke-width="4.2" stroke-dasharray="{{ $spTepat['pct'] }}, 100" stroke-dashoffset="0" stroke="currentColor" fill="none"
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="text-sky-300" stroke-width="4.5" stroke-dasharray="{{ $spBatal['pct'] }}, 100" stroke-dashoffset="{{ -$spTepat['pct'] }}" stroke="currentColor" fill="none"
+                                <path class="text-sky-300" stroke-width="4.2" stroke-dasharray="{{ $spBatal['pct'] }}, 100" stroke-dashoffset="{{ -$spTepat['pct'] }}" stroke="currentColor" fill="none"
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="text-purple-500" stroke-width="4.5" stroke-dasharray="{{ $spOver['pct'] }}, 100" stroke-dashoffset="{{ -($spTepat['pct'] + $spBatal['pct']) }}" stroke="currentColor" fill="none"
+                                <path class="text-purple-500" stroke-width="4.2" stroke-dasharray="{{ $spOver['pct'] }}, 100" stroke-dashoffset="{{ -($spTepat['pct'] + $spBatal['pct']) }}" stroke="currentColor" fill="none"
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                             @endif
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span class="text-[9px] text-slate-400 font-bold uppercase">Total</span>
-                            <span class="text-xl font-black text-slate-900 leading-none">{{ $spTotal }}</span>
-                            <span class="text-[9px] text-slate-500">penempatan</span>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Total</span>
+                            <span class="text-2xl font-black text-slate-900 leading-none my-0.5">{{ $spTotal }}</span>
+                            <span class="text-[10px] text-slate-500 font-medium">penempatan</span>
                         </div>
                     </div>
-                    <div class="space-y-2 text-[11px]">
-                        <div>
-                            <div class="flex items-center gap-1.5 font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-xs bg-blue-600"></span> Tepat Waktu</div>
-                            <div class="text-slate-500 pl-4">{{ $spTepat['count'] }} ({{ number_format($spTepat['pct'], 1, ',', '.') }}%)</div>
+                    <div class="grid grid-cols-3 gap-2 w-full text-center text-[11px]">
+                        <div class="rounded-xl bg-blue-50/60 border border-blue-100 px-2 py-2">
+                            <div class="flex items-center justify-center gap-1 font-bold text-slate-800"><span class="w-2 h-2 rounded-xs bg-blue-600 shrink-0"></span><span class="truncate">Tepat</span></div>
+                            <div class="font-extrabold text-blue-700 text-xs mt-0.5">{{ $spTepat['count'] }}</div>
+                            <div class="text-[10px] text-slate-500">{{ number_format($spTepat['pct'], 1, ',', '.') }}%</div>
                         </div>
-                        <div>
-                            <div class="flex items-center gap-1.5 font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-xs bg-sky-300"></span> Dibatalkan</div>
-                            <div class="text-slate-500 pl-4">{{ $spBatal['count'] }} ({{ number_format($spBatal['pct'], 1, ',', '.') }}%)</div>
+                        <div class="rounded-xl bg-sky-50/60 border border-sky-100 px-2 py-2">
+                            <div class="flex items-center justify-center gap-1 font-bold text-slate-800"><span class="w-2 h-2 rounded-xs bg-sky-300 shrink-0"></span><span class="truncate">Batal</span></div>
+                            <div class="font-extrabold text-sky-700 text-xs mt-0.5">{{ $spBatal['count'] }}</div>
+                            <div class="text-[10px] text-slate-500">{{ number_format($spBatal['pct'], 1, ',', '.') }}%</div>
                         </div>
-                        <div>
-                            <div class="flex items-center gap-1.5 font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-xs bg-purple-500"></span> Overstay</div>
-                            <div class="text-slate-500 pl-4">{{ $spOver['count'] }} ({{ number_format($spOver['pct'], 1, ',', '.') }}%)</div>
+                        <div class="rounded-xl bg-purple-50/60 border border-purple-100 px-2 py-2">
+                            <div class="flex items-center justify-center gap-1 font-bold text-slate-800"><span class="w-2 h-2 rounded-xs bg-purple-500 shrink-0"></span><span class="truncate">Overstay</span></div>
+                            <div class="font-extrabold text-purple-700 text-xs mt-0.5">{{ $spOver['count'] }}</div>
+                            <div class="text-[10px] text-slate-500">{{ number_format($spOver['pct'], 1, ',', '.') }}%</div>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Jumlah Kru Overstay per Kapal -->
-            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
-                <div class="border-b border-slate-100 pb-3">
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col">
+                <div class="border-b border-slate-100 pb-3 shrink-0">
                     <h3 class="text-xs font-bold text-slate-900">Jumlah Kru Overstay per Kapal</h3>
                     <span class="text-[10px] text-slate-400">Data langsung armada kapal</span>
                 </div>
-                <div class="space-y-3 py-3 text-xs">
+                <div class="space-y-3 py-3 text-xs flex-1 max-h-[320px] overflow-y-auto pr-1.5">
                     @forelse ($overstayPerKapal as $opk)
                         @php $wPct = $opk['count'] > 0 ? max(12, (int) round(($opk['count'] / $maxOverstayKapal) * 100)) : 0; @endphp
                         <div class="flex items-center gap-3">
@@ -298,7 +313,7 @@
                         <div class="py-6 text-center text-slate-400 font-medium">Belum ada data kapal.</div>
                     @endforelse
                 </div>
-                <div class="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100">Jumlah Kru Overstay</div>
+                <div class="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100 shrink-0">Jumlah Kru Overstay</div>
             </div>
         </div>
 

@@ -226,6 +226,7 @@ class CrewingExecutiveController extends Controller
             'selectedKapal' => $selectedKapal,
             'selectedPosisi' => $selectedPosisi,
             'onboardManifest' => Penempatan::buildOnboardManifest($selectedKapal, $selectedPosisi),
+            'crewAvailability' => Penempatan::buildCrewAvailabilitySummary($selectedKapal, $selectedPosisi),
         ]);
     }
 

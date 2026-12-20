@@ -8,6 +8,9 @@
     <script>
         window.staffRosterPage = function () {
             return {
+                isManager: {{ auth()->user()?->role?->slug === 'crewing-manager' ? 'true' : 'false' }},
+                isSubmitting: false,
+                crewSearchError: '',
                 showModal: false,
                 showDetailPlottingModal: false,
                 selectedRoster: null,
@@ -136,6 +139,7 @@
                 suggestionList: [],
                 highlightedIndex: -1,
                 filterCrewSuggestions() {
+                    this.crewSearchError = '';
                     const q = (this.crewSearchQuery || '').trim().toLowerCase();
                     // Rekomendasi HANYA muncul saat user mengetik nama (tidak muncul saat input kosong)
                     if (q.length === 0) {
@@ -160,18 +164,20 @@
                         if (existingNames.has(nameLower)) {
                             return false; // Jangan munculkan orang yang sudah ada di tabel
                         }
-                        return nameLower.includes(q) || ((k.posisi || '').toLowerCase().includes(q));
+                        return nameLower.includes(q) || ((k.posisi || '').toLowerCase().includes(q)) || ((k.id || '').toLowerCase().includes(q));
                     }).slice(0, 8);
 
                     this.showSuggestions = this.suggestionList.length > 0;
                     this.highlightedIndex = -1;
                 },
                 addCrewFromSuggestion(item) {
-                    if (!item || !item.nama) return;
+                    if (!item || !item.nama || !item.id) return;
+                    this.crewSearchError = '';
                     const cleanName = item.nama.trim();
 
                     // Validasi anti duplikasi: cek apakah nama kru sudah pernah ditambahkan
                     const isAlreadyInList = (this.form.crews || []).some(c => {
+                        if (c.kru_id && c.kru_id === item.id) return true;
                         const n = (c.nama || '').trim().toLowerCase();
                         const kp = (c.kruPengganti || '').trim().toLowerCase();
                         const ko = (c.kruOffboard || '').trim().toLowerCase();
@@ -181,7 +187,7 @@
                     });
 
                     if (isAlreadyInList) {
-                        alert(`Kru '${cleanName}' sudah ada di dalam daftar formasi kapal ini! Tidak dapat menambahkan kru yang sama lebih dari satu kali.`);
+                        this.crewSearchError = `Kru '${cleanName}' sudah ada di dalam daftar formasi kapal ini!`;
                         this.crewSearchQuery = '';
                         this.showSuggestions = false;
                         this.suggestionList = [];
@@ -189,7 +195,7 @@
                         return;
                     }
                     if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount >= this.selectedKapalCapacity) {
-                        alert(`Jumlah kru sudah mencapai kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru). Tidak dapat menambahkan kru melebihi kapasitas kapal.`);
+                        this.crewSearchError = `Jumlah kru sudah mencapai kapasitas maksimal kapal ${this.form.kapal} (${this.selectedKapalCapacity} kru).`;
                         this.crewSearchQuery = '';
                         this.showSuggestions = false;
                         this.suggestionList = [];
@@ -197,6 +203,8 @@
                         return;
                     }
                     const newCrew = {
+                        kru_id: item.id,
+                        status: item.status || 'Tersedia',
                         posisi: item.posisi || 'Able Seaman',
                         nama: cleanName,
                         diganti: false,
@@ -204,11 +212,7 @@
                         posisiPengganti: item.posisi || 'Able Seaman',
                         isNew: this.form.isEdit ? true : false
                     };
-                    if (this.form.crews.length === 1 && (!this.form.crews[0].nama || this.form.crews[0].nama.trim() === '')) {
-                        this.form.crews[0] = newCrew;
-                    } else {
-                        this.form.crews.push(newCrew);
-                    }
+                    this.form.crews.push(newCrew);
                     this.crewSearchQuery = '';
                     this.showSuggestions = false;
                     this.suggestionList = [];
@@ -229,6 +233,7 @@
                     }
                     const q = (this.crewSearchQuery || '').trim();
                     if (!q) {
+                        this.crewSearchError = 'Ketik dan pilih nama kru dari Data Kru (talent pool) terlebih dahulu.';
                         if (this.$refs.crewSearchInput) this.$refs.crewSearchInput.focus();
                         if (this.$refs.crewSearchInputEdit) this.$refs.crewSearchInputEdit.focus();
                         return;
@@ -244,11 +249,20 @@
                         return n === target || kp === target || ko === target || kn === target;
                     });
                     if (isAlreadyInList) {
-                        alert(`Kru '${q}' sudah ada di dalam daftar formasi kapal ini! Tidak dapat menambahkan kru yang sama.`);
+                        this.crewSearchError = `Kru '${q}' sudah ada di dalam daftar formasi kapal ini!`;
                         this.crewSearchQuery = '';
                         this.showSuggestions = false;
                         this.suggestionList = [];
                         this.highlightedIndex = -1;
+                        return;
+                    }
+
+                    const exactMatch = this.dataKru.find(k =>
+                        (k.nama || '').trim().toLowerCase() === q.toLowerCase() ||
+                        (k.id || '').trim().toLowerCase() === q.toLowerCase()
+                    );
+                    if (exactMatch) {
+                        this.addCrewFromSuggestion(exactMatch);
                         return;
                     }
 
@@ -257,17 +271,8 @@
                         return;
                     }
 
-                    const exactMatch = this.dataKru.find(k => k.nama.toLowerCase() === q.toLowerCase());
-                    if (exactMatch) {
-                        this.addCrewFromSuggestion(exactMatch);
-                        return;
-                    }
-
-                    this.addCrewFromSuggestion({
-                        nama: q,
-                        posisi: 'Able Seaman',
-                        status: 'Offboard'
-                    });
+                    // Tolak nama bebas di luar talent pool Data Kru!
+                    this.crewSearchError = `Kru '${q}' tidak ditemukan di Data Kru (talent pool). Pilih kru dari daftar rekomendasi atau daftarkan terlebih dahulu di menu Data Kru.`;
                 },
                 highlightNext() {
                     if (!this.showSuggestions || this.suggestionList.length === 0) return;
@@ -425,6 +430,7 @@
                 },
                 openCreateModal() {
                     this.crewSearchQuery = '';
+                    this.crewSearchError = '';
                     this.showSuggestions = false;
                     this.suggestionList = [];
                     this.highlightedIndex = -1;
@@ -441,9 +447,7 @@
                         durasi: '',
                         alasan: '',
                         catatan: '',
-                        crews: [
-                            { posisi: '', nama: '', diganti: false, kruPengganti: '', alasan: '' }
-                        ],
+                        crews: [],
                         replaceCrews: []
                     };
                     this.showModal = true;
@@ -453,6 +457,7 @@
                 },
                 openEditModal(roster) {
                     this.crewSearchQuery = '';
+                    this.crewSearchError = '';
                     this.showSuggestions = false;
                     this.suggestionList = [];
                     this.highlightedIndex = -1;
@@ -479,9 +484,7 @@
                         durasi: '',
                         alasan: '',
                         catatan: roster.catatanStaff || '',
-                        crews: [
-                            { posisi: '', nama: '', diganti: false, kruPengganti: '', posisiPengganti: '', isNew: true }
-                        ],
+                        crews: [],
                         replaceCrews: existingReplaced.length > 0 ? existingReplaced : [
                             { posisi: '', nama: '', kruPengganti: '', posisiPengganti: '', alasan: '' }
                         ]
@@ -537,11 +540,7 @@
                     });
                 },
                 removeCrew(index) {
-                    if (this.form.crews.length > 1) {
-                        this.form.crews.splice(index, 1);
-                    } else {
-                        alert('Minimal harus ada 1 kru yang didaftarkan pada jadwal kapal ini.');
-                    }
+                    this.form.crews.splice(index, 1);
                 },
                 addCrewPair() {
                     this.addCrew();
@@ -550,6 +549,7 @@
                     this.removeCrew(index);
                 },
                 async submitSchedule(asDraft = false) {
+                    if (this.isSubmitting) return;
                     if (!this.form.kapal || !this.form.pelabuhan || !this.form.tanggal) {
                         alert('Mohon lengkapi kapal tujuan, pelabuhan, dan tanggal estimasi.');
                         return;
@@ -557,8 +557,47 @@
 
                     const filledCrews = (this.form.crews || []).filter(c => (c.nama || '').trim() !== '');
                     if (!this.form.isEdit && filledCrews.length === 0) {
-                        alert('Minimal harus ada 1 kru yang dimasukkan pada plotting ini.');
+                        this.crewSearchError = 'Minimal harus ada 1 kru dari Data Kru (talent pool) yang dipilih pada plotting ini.';
+                        alert('Minimal harus ada 1 kru dari Data Kru (talent pool) yang dipilih pada plotting ini.');
                         return;
+                    }
+
+                    // Validasi ketat bahwa seluruh kru berasal dari talent pool Data Kru
+                    for (const c of filledCrews) {
+                        const match = this.dataKru.find(k =>
+                            (c.kru_id && k.id === c.kru_id) ||
+                            (k.nama || '').trim().toLowerCase() === (c.nama || '').trim().toLowerCase()
+                        );
+                        if (!match) {
+                            alert(`Kru '${c.nama}' tidak terdaftar di Data Kru (talent pool). Mohon pilih kru dari daftar data kru yang tersedia.`);
+                            return;
+                        }
+                        if (!c.posisi || !c.posisi.trim()) {
+                            alert(`Posisi untuk kru '${c.nama}' wajib dipilih.`);
+                            return;
+                        }
+                    }
+
+                    if (this.form.isEdit && this.form.editMode === 'ganti') {
+                        const validReplace = (this.form.replaceCrews || []).filter(r => (r.nama || '').trim() !== '' || (r.kruPengganti || '').trim() !== '');
+                        if (validReplace.length === 0) {
+                            alert('Minimal harus ada 1 pasangan pergantian kru yang dipilih dari Data Kru.');
+                            return;
+                        }
+                        for (const r of validReplace) {
+                            if (!(r.nama || '').trim() || !(r.kruPengganti || '').trim()) {
+                                alert('Nama kru sebelumnya dan nama kru pengganti wajib dipilih dari Data Kru.');
+                                return;
+                            }
+                            if ((r.nama || '').trim().toLowerCase() === (r.kruPengganti || '').trim().toLowerCase()) {
+                                alert('Kru pengganti tidak boleh sama dengan kru sebelumnya.');
+                                return;
+                            }
+                            if (!(r.alasan || '').trim()) {
+                                alert('Alasan pergantian wajib dipilih.');
+                                return;
+                            }
+                        }
                     }
 
                     if (this.selectedKapalCapacity > 0 && this.activeInputCrewCount > this.selectedKapalCapacity) {
@@ -566,6 +605,7 @@
                         return;
                     }
 
+                    this.isSubmitting = true;
                     try {
                         let url = '{{ route("staff-crewing.roster.store") }}';
                         let method = 'POST';
@@ -588,7 +628,7 @@
                                 catatan: this.form.catatan,
                                 as_draft: asDraft,
                                 edit_mode: this.form.editMode,
-                                crews: this.form.crews,
+                                crews: filledCrews,
                                 replace_crews: this.form.replaceCrews
                             };
                         }
@@ -622,6 +662,8 @@
                         setTimeout(() => { this.toast.show = false; }, 4500);
                     } catch (e) {
                         alert('Terjadi kesalahan jaringan saat menyimpan plotting.');
+                    } finally {
+                        this.isSubmitting = false;
                     }
                 },
                 async deleteRoster(id) {
@@ -942,14 +984,14 @@
                                                     @click="publishDraft(item.id)"
                                                     class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition shadow-xs cursor-pointer border"
                                                     :class="item.status === 'Perlu Revisi' ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-200' : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'"
-                                                    :title="item.status === 'Perlu Revisi' ? 'Ajukan kembali plotting hasil revisi ke Crewing Manager' : 'Ajukan plotting draf ini ke Crewing Manager'">
+                                                    :title="isManager ? 'Setujui langsung plotting ini dan teruskan ke Crewing Executive' : (item.status === 'Perlu Revisi' ? 'Ajukan kembali plotting hasil revisi ke Crewing Manager' : 'Ajukan plotting draf ini ke Crewing Manager')">
                                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
                                                         stroke="currentColor" stroke-width="2.5">
                                                         <path stroke-linecap="round" stroke-linejoin="round"
                                                             d="M5 13l4 4L19 7" />
                                                     </svg>
                                                     <span
-                                                        x-text="item.status === 'Perlu Revisi' ? 'Ajukan Lagi' : 'Ajukan'"></span>
+                                                        x-text="isManager ? 'Setujui Langsung' : (item.status === 'Perlu Revisi' ? 'Ajukan Lagi' : 'Ajukan')"></span>
                                                 </button>
 
                                                 <!-- Tombol Detail Plotting Roster -->
@@ -1210,7 +1252,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
                                     <span
-                                        x-text="selectedRoster.status === 'Perlu Revisi' ? 'Ajukan Lagi ke Manager' : 'Ajukan ke Manager'"></span>
+                                        x-text="isManager ? 'Setujui Langsung ke Executive' : (selectedRoster.status === 'Perlu Revisi' ? 'Ajukan Lagi ke Manager' : 'Ajukan ke Manager')"></span>
                                 </button>
                             </template>
 
@@ -1434,29 +1476,33 @@
                                             </div>
                                         </template>
                                     </div>
+                                    <!-- Inline Error Validasi Talent Pool -->
+                                    <p x-cloak x-show="crewSearchError" x-text="crewSearchError"
+                                        class="mt-1.5 text-[11px] font-semibold text-rose-600"></p>
                                 </div>
 
-                                <!-- Tabel Kru Kapal -->
-                                <div class="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
+                                <!-- Tabel Kru Kapal (Terkunci dari Talent Pool Data Kru) -->
+                                <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
                                             <tr
                                                 class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                                 <th class="py-2.5 px-3.5 w-12 text-center">No</th>
-                                                <th class="py-2.5 px-3.5">Nama Kru Pelaut</th>
+                                                <th class="py-2.5 px-3.5">Nama Kru Pelaut (Talent Pool)</th>
                                                 <th class="py-2.5 px-3.5 w-52">Posisi</th>
                                                 <th class="py-2.5 px-3.5 w-16 text-center">Aksi</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-100 text-xs text-slate-800">
-                                            <template x-for="(crew, index) in form.crews" :key="index">
+                                            <template x-for="(crew, index) in form.crews" :key="crew.kru_id || index">
                                                 <tr class="hover:bg-slate-50/60 transition">
                                                     <td class="py-2.5 px-3.5 text-center text-slate-400 font-semibold"
                                                         x-text="index + 1"></td>
                                                     <td class="py-2.5 px-3.5">
-                                                        <input type="text" x-model="crew.nama" placeholder="Nama pelaut..."
-                                                            class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition"
-                                                            :required="!form.isEdit">
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="font-bold text-slate-900" x-text="crew.nama"></span>
+                                                            <span x-show="crew.kru_id" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200" x-text="crew.kru_id"></span>
+                                                        </div>
                                                     </td>
                                                     <td class="py-2.5 px-3.5">
                                                         <select x-model="crew.posisi" :required="!form.isEdit"
@@ -1483,8 +1529,7 @@
                                             </template>
                                             <tr x-show="form.crews.length === 0">
                                                 <td colspan="4" class="py-6 text-center text-slate-400 text-xs italic">
-                                                    Belum ada kru. Ketik nama kru di kolom pencarian di atas untuk
-                                                    menambahkan.
+                                                    Belum ada kru dipilih. Cari dan pilih nama kru dari Data Kru (talent pool) di kolom pencarian di atas.
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -1596,27 +1641,32 @@
                                         </div>
                                     </div>
 
-                                    <!-- Tabel Kru Tambahan (Sama Persis dengan Form Tambah Plotting) -->
-                                    <div class="overflow-hidden border border-slate-200 rounded-xl bg-white shadow-xs">
+                                    <!-- Inline Error Validasi Talent Pool -->
+                                    <p x-cloak x-show="crewSearchError" x-text="crewSearchError"
+                                        class="text-[11px] font-semibold text-rose-600"></p>
+
+                                    <!-- Tabel Kru Tambahan (Terkunci dari Talent Pool Data Kru) -->
+                                    <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                                         <table class="w-full text-left border-collapse">
                                             <thead>
                                                 <tr
                                                     class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                                                     <th class="py-2.5 px-3.5 w-12 text-center">No</th>
-                                                    <th class="py-2.5 px-3.5">Nama Kru Pelaut</th>
+                                                    <th class="py-2.5 px-3.5">Nama Kru Pelaut (Talent Pool)</th>
                                                     <th class="py-2.5 px-3.5 w-52">Posisi</th>
                                                     <th class="py-2.5 px-3.5 w-16 text-center">Aksi</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-slate-100 text-xs text-slate-800">
-                                                <template x-for="(crew, index) in form.crews" :key="index">
+                                                <template x-for="(crew, index) in form.crews" :key="crew.kru_id || index">
                                                     <tr class="hover:bg-slate-50/60 transition">
                                                         <td class="py-2.5 px-3.5 text-center text-slate-400 font-semibold"
                                                             x-text="index + 1"></td>
                                                         <td class="py-2.5 px-3.5">
-                                                            <input type="text" x-model="crew.nama"
-                                                                @input="syncCrewPosisi(crew)" placeholder="Nama pelaut..."
-                                                                class="w-full py-1.5 px-2 text-xs font-semibold text-slate-900 bg-transparent border border-transparent hover:border-slate-300 focus:border-[#0B1E36] focus:bg-white rounded-lg focus:outline-none transition">
+                                                            <div class="flex items-center gap-2">
+                                                                <span class="font-bold text-slate-900" x-text="crew.nama"></span>
+                                                                <span x-show="crew.kru_id" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200" x-text="crew.kru_id"></span>
+                                                            </div>
                                                         </td>
                                                         <td class="py-2.5 px-3.5">
                                                             <select x-model="crew.posisi"
@@ -1642,6 +1692,11 @@
                                                         </td>
                                                     </tr>
                                                 </template>
+                                                <tr x-show="form.crews.length === 0">
+                                                    <td colspan="4" class="py-5 text-center text-slate-400 text-xs italic">
+                                                        Opsional: cari &amp; pilih kru tambahan dari Data Kru di kolom pencarian di atas, atau langsung simpan perubahan informasi plotting.
+                                                    </td>
+                                                </tr>
                                             </tbody>
                                         </table>
                                     </div>
@@ -1691,10 +1746,13 @@
                                                         <label
                                                             class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
                                                             Kru <span class="text-rose-500">*</span></label>
-                                                        <input type="text" list="crewMasterDatalist" x-model="rep.nama"
-                                                            @input="syncCrewPosisi(rep)"
-                                                            placeholder="Ketik nama kru sebelumnya..."
-                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
+                                                        <select x-model="rep.nama" @change="syncCrewPosisi(rep)"
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900 cursor-pointer">
+                                                            <option value="">-- Pilih Kru dari Data Kru --</option>
+                                                            <template x-for="k in dataKru" :key="'off-' + k.id">
+                                                                <option :value="k.nama" x-text="k.nama + ' (' + k.posisi + ')'"></option>
+                                                            </template>
+                                                        </select>
                                                     </div>
                                                     <div>
                                                         <label
@@ -1739,10 +1797,13 @@
                                                         <label
                                                             class="block text-[11px] font-semibold text-slate-700 mb-1">Nama
                                                             Kru Pengganti <span class="text-rose-500">*</span></label>
-                                                        <input type="text" list="crewMasterDatalist"
-                                                            x-model="rep.kruPengganti" @input="syncPenggantiPosisi(rep)"
-                                                            placeholder="Ketik nama kru pengganti..."
-                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900">
+                                                        <select x-model="rep.kruPengganti" @change="syncPenggantiPosisi(rep)"
+                                                            class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1E36] font-semibold text-slate-900 cursor-pointer">
+                                                            <option value="">-- Pilih Kru Pengganti dari Data Kru --</option>
+                                                            <template x-for="k in dataKru" :key="'on-' + k.id">
+                                                                <option :value="k.nama" x-text="k.nama + ' (' + k.posisi + ' • ' + k.status + ')'"></option>
+                                                            </template>
+                                                        </select>
                                                     </div>
                                                     <div>
                                                         <label
@@ -1825,13 +1886,14 @@
                                         x-text="!form.isEdit || form.originalStatus === 'Draf' ? 'Simpan Draf' : 'Simpan Revisi'"></span>
                                 </button>
                                 <button type="submit" dusk="btn-ajukan-roster" @click="submitAsDraft = false"
-                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer">
+                                    :disabled="isSubmitting"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                         stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
                                     <span
-                                        x-text="!form.isEdit ? 'Ajukan ke Manager' : (form.originalStatus === 'Perlu Revisi' ? 'Simpan & Ajukan Lagi' : (form.originalStatus === 'Draf' ? 'Simpan & Ajukan ke Manager' : 'Simpan Perubahan Rotasi'))"></span>
+                                        x-text="isSubmitting ? 'Menyimpan...' : (!form.isEdit ? (isManager ? 'Simpan & Langsung Setujui' : 'Ajukan ke Manager') : (form.originalStatus === 'Perlu Revisi' ? (isManager ? 'Simpan & Setujui Langsung' : 'Simpan & Ajukan Lagi') : (form.originalStatus === 'Draf' ? (isManager ? 'Simpan & Langsung Setujui' : 'Simpan & Ajukan ke Manager') : 'Simpan Perubahan Rotasi')))"></span>
                                 </button>
                             </div>
                         </div>

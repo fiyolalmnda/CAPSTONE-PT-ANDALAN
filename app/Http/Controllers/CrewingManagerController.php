@@ -38,12 +38,15 @@ class CrewingManagerController extends Controller
             'dokumen' => $d->dokumen_check ?: 'Dokumen terverifikasi Staff Crewing',
         ])->values()->all();
 
+        $pengusulRole = $cc->pembuat?->role?->role_name ?? 'Staff Crewing';
+
         return [
             'id' => $cc->cc_id,
             'kapal' => $cc->kapal?->nama_kapal ?? '-',
             'pelabuhan' => $cc->pelabuhan,
             'tanggal' => FormatTanggal::tanggal($cc->tanggal_rencana),
-            'pengusul' => ($cc->pembuat?->name ?? 'Staff Crewing') . ' (Staff Crewing)',
+            'tanggalPengajuan' => $cc->created_at ? FormatTanggal::tanggal($cc->created_at) : '-',
+            'pengusul' => ($cc->pembuat?->name ?? 'Staff Crewing') . " ({$pengusulRole})",
             'jenis' => $cc->jenis_cc,
             'status' => $uiStatus,
             'dbStatus' => $cc->status_crew_change,
@@ -194,59 +197,10 @@ class CrewingManagerController extends Controller
         ])->values();
         $maxPosisiNeed = max(1, (int) ($posisiChartItems->max('count') ?? 1));
 
-        // Matrix Ketersediaan & Kebutuhan Kru per Kapal (live DB, mengikuti filter)
-        if ($selectedPosisi !== 'semua') {
-            $matrixPosisiList = Posisi::where('nama_posisi', $selectedPosisi)->get();
-        } else {
-            $matrixPosisiList = Posisi::whereIn('kode_posisi', ['MAS', 'CO', '2O', '3E', 'OLR'])
-                ->orderBy('posisi_id')
-                ->get();
-        }
-        if ($matrixPosisiList->isEmpty()) {
-            $matrixPosisiList = Posisi::orderBy('posisi_id')->take(5)->get();
-        }
-
-        $vesselsQuery = Kapal::with(['penempatanAktif.posisi'])->orderBy('nama_kapal');
-        if ($selectedKapal !== 'semua') {
-            $vesselsQuery->where('nama_kapal', $selectedKapal);
-        }
-        $vessels = $vesselsQuery->get();
-
-        $monthPlacements = null;
-        if ($monthStart !== null && $monthEnd !== null) {
-            $monthPlacements = Penempatan::where('status_penempatan', '!=', 'Dibatalkan')
-                ->whereDate('tanggal_onboard', '<=', $monthEnd->toDateString())
-                ->where(function ($q) use ($monthStart) {
-                    $q->whereNull('tanggal_offboard')
-                        ->orWhereDate('tanggal_offboard', '>=', $monthStart->toDateString());
-                })
-                ->get();
-        }
-
-        $kapalMatrix = $vessels->map(function (Kapal $v) use ($matrixPosisiList, $activeDetails, $monthPlacements) {
-            $cells = [];
-            $totalOnboard = 0;
-            $totalKebutuhan = 0;
-            $vesselPlacements = $monthPlacements !== null
-                ? $monthPlacements->where('kapal_id', $v->kapal_id)
-                : $v->penempatanAktif;
-
-            foreach ($matrixPosisiList as $pos) {
-                $onboard = $vesselPlacements->where('posisi_id', $pos->posisi_id)->count();
-                $need = $activeDetails->filter(fn ($d) => $d->crewChange?->kapal_id === $v->kapal_id && $d->posisi_id === $pos->posisi_id)->count();
-                $cells[] = ['onboard' => $onboard, 'need' => $need];
-                $totalOnboard += $onboard;
-                $totalKebutuhan += $need;
-            }
-
-            return [
-                'kapal' => $v->nama_kapal,
-                'cells' => $cells,
-                'totalTersedia' => $totalOnboard,
-                'totalKebutuhan' => $totalKebutuhan,
-                'selisih' => $totalOnboard - $totalKebutuhan,
-            ];
-        })->values();
+        $availability = Penempatan::buildCrewAvailabilitySummary($selectedKapal, $selectedPosisi, $monthStart, $monthEnd);
+        $matrixPosisiList = $availability['matrixPosisiList'];
+        $kapalMatrix = $availability['kapalMatrix'];
+        $posisiPoolSummary = $availability['posisiPoolSummary'];
 
         return view('roles.crewing-manager.dashboard', [
             'kebutuhanKru' => $kebutuhanKru,
@@ -265,6 +219,8 @@ class CrewingManagerController extends Controller
             'maxPosisiNeed' => $maxPosisiNeed,
             'matrixPosisiList' => $matrixPosisiList,
             'kapalMatrix' => $kapalMatrix,
+            'posisiPoolSummary' => $posisiPoolSummary,
+            'crewAvailability' => $availability,
             'periodeOptions' => $periodeOptions,
             'selectedPeriode' => $selectedPeriode,
             'selectedKapal' => $selectedKapal,
@@ -275,7 +231,7 @@ class CrewingManagerController extends Controller
 
     public function reviewPlotting(): View
     {
-        $plottings = CrewChange::with(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
+        $plottings = CrewChange::with(['kapal', 'pembuat.role', 'details.posisi', 'details.kruNaik', 'details.kruTurun'])
             ->whereIn('status_crew_change', ['Menunggu Review', 'Perlu Revisi', 'Disetujui Manager', 'Diterbitkan SPM'])
             ->latest('updated_at')
             ->get()
@@ -310,7 +266,7 @@ class CrewingManagerController extends Controller
             "Menyetujui pengajuan plotting {$crewChange->cc_id} (" . ($crewChange->kapal?->nama_kapal ?? '-') . ')'
         );
 
-        $crewChange->load(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik', 'details.kruTurun']);
+        $crewChange->load(['kapal', 'pembuat.role', 'details.posisi', 'details.kruNaik', 'details.kruTurun']);
 
         $kapalNama = $crewChange->kapal?->nama_kapal ?? '-';
         $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
@@ -372,7 +328,7 @@ class CrewingManagerController extends Controller
             "Meminta revisi draf plotting {$crewChange->cc_id}: " . trim($validated['catatan'])
         );
 
-        $crewChange->load(['kapal', 'pembuat', 'details.posisi', 'details.kruNaik', 'details.kruTurun']);
+        $crewChange->load(['kapal', 'pembuat.role', 'details.posisi', 'details.kruNaik', 'details.kruTurun']);
 
         $kapalNama = $crewChange->kapal?->nama_kapal ?? '-';
 

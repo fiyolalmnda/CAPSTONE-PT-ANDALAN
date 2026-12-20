@@ -219,4 +219,138 @@ class Penempatan extends Model
             ],
         ];
     }
+
+    /**
+     * Bangun ringkasan Ketersediaan & Kebutuhan Kru per Posisi dan Matriks per Kapal
+     * untuk ditampilkan seragam pada dashboard Crewing Manager, Staff Crewing, dan Crewing Executive.
+     */
+    public static function buildCrewAvailabilitySummary(
+        ?string $kapalFilter = null,
+        ?string $posisiFilter = null,
+        ?Carbon $monthStart = null,
+        ?Carbon $monthEnd = null,
+    ): array {
+        $kapalFilter = ($kapalFilter && $kapalFilter !== 'semua') ? $kapalFilter : null;
+        $posisiFilter = ($posisiFilter && $posisiFilter !== 'semua') ? $posisiFilter : null;
+        $selectedPeriode = ($monthStart !== null) ? $monthStart->format('Y-m') : null;
+
+        $activeStatuses = ['Draft', 'Menunggu Review', 'Perlu Revisi', 'Disetujui Manager'];
+
+        $activeDetails = CrewChangeDetail::with(['crewChange.kapal', 'posisi'])
+            ->whereHas('crewChange', fn ($q) => $q->whereIn('status_crew_change', $activeStatuses))
+            ->get()
+            ->filter(function (CrewChangeDetail $d) use ($selectedPeriode, $kapalFilter, $posisiFilter) {
+                if ($selectedPeriode !== null && $d->crewChange?->tanggal_rencana?->format('Y-m') !== $selectedPeriode) {
+                    return false;
+                }
+                if ($kapalFilter !== null && ($d->crewChange?->kapal?->nama_kapal ?? '-') !== $kapalFilter) {
+                    return false;
+                }
+                if ($posisiFilter !== null && ($d->posisi?->nama_posisi ?? '-') !== $posisiFilter) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->values();
+
+        if ($posisiFilter !== null) {
+            $matrixPosisiList = Posisi::where('nama_posisi', $posisiFilter)->get();
+            $allPosisiList = $matrixPosisiList;
+        } else {
+            $matrixPosisiList = Posisi::whereIn('kode_posisi', ['MAS', 'CO', '2O', '3E', 'OLR'])
+                ->orderBy('posisi_id')
+                ->get();
+            $allPosisiList = Posisi::orderBy('posisi_id')->get();
+        }
+
+        if ($matrixPosisiList->isEmpty()) {
+            $matrixPosisiList = Posisi::orderBy('posisi_id')->take(5)->get();
+        }
+
+        $vesselsQuery = Kapal::with(['penempatanAktif.posisi'])->orderBy('nama_kapal');
+        if ($kapalFilter !== null) {
+            $vesselsQuery->where('nama_kapal', $kapalFilter);
+        }
+        $vessels = $vesselsQuery->get();
+
+        $monthPlacements = null;
+        if ($monthStart !== null && $monthEnd !== null) {
+            $monthPlacements = static::where('status_penempatan', '!=', 'Dibatalkan')
+                ->whereDate('tanggal_onboard', '<=', $monthEnd->toDateString())
+                ->where(function ($q) use ($monthStart) {
+                    $q->whereNull('tanggal_offboard')
+                        ->orWhereDate('tanggal_offboard', '>=', $monthStart->toDateString());
+                })
+                ->get();
+        }
+
+        $kapalMatrix = $vessels->map(function (Kapal $v) use ($matrixPosisiList, $activeDetails, $monthPlacements) {
+            $cells = [];
+            $totalOnboard = 0;
+            $totalKebutuhan = 0;
+            $vesselPlacements = $monthPlacements !== null
+                ? $monthPlacements->where('kapal_id', $v->kapal_id)
+                : $v->penempatanAktif;
+
+            foreach ($matrixPosisiList as $pos) {
+                $onboard = $vesselPlacements->where('posisi_id', $pos->posisi_id)->count();
+                $need = $activeDetails->filter(
+                    fn (CrewChangeDetail $d) => $d->crewChange?->kapal_id === $v->kapal_id && $d->posisi_id === $pos->posisi_id
+                )->count();
+                $cells[] = ['onboard' => $onboard, 'need' => $need];
+                $totalOnboard += $onboard;
+                $totalKebutuhan += $need;
+            }
+
+            return [
+                'kapal' => $v->nama_kapal,
+                'cells' => $cells,
+                'totalTersedia' => $totalOnboard,
+                'totalKebutuhan' => $totalKebutuhan,
+                'selisih' => $totalOnboard - $totalKebutuhan,
+            ];
+        })->values();
+
+        // Ringkasan Ketersediaan Talent Pool per Posisi (untuk membantu Staff Crewing & Executive saat plotting)
+        $allCrews = Kru::with(['posisi', 'kapalTerakhir'])
+            ->where('status_kru', '!=', 'Non-Aktif')
+            ->get()
+            ->filter(function (Kru $k) use ($kapalFilter, $posisiFilter, $monthEnd) {
+                if ($posisiFilter !== null && ($k->posisi?->nama_posisi ?? '-') !== $posisiFilter) {
+                    return false;
+                }
+                if ($kapalFilter !== null && ($k->kapalTerakhir?->nama_kapal ?? '-') !== $kapalFilter) {
+                    return false;
+                }
+                if ($monthEnd !== null && $k->created_at && $k->created_at->gt($monthEnd)) {
+                    return false;
+                }
+
+                return true;
+            });
+
+        $posisiPoolSummary = $allPosisiList->map(function (Posisi $pos) use ($allCrews, $activeDetails) {
+            $byPos = $allCrews->where('posisi_id', $pos->posisi_id);
+            $onboard = $byPos->whereIn('status_kru', ['Onboard', 'Overstay'])->count();
+            $standby = $byPos->whereIn('status_kru', ['Offboard', 'Cuti', 'Wishlist Rejoin'])->count();
+            $need = $activeDetails->where('posisi_id', $pos->posisi_id)->count();
+            $selisih = $standby - $need;
+
+            return [
+                'posisi' => $pos->nama_posisi,
+                'kode' => $pos->kode_posisi,
+                'onboard' => $onboard,
+                'tersedia' => $standby,
+                'kebutuhan' => $need,
+                'selisih' => $selisih,
+            ];
+        })->values();
+
+        return [
+            'matrixPosisiList' => $matrixPosisiList,
+            'kapalMatrix' => $kapalMatrix,
+            'posisiPoolSummary' => $posisiPoolSummary,
+        ];
+    }
 }

@@ -123,7 +123,7 @@
                 <div class="flex items-start justify-between">
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
                     <span title="Penambahan kru tersedia hari ini" class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border {{ $kruTersediaToday > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
@@ -183,11 +183,11 @@
         </div>
 
         <!-- Middle Row: Kebutuhan Kru Berdasarkan Posisi & Matrix Ketersediaan per Kapal -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
             <!-- Left (5 cols): Kebutuhan Kru Berdasarkan Posisi (Bar Chart) -->
-            <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
                     <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
                         <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -197,89 +197,92 @@
                     <span class="text-[10px] text-slate-400 font-semibold">Total: {{ $kebutuhanKru }} Kebutuhan</span>
                 </div>
 
-                <div class="py-5">
+                <div class="flex-1 flex flex-col justify-center py-4">
                     @if ($posisiChartItems->isEmpty())
-                        <div class="h-44 flex items-center justify-center text-xs text-slate-400 font-medium">
+                        <div class="h-60 flex items-center justify-center text-xs text-slate-400 font-medium">
                             Belum ada data kebutuhan posisi pada pengajuan plotting.
                         </div>
                     @else
-                        <div class="flex items-end justify-between gap-4 h-44 px-5 border-b border-slate-200 relative">
+                        <div class="flex items-end justify-between gap-3 h-60 px-3 border-b border-slate-200">
                             @foreach ($posisiChartItems as $item)
-                                @php $barPct = max(12, (int) round(($item['count'] / $maxPosisiNeed) * 100)); @endphp
-                                <div class="flex-1 flex flex-col items-center h-full justify-end">
-                                    <span class="text-[11px] font-bold text-slate-800 mb-1">{{ $item['count'] }}</span>
-                                    <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: {{ $barPct }}%;"></div>
+                                @php $barPx = max(24, (int) round(($item['count'] / $maxPosisiNeed) * 196)); @endphp
+                                <div class="flex-1 flex flex-col items-center justify-end">
+                                    <span class="text-[11px] font-bold text-slate-800 mb-1.5 leading-none">{{ $item['count'] }}</span>
+                                    <div class="w-8 sm:w-10 bg-blue-600 hover:bg-blue-700 rounded-t-lg transition-all shadow-xs" style="height: {{ $barPx }}px;"></div>
                                 </div>
                             @endforeach
                         </div>
 
-                        <div class="flex items-center justify-between text-center pt-2 px-5 text-[10px] font-semibold text-slate-700">
+                        <div class="flex items-center justify-between text-center pt-2.5 px-3 text-[10px] font-semibold text-slate-700">
                             @foreach ($posisiChartItems as $item)
                                 <div class="flex-1 truncate px-1" title="{{ $item['label'] }}">{{ $item['label'] }}</div>
                             @endforeach
                         </div>
                     @endif
                 </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                    <span>Top 5 posisi dengan kebutuhan aktif</span>
+                    <a href="{{ route('crewing-manager.review-plotting') }}" class="font-semibold text-sky-700 hover:underline">Review Plotting &rarr;</a>
+                </div>
             </div>
 
             <!-- Right (7 cols): Ketersediaan dan Kebutuhan Kru per Kapal -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col justify-between">
-                <div>
-                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-                            <svg class="w-4 h-4 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5l1.5-4.5h15l1.5 4.5M4.5 13.5v3a2 2 0 002 2h11a2 2 0 002-2v-3M9 9V5a1 1 0 011-1h4a1 1 0 011 1v4" />
-                            </svg>
-                            Ketersediaan dan Kebutuhan Kru per Kapal
-                        </h3>
-                        <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span> Onboard</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-purple-400"></span> Kebutuhan</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Selisih</span>
-                        </div>
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden flex flex-col">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5l1.5-4.5h15l1.5 4.5M4.5 13.5v3a2 2 0 002 2h11a2 2 0 002-2v-3M9 9V5a1 1 0 011-1h4a1 1 0 011 1v4" />
+                        </svg>
+                        Ketersediaan dan Kebutuhan Kru per Kapal
+                    </h3>
+                    <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span> Onboard</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-purple-400"></span> Kebutuhan</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Selisih</span>
                     </div>
+                </div>
 
-                    <div class="p-4 sm:p-5">
-                        <div class="overflow-x-auto rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-                            <table class="w-full text-[11px] text-center border-collapse">
-                                <thead>
-                                    <tr class="bg-[#0B1E36] text-white font-bold uppercase text-[9px] tracking-wider border-b border-slate-800">
-                                        <th rowspan="2" class="py-2.5 px-3 text-left border-r border-slate-800">KAPAL</th>
-                                        <th colspan="{{ $matrixPosisiList->count() }}" class="py-2 px-2 border-r border-slate-800">POSISI (ONBOARD / KEBUTUHAN)</th>
-                                        <th colspan="3" class="py-2 px-2">TOTAL</th>
-                                    </tr>
-                                    <tr class="bg-[#0B1E36] text-slate-200 font-semibold text-[9px] border-b border-slate-900">
-                                        @foreach ($matrixPosisiList as $pos)
-                                            <th class="py-2 px-2 {{ $loop->last ? 'border-r border-slate-800' : '' }}">{{ $pos->nama_posisi }}</th>
+                <div class="p-4 sm:p-5 flex-1">
+                    <div class="overflow-x-auto max-h-[290px] overflow-y-auto rounded-xl border border-slate-200 shadow-xs">
+                        <table class="w-full text-[11px] text-center border-collapse">
+                            <thead class="sticky top-0 z-10">
+                                <tr class="bg-[#0B1E36] text-white font-bold uppercase text-[9px] tracking-wider border-b border-slate-800">
+                                    <th rowspan="2" class="py-2.5 px-3 text-left border-r border-slate-800">KAPAL</th>
+                                    <th colspan="{{ $matrixPosisiList->count() }}" class="py-2 px-2 border-r border-slate-800">POSISI (ONBOARD / KEBUTUHAN)</th>
+                                    <th colspan="3" class="py-2 px-2">TOTAL</th>
+                                </tr>
+                                <tr class="bg-[#0B1E36] text-slate-200 font-semibold text-[9px] border-b border-slate-900">
+                                    @foreach ($matrixPosisiList as $pos)
+                                        <th class="py-2 px-2 {{ $loop->last ? 'border-r border-slate-800' : '' }}">{{ $pos->nama_posisi }}</th>
+                                    @endforeach
+                                    <th class="py-2 px-2">Onboard</th>
+                                    <th class="py-2 px-2">Kebutuhan</th>
+                                    <th class="py-2 px-2">Selisih</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
+                                @forelse ($kapalMatrix as $row)
+                                    <tr class="hover:bg-slate-50/80 transition">
+                                        <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">{{ $row['kapal'] }}</td>
+                                        @foreach ($row['cells'] as $cell)
+                                            <td class="py-2.5 px-2 {{ $loop->last ? 'border-r border-slate-100' : '' }}">{{ $cell['onboard'] }} / {{ $cell['need'] }}</td>
                                         @endforeach
-                                        <th class="py-2 px-2">Onboard</th>
-                                        <th class="py-2 px-2">Kebutuhan</th>
-                                        <th class="py-2 px-2">Selisih</th>
+                                        <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">{{ $row['totalTersedia'] }}</td>
+                                        <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">{{ $row['totalKebutuhan'] }}</td>
+                                        <td class="py-2.5 px-2 font-bold {{ $row['selisih'] >= 0 ? 'text-emerald-700 bg-emerald-50/40' : 'text-rose-700 bg-rose-50/40' }}">
+                                            {{ $row['selisih'] > 0 ? '+' . $row['selisih'] : $row['selisih'] }}
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" data-paginate="15">
-                                    @forelse ($kapalMatrix as $row)
-                                        <tr class="hover:bg-slate-50/80 transition">
-                                            <td class="py-2.5 px-3 text-left font-bold text-slate-900 whitespace-nowrap border-r border-slate-100">{{ $row['kapal'] }}</td>
-                                            @foreach ($row['cells'] as $cell)
-                                                <td class="py-2.5 px-2 {{ $loop->last ? 'border-r border-slate-100' : '' }}">{{ $cell['onboard'] }} / {{ $cell['need'] }}</td>
-                                            @endforeach
-                                            <td class="py-2.5 px-2 font-bold text-blue-700 bg-blue-50/40">{{ $row['totalTersedia'] }}</td>
-                                            <td class="py-2.5 px-2 font-bold text-purple-700 bg-purple-50/40">{{ $row['totalKebutuhan'] }}</td>
-                                            <td class="py-2.5 px-2 font-bold {{ $row['selisih'] >= 0 ? 'text-emerald-700 bg-emerald-50/40' : 'text-rose-700 bg-rose-50/40' }}">
-                                                {{ $row['selisih'] > 0 ? '+' . $row['selisih'] : $row['selisih'] }}
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="{{ $matrixPosisiList->count() + 4 }}" class="py-6 text-center text-slate-400 font-medium">
-                                                Belum ada data kapal terdaftar di database.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ $matrixPosisiList->count() + 4 }}" class="py-6 text-center text-slate-400 font-medium">
+                                            Belum ada data kapal terdaftar di database.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

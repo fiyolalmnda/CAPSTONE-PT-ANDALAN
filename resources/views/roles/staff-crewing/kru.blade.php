@@ -11,6 +11,7 @@
                     showDetailModal: false,
                     showDeleteModal: false,
                     showWaModal: false,
+                    isSaving: false,
                     selectedCrew: null,
                     crewToDelete: null,
                     csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
@@ -234,6 +235,8 @@
                         setTimeout(() => this.toast.show = false, 4500);
                     },
                     async saveCrew() {
+                        if (this.isSaving) return;
+                        this.isSaving = true;
                         try {
                             const totalBytes = (this.files.sertif?.size || 0)
                                 + (this.files.mcu?.size || 0)
@@ -292,9 +295,9 @@
                                 alert(err);
                                 return;
                             }
-                            if (this.isEdit) {
-                                const idx = this.crews.findIndex(c => c.id === data.crew.id);
-                                if (idx !== -1) this.crews[idx] = data.crew;
+                            const existingIdx = this.crews.findIndex(c => c.id === data.crew.id);
+                            if (existingIdx !== -1) {
+                                this.crews[existingIdx] = data.crew;
                             } else {
                                 this.crews.unshift(data.crew);
                             }
@@ -306,6 +309,8 @@
                             setTimeout(() => this.toast.show = false, 4500);
                         } catch (e) {
                             alert("Terjadi kesalahan jaringan saat menyimpan kru.");
+                        } finally {
+                            this.isSaving = false;
                         }
                     }
                 }'>
@@ -840,9 +845,9 @@
                                 class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
-                            <button type="submit" dusk="btn-simpan-kru"
-                                class="px-5 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer">
-                                <span x-text="isEdit ? 'Simpan Perubahan' : 'Simpan Data Kru'"></span>
+                            <button type="submit" dusk="btn-simpan-kru" :disabled="isSaving"
+                                class="px-5 py-2 text-xs font-bold text-white bg-[#0B1E36] hover:bg-[#162f52] rounded-xl shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span x-text="isSaving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Simpan Data Kru')"></span>
                             </button>
                         </div>
                     </form>

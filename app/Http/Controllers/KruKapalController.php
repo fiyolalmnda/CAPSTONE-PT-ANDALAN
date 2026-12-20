@@ -103,11 +103,13 @@ class KruKapalController extends Controller
         $mcuStatus = !$mcuDoc ? 'Belum Ada' : ($mcuDoc->status_validasi === 'Valid' ? 'Aktif' : $mcuDoc->status_validasi);
         $sbStatus = !$sbDoc ? 'Belum Ada' : ($sbDoc->status_validasi === 'Valid' ? 'Lengkap' : $sbDoc->status_validasi);
 
+        $hasAnyPenempatan = $aktif !== null || ($kru && $kru->penempatan()->exists());
+
         return view('roles.kru-kapal.dashboard', [
             'kru' => $kru,
             'aktif' => $aktif,
             'namaKru' => $kru?->nama_lengkap ?? ($authUser?->name ?? 'Kru Kapal'),
-            'statusSaatIni' => $kru?->status_kru ?? 'Belum Ada Penugasan',
+            'statusSaatIni' => $hasAnyPenempatan ? ($kru?->status_kru ?? 'Belum Ada Penugasan') : 'Belum Ada Penugasan',
             'kapalNama' => $aktif?->kapal?->nama_kapal ?? ($kru?->kapalTerakhir?->nama_kapal ?? '-'),
             'posisiNama' => $aktif?->posisi?->nama_posisi ?? ($kru?->posisi?->nama_posisi ?? '-'),
             'tglOnboard' => $aktif?->tanggal_onboard ? FormatTanggal::tanggal($aktif->tanggal_onboard) : '-',
@@ -204,18 +206,10 @@ class KruKapalController extends Controller
         // Jika akun Kru Kapal baru mengunggah dokumen pertama kali sebelum Staff Crewing input biodata
         if (!$kru && $actor) {
             $defaultPosisi = Posisi::where('kode_posisi', 'AB')->first() ?? Posisi::first();
-            $nextNumber = 1040 + Kru::count();
-            while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
-                $nextNumber++;
-            }
-            $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
-            while (Kru::where('nik', $nik)->exists()) {
-                $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
-            }
             $kru = Kru::create([
-                'kru_id' => 'BRL' . $nextNumber,
+                'kru_id' => Kru::generateNextKruId(),
                 'user_id' => $actor->id,
-                'nik' => $nik,
+                'nik' => Kru::generateUniqueNik(),
                 'nama_lengkap' => $actor->name,
                 'posisi_id' => $defaultPosisi->posisi_id,
                 'jenis_kelamin' => 'L',

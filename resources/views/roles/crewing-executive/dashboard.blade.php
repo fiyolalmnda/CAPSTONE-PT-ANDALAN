@@ -109,7 +109,7 @@
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5l1.5-4.5h15l1.5 4.5M4.5 13.5v3a2 2 0 002 2h11a2 2 0 002-2v-3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5l1.5-4.5h15l1.5 4.5M4.5 13.5v3a2 2 0 002 2h11a2 2 0 002-2v-3M9 9V5a1 1 0 011-1h4a1 1 0 011 1v4" />
                     </svg>
                 </div>
                 <div class="mt-3">
@@ -223,8 +223,8 @@
             </div>
 
             <!-- Chart 2: Rencana vs Realisasi Penempatan per Kapal -->
-            <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md flex flex-col justify-between min-w-0 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <h3 class="text-xs font-bold text-slate-900">Rencana vs Realisasi Penempatan per Kapal</h3>
                     <div class="flex items-center gap-4 text-[11px] font-semibold">
                         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#0E2744]"></span><span class="text-slate-700">Rencana</span></div>
@@ -232,42 +232,41 @@
                     </div>
                 </div>
 
-                <div class="py-4">
+                <div class="py-4 w-full min-w-0">
                     @if ($kapalRealisasi->isEmpty())
-                        <div class="h-48 flex items-center justify-center text-xs text-slate-400 font-medium">
+                        <div class="h-52 flex items-center justify-center text-xs text-slate-400 font-medium">
                             Belum ada data kapal terdaftar di database.
                         </div>
                     @else
-                        <div class="flex items-end justify-between gap-4 h-48 px-4 border-b border-slate-200">
-                            @foreach ($kapalRealisasi as $kr)
-                                @php
-                                    $hRencana = $kr['rencana'] > 0 ? max(14, (int) round(($kr['rencana'] / $maxBar) * 100)) : 4;
-                                    $hReal = $kr['realisasi'] > 0 ? max(14, (int) round(($kr['realisasi'] / $maxBar) * 100)) : 4;
-                                @endphp
-                                <div class="flex-1 flex flex-col items-center h-full justify-end">
-                                    <div class="flex items-end gap-2 h-full">
-                                        <div class="w-8 sm:w-10 bg-[#0E2744] rounded-t-lg flex items-start justify-center pt-1 shadow-sm" style="height: {{ $hRencana }}%;">
-                                            <span class="text-[10px] font-bold text-white">{{ $kr['rencana'] }}</span>
+                        <div class="overflow-x-auto pb-2">
+                            <div class="inline-flex min-w-full items-end gap-3 px-2">
+                                @foreach ($kapalRealisasi as $kr)
+                                    @php
+                                        $hRencanaPx = $kr['rencana'] > 0 ? max(16, (int) round(($kr['rencana'] / $maxBar) * 140)) : 4;
+                                        $hRealPx = $kr['realisasi'] > 0 ? max(16, (int) round(($kr['realisasi'] / $maxBar) * 140)) : 4;
+                                    @endphp
+                                    <div class="flex-1 min-w-[78px] max-w-[110px] shrink-0 flex flex-col items-center">
+                                        <div class="w-full h-44 flex items-end justify-center gap-1.5 pb-1 border-b border-slate-200">
+                                            <div class="flex flex-col items-center justify-end">
+                                                <span class="text-[10px] font-bold text-slate-700 mb-1 leading-none">{{ $kr['rencana'] }}</span>
+                                                <div class="w-6 sm:w-7 bg-[#0E2744] rounded-t-md" style="height: {{ $hRencanaPx }}px;"></div>
+                                            </div>
+                                            <div class="flex flex-col items-center justify-end">
+                                                <span class="text-[10px] font-bold text-sky-700 mb-1 leading-none">{{ $kr['realisasi'] }}</span>
+                                                <div class="w-6 sm:w-7 bg-sky-400 rounded-t-md" style="height: {{ $hRealPx }}px;"></div>
+                                            </div>
                                         </div>
-                                        <div class="w-8 sm:w-10 bg-sky-400 rounded-t-lg flex items-start justify-center pt-1 shadow-sm" style="height: {{ $hReal }}%;">
-                                            <span class="text-[10px] font-bold text-slate-900">{{ $kr['realisasi'] }}</span>
+                                        <div class="w-full pt-2 text-center px-1" title="{{ $kr['kapal'] }}">
+                                            <div class="text-[10px] font-bold text-slate-700 truncate">{{ $kr['kapal'] }}</div>
                                         </div>
                                     </div>
-                                </div>
-                            @endforeach
-                        </div>
-
-                        <div class="flex items-center justify-between text-center pt-2 px-4 text-xs font-bold text-slate-800">
-                            @foreach ($kapalRealisasi as $kr)
-                                <div class="flex-1 truncate px-1" title="{{ $kr['kapal'] }}">
-                                    <div class="text-[11px] font-bold text-slate-800 truncate">{{ $kr['kapal'] }}</div>
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span class="text-slate-500 text-[11px]">Realisasi keseluruhan: <strong>{{ $totalRealisasi }} / {{ $totalRencana }} Kru ({{ $persenRealisasi }}%)</strong></span>
                     <a href="{{ route('crewing-executive.plotting-kru') }}"
                         class="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition shadow-sm shrink-0">
@@ -276,6 +275,9 @@
                 </div>
             </div>
         </div>
+
+        <!-- Ketersediaan & Kebutuhan Kru per Posisi dan Kapal -->
+        <x-crew-availability-panel :availability="$crewAvailability" />
 
         <!-- Monitoring Kru Onboard per Kapal (Manifest Lintas Role) -->
         <x-onboard-manifest-panel :manifest="$onboardManifest" :selected-kapal="$selectedKapal" />

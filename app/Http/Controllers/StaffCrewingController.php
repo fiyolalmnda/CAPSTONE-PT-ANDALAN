@@ -575,6 +575,7 @@ class StaffCrewingController extends Controller
             'selectedPosisi' => $selectedPosisi,
             'periodeLabel' => $periodeLabel,
             'onboardManifest' => Penempatan::buildOnboardManifest($selectedKapal, $selectedPosisi, $monthStart, $monthEnd),
+            'crewAvailability' => Penempatan::buildCrewAvailabilitySummary($selectedKapal, $selectedPosisi, $monthStart, $monthEnd),
         ]);
     }
 
@@ -629,34 +630,61 @@ class StaffCrewingController extends Controller
         }
         $posisi = $this->resolvePosisi($posisiLabel);
 
-        $kru = DB::transaction(function () use ($request, $validated, $posisi) {
-            $nextNumber = 1040 + Kru::count();
-            while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
-                $nextNumber++;
-            }
-            $kruId = 'BRL' . $nextNumber;
-            $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
-            while (Kru::where('nik', $nik)->exists()) {
-                $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
-            }
+        $cleanNama = Kru::cleanDisplayName($validated['nama_lengkap']);
+        $cleanKontak = trim($validated['kontak']);
+        $cleanEmail = !empty($validated['email']) ? strtolower(trim($validated['email'])) : null;
 
-            // Otomatis tautkan ke akun Kru Kapal yang sudah dibuat Super Admin jika email/nama cocok (tahan spasi ganda)
-            $cleanNama = Kru::cleanDisplayName($validated['nama_lengkap']);
-            $matchedUser = Kru::findMatchingKruUser($cleanNama, $validated['email'] ?? null);
+        // Cegah duplikasi ID kru akibat double-submit atau retry setelah galat
+        $duplicate = Kru::findExistingDuplicate(
+            $cleanNama,
+            $cleanKontak,
+            $cleanEmail,
+            [
+                $validated['sertif_nomor'] ?? '',
+                $validated['mcu_nomor'] ?? '',
+                $validated['seaman_book_nomor'] ?? '',
+            ]
+        );
+        if ($duplicate) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Data kru atas nama {$cleanNama} sudah terdaftar di sistem (ID: {$duplicate->kru_id}). Gunakan tombol Detail lalu Edit Data Kru jika ingin memperbarui data.",
+            ], 422);
+        }
 
-            $kru = Kru::create([
-                'kru_id' => $kruId,
-                'user_id' => $matchedUser?->id,
-                'nik' => $nik,
-                'nama_lengkap' => $cleanNama,
-                'posisi_id' => $posisi->posisi_id,
-                'jenis_kelamin' => 'L',
-                'domisili' => trim($validated['domisili']),
-                'alamat' => trim($validated['domisili']),
-                'no_hp' => trim($validated['kontak']),
-                'email' => !empty($validated['email']) ? strtolower(trim($validated['email'])) : ($matchedUser?->email ?? null),
-                'status_kru' => 'Offboard',
-            ]);
+        $kru = DB::transaction(function () use ($request, $validated, $posisi, $cleanNama, $cleanKontak, $cleanEmail) {
+            // Jika Super Admin sudah membuat akun Kru Kapal (yang otomatis membuat baseline Kru kosong),
+            // lengkapi record tersebut secara in-place agar tidak menghasilkan 2 ID ganda.
+            $baselineKru = Kru::findBaselineForCompletion($cleanNama, $cleanEmail);
+
+            if ($baselineKru) {
+                $baselineKru->update([
+                    'nama_lengkap' => $cleanNama,
+                    'posisi_id' => $posisi->posisi_id,
+                    'domisili' => trim($validated['domisili']),
+                    'alamat' => trim($validated['domisili']),
+                    'no_hp' => $cleanKontak,
+                    'email' => $cleanEmail ?: $baselineKru->email,
+                ]);
+                $kru = $baselineKru;
+            } else {
+                // Otomatis tautkan ke akun Kru Kapal yang sudah dibuat Super Admin jika email/nama cocok (tahan spasi ganda)
+                $matchedUser = Kru::findMatchingKruUser($cleanNama, $cleanEmail);
+
+                $kru = Kru::create([
+                    'kru_id' => Kru::generateNextKruId(),
+                    'user_id' => $matchedUser?->id,
+                    'nik' => Kru::generateUniqueNik(),
+                    'nama_lengkap' => $cleanNama,
+                    'posisi_id' => $posisi->posisi_id,
+                    'jenis_kelamin' => 'L',
+                    'domisili' => trim($validated['domisili']),
+                    'alamat' => trim($validated['domisili']),
+                    'no_hp' => $cleanKontak,
+                    'email' => $cleanEmail ?: ($matchedUser?->email ?? null),
+                    'status_kru' => 'Offboard',
+                ]);
+            }
 
             DokumenKru::create([
                 'kru_id' => $kru->kru_id,
@@ -1161,15 +1189,10 @@ class StaffCrewingController extends Controller
         $kru = Kru::whereRaw('LOWER(nama_lengkap) = ?', [strtolower(trim($validated['kru']))])->first();
         if (!$kru) {
             $posisi = $this->resolvePosisi($posisiLabel);
-            $nextNumber = 1040 + Kru::count();
-            while (Kru::where('kru_id', 'BRL' . $nextNumber)->exists()) {
-                $nextNumber++;
-            }
-            $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
             $kru = Kru::create([
-                'kru_id' => 'BRL' . $nextNumber,
-                'nik' => $nik,
-                'nama_lengkap' => trim($validated['kru']),
+                'kru_id' => Kru::generateNextKruId(),
+                'nik' => Kru::generateUniqueNik(),
+                'nama_lengkap' => Kru::cleanDisplayName($validated['kru']),
                 'posisi_id' => $posisi->posisi_id,
                 'jenis_kelamin' => 'L',
                 'status_kru' => 'Offboard',
@@ -1285,6 +1308,21 @@ class StaffCrewingController extends Controller
         ]);
     }
 
+    /**
+     * Resolve kru secara ketat terhadap master Data Kru (talent pool).
+     */
+    protected function resolvePoolKru(?string $kruId, ?string $nama): ?Kru
+    {
+        if ($kruId && trim($kruId) !== '') {
+            $byId = Kru::with('posisi')->find(trim($kruId));
+            if ($byId) {
+                return $byId;
+            }
+        }
+
+        return Kru::findByNormalizedName($nama);
+    }
+
     public function storeRoster(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -1294,38 +1332,80 @@ class StaffCrewingController extends Controller
             'catatan' => ['nullable', 'string'],
             'as_draft' => ['boolean'],
             'crews' => ['required', 'array', 'min:1'],
+            'crews.*.kru_id' => ['nullable', 'string', 'max:20'],
             'crews.*.nama' => ['required', 'string'],
             'crews.*.posisi' => ['required', 'string'],
+        ], [
+            'crews.required' => 'Minimal harus ada 1 kru dari Data Kru (talent pool) yang dipilih pada plotting ini.',
+            'crews.min' => 'Minimal harus ada 1 kru dari Data Kru (talent pool) yang dipilih pada plotting ini.',
+            'crews.*.nama.required' => 'Nama kru wajib dipilih dari Data Kru (talent pool) dan tidak boleh kosong.',
+            'crews.*.posisi.required' => 'Posisi setiap kru wajib dipilih.',
         ]);
 
         $kapal = Kapal::where('nama_kapal', $validated['kapal'])
             ->orWhere('kapal_id', $validated['kapal'])
             ->firstOrFail();
 
-        $validCrews = array_values(array_filter(
-            $validated['crews'],
-            fn($c) => trim((string) ($c['nama'] ?? '')) !== ''
-        ));
+        $resolvedCrews = [];
+        $seenKruIds = [];
+        foreach ($validated['crews'] as $c) {
+            $rawName = trim((string) ($c['nama'] ?? ''));
+            $rawPosisi = trim((string) ($c['posisi'] ?? ''));
+            if ($rawName === '') {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Baris kru tidak boleh kosong. Mohon pilih kru dari Data Kru (talent pool).',
+                ], 422);
+            }
+            if ($rawPosisi === '') {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Posisi untuk kru {$rawName} wajib dipilih.",
+                ], 422);
+            }
 
-        if (count($validCrews) === 0) {
+            $kruNaik = $this->resolvePoolKru($c['kru_id'] ?? null, $rawName);
+            if (!$kruNaik) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Kru '{$rawName}' tidak terdaftar di Data Kru (talent pool). Silakan pilih kru dari daftar data kru yang tersedia atau daftarkan terlebih dahulu di menu Data Kru.",
+                ], 422);
+            }
+
+            if (in_array($kruNaik->kru_id, $seenKruIds, true)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Kru '{$kruNaik->nama_lengkap}' tidak boleh dimasukkan lebih dari satu kali dalam satu plotting.",
+                ], 422);
+            }
+            $seenKruIds[] = $kruNaik->kru_id;
+
+            $resolvedCrews[] = [
+                'kru' => $kruNaik,
+                'posisi' => $this->resolvePosisi($rawPosisi),
+            ];
+        }
+
+        if (count($resolvedCrews) === 0) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Minimal harus ada 1 kru yang dimasukkan pada plotting ini.',
+                'message' => 'Minimal harus ada 1 kru dari Data Kru (talent pool) yang dimasukkan pada plotting ini.',
             ], 422);
         }
 
-        if ($kapal->kapasitas_kru && count($validCrews) > (int) $kapal->kapasitas_kru) {
+        if ($kapal->kapasitas_kru && count($resolvedCrews) > (int) $kapal->kapasitas_kru) {
             return response()->json([
                 'ok' => false,
-                'message' => "Jumlah kru yang diinput (" . count($validCrews) . " kru) melebihi kapasitas maksimal kapal {$kapal->nama_kapal} ({$kapal->kapasitas_kru} kru).",
+                'message' => "Jumlah kru yang diinput (" . count($resolvedCrews) . " kru) melebihi kapasitas maksimal kapal {$kapal->nama_kapal} ({$kapal->kapasitas_kru} kru).",
             ], 422);
         }
 
         $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
+        $isManagerActor = $actor?->role?->slug === 'crewing-manager';
         $asDraft = (bool) ($validated['as_draft'] ?? false);
-        $status = $asDraft ? 'Draft' : 'Menunggu Review';
+        $status = $asDraft ? 'Draft' : ($isManagerActor ? 'Disetujui Manager' : 'Menunggu Review');
 
-        $cc = DB::transaction(function () use ($validated, $validCrews, $kapal, $actor, $status) {
+        $cc = DB::transaction(function () use ($validated, $resolvedCrews, $kapal, $actor, $status, $isManagerActor, $asDraft) {
             $year = Carbon::parse($validated['tanggal'])->format('Y');
             $seq = CrewChange::count() + 1;
             while (CrewChange::where('cc_id', "DRF-{$year}-" . str_pad((string) $seq, 3, '0', STR_PAD_LEFT))->exists()) {
@@ -1340,21 +1420,24 @@ class StaffCrewingController extends Controller
                 'tanggal_rencana' => $validated['tanggal'],
                 'jenis_cc' => 'Formasi Penuh (Onboard)',
                 'dibuat_oleh' => $actor->id,
+                'direview_oleh' => (!$asDraft && $isManagerActor) ? $actor->id : null,
+                'tgl_review' => (!$asDraft && $isManagerActor) ? now() : null,
                 'catatan_staff' => trim($validated['catatan'] ?? ''),
+                'catatan_manager' => (!$asDraft && $isManagerActor)
+                    ? 'Disusun dan disetujui langsung oleh Crewing Manager.'
+                    : null,
                 'status_crew_change' => $status,
             ]);
 
-            foreach ($validCrews as $c) {
-                $posisi = $this->resolvePosisi($c['posisi']);
-                $kruNaik = Kru::findByNormalizedName($c['nama']);
+            foreach ($resolvedCrews as $entry) {
                 CrewChangeDetail::create([
                     'cc_id' => $cc->cc_id,
-                    'posisi_id' => $posisi->posisi_id,
+                    'posisi_id' => $entry['posisi']->posisi_id,
                     'tipe_perubahan' => 'Onboard Baru',
-                    'kru_naik_id' => $kruNaik?->kru_id,
+                    'kru_naik_id' => $entry['kru']->kru_id,
                     'kru_turun_id' => null,
                     'alasan' => null,
-                    'catatan' => $kruNaik ? null : Kru::cleanDisplayName($c['nama']),
+                    'catatan' => null,
                 ]);
             }
 
@@ -1366,26 +1449,49 @@ class StaffCrewingController extends Controller
             'CREATE_CC',
             'crew_change',
             $cc->cc_id,
-            ($asDraft ? 'Menyimpan draf plotting ' : 'Mengajukan plotting kru ') . "{$cc->cc_id} untuk {$kapal->nama_kapal}"
+            $asDraft
+                ? "Menyimpan draf plotting {$cc->cc_id} untuk {$kapal->nama_kapal}"
+                : ($isManagerActor
+                    ? "Menyusun & menyetujui langsung plotting kru {$cc->cc_id} untuk {$kapal->nama_kapal} (diteruskan ke Crewing Executive)"
+                    : "Mengajukan plotting kru {$cc->cc_id} untuk {$kapal->nama_kapal}")
         );
 
         if (!$asDraft) {
             $tglStr = FormatTanggal::tanggal($cc->tanggal_rencana);
-            $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
-            Notifikasi::sendToRole(
-                'crewing-manager',
-                'Plotting Baru Perlu Review',
-                "{$senderRole} mengajukan plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}) yang menunggu persetujuan Anda.",
-                'plotting',
-                '/crewing-manager/review-plotting'
-            );
+            if ($isManagerActor) {
+                Notifikasi::sendToRole(
+                    'crewing-executive',
+                    'Plotting Disetujui, Siap Terbit SPM',
+                    "Crewing Manager menyusun dan menyetujui langsung plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}). Siap dibuatkan Surat Perintah Mutasi.",
+                    'plotting',
+                    '/crewing-executive/surat-mutasi?ref=' . urlencode($cc->cc_id)
+                );
+                Notifikasi::sendToRole(
+                    'staff-crewing',
+                    'Plotting Disusun Langsung oleh Manager',
+                    "Crewing Manager menyusun dan menyetujui plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}).",
+                    'plotting',
+                    '/staff-crewing/roster'
+                );
+            } else {
+                $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
+                Notifikasi::sendToRole(
+                    'crewing-manager',
+                    'Plotting Baru Perlu Review',
+                    "{$senderRole} mengajukan plotting {$cc->cc_id} untuk kapal {$kapal->nama_kapal} (" . $cc->details->count() . " kru, jadwal {$tglStr}) yang menunggu persetujuan Anda.",
+                    'plotting',
+                    '/crewing-manager/review-plotting'
+                );
+            }
 
             foreach ($cc->details as $detail) {
                 if ($detail->kruNaik) {
                     Notifikasi::sendToKru(
                         $detail->kruNaik,
-                        'Anda Masuk Rencana Plotting',
-                        "Anda masuk rencana penugasan plotting {$cc->cc_id} di kapal {$kapal->nama_kapal} sebagai " . ($detail->posisi?->nama_posisi ?? '-') . " pada {$tglStr} di {$cc->pelabuhan}.",
+                        $isManagerActor ? 'Penugasan Plotting Disetujui' : 'Anda Masuk Rencana Plotting',
+                        $isManagerActor
+                            ? "Rencana penugasan Anda di kapal {$kapal->nama_kapal} (" . ($detail->posisi?->nama_posisi ?? '-') . ", jadwal {$tglStr}) telah disetujui Crewing Manager. Menunggu penerbitan Surat Perintah Mutasi."
+                            : "Anda masuk rencana penugasan plotting {$cc->cc_id} di kapal {$kapal->nama_kapal} sebagai " . ($detail->posisi?->nama_posisi ?? '-') . " pada {$tglStr} di {$cc->pelabuhan}.",
                         'plotting',
                         '/kru-kapal/jadwal-penugasan'
                     );
@@ -1397,7 +1503,9 @@ class StaffCrewingController extends Controller
             'ok' => true,
             'message' => $asDraft
                 ? "Plotting {$cc->cc_id} berhasil disimpan sebagai Draf!"
-                : "Plotting {$cc->cc_id} berhasil diajukan ke Crewing Manager!",
+                : ($isManagerActor
+                    ? "Plotting {$cc->cc_id} berhasil disusun & disetujui langsung oleh Crewing Manager, lalu diteruskan ke Crewing Executive!"
+                    : "Plotting {$cc->cc_id} berhasil diajukan ke Crewing Manager!"),
             'roster' => $this->formatCrewChangeForRoster($cc),
         ], 201);
     }
@@ -1428,87 +1536,170 @@ class StaffCrewingController extends Controller
             fn($r) => trim((string) ($r['nama'] ?? '')) !== '' || trim((string) ($r['kruPengganti'] ?? '')) !== ''
         ));
 
+        $resolvedAdded = [];
+        $resolvedReplace = [];
+
+        if ($validated['edit_mode'] === 'tambah') {
+            $existingIds = $crewChange->details()->pluck('kru_naik_id')->filter()->all();
+            $seenIds = $existingIds;
+            foreach ($incomingCrews as $c) {
+                $rawName = trim((string) ($c['nama'] ?? ''));
+                $kruNaik = $this->resolvePoolKru($c['kru_id'] ?? null, $rawName);
+                if (!$kruNaik) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Kru '{$rawName}' tidak terdaftar di Data Kru (talent pool). Mohon pilih kru dari daftar data kru yang tersedia.",
+                    ], 422);
+                }
+                if (in_array($kruNaik->kru_id, $seenIds, true)) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Kru '{$kruNaik->nama_lengkap}' sudah ada dalam daftar plotting ini.",
+                    ], 422);
+                }
+                $seenIds[] = $kruNaik->kru_id;
+                $resolvedAdded[] = [
+                    'kru' => $kruNaik,
+                    'posisi' => $this->resolvePosisi($c['posisi'] ?? $kruNaik->posisi?->nama_posisi),
+                ];
+            }
+            if ($crewChange->details()->count() === 0 && count($resolvedAdded) === 0) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Minimal harus ada 1 kru dari Data Kru (talent pool) pada plotting ini.',
+                ], 422);
+            }
+        } else {
+            if (count($incomingReplace) === 0) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Minimal harus ada 1 pasangan pergantian kru yang valid pada mode Ganti Kru.',
+                ], 422);
+            }
+            foreach ($incomingReplace as $r) {
+                $turunNama = trim((string) ($r['nama'] ?? ''));
+                $naikNama = trim((string) ($r['kruPengganti'] ?? ''));
+                if ($turunNama === '' || $naikNama === '') {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Nama kru sebelumnya dan nama kru pengganti wajib diisi dari Data Kru (talent pool).',
+                    ], 422);
+                }
+                $kruTurun = $this->resolvePoolKru($r['kru_turun_id'] ?? null, $turunNama);
+                $kruNaik = $this->resolvePoolKru($r['kru_naik_id'] ?? null, $naikNama);
+                if (!$kruTurun) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Kru sebelumnya '{$turunNama}' tidak terdaftar di Data Kru (talent pool).",
+                    ], 422);
+                }
+                if (!$kruNaik) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Kru pengganti '{$naikNama}' tidak terdaftar di Data Kru (talent pool).",
+                    ], 422);
+                }
+                if ($kruTurun->kru_id === $kruNaik->kru_id) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Kru pengganti tidak boleh sama dengan kru yang digantikan ({$kruTurun->nama_lengkap}).",
+                    ], 422);
+                }
+                $resolvedReplace[] = [
+                    'kruTurun' => $kruTurun,
+                    'kruNaik' => $kruNaik,
+                    'posisi' => $this->resolvePosisi($r['posisiPengganti'] ?? $r['posisi'] ?? $kruNaik->posisi?->nama_posisi),
+                    'alasan' => $this->normalizeAlasan($r['alasan'] ?? 'Selesai Kontrak'),
+                ];
+            }
+        }
+
         if ($kapal->kapasitas_kru) {
             if ($validated['edit_mode'] === 'tambah') {
-                $totalAfterAdd = $crewChange->details()->count() + count($incomingCrews);
+                $totalAfterAdd = $crewChange->details()->count() + count($resolvedAdded);
                 if ($totalAfterAdd > (int) $kapal->kapasitas_kru) {
                     return response()->json([
                         'ok' => false,
                         'message' => "Total kru ({$totalAfterAdd} kru) melebihi kapasitas maksimal kapal {$kapal->nama_kapal} ({$kapal->kapasitas_kru} kru).",
                     ], 422);
                 }
-            } elseif (count($incomingReplace) > (int) $kapal->kapasitas_kru) {
+            } elseif (count($resolvedReplace) > (int) $kapal->kapasitas_kru) {
                 return response()->json([
                     'ok' => false,
-                    'message' => "Jumlah kru pergantian (" . count($incomingReplace) . " kru) melebihi kapasitas maksimal kapal {$kapal->nama_kapal} ({$kapal->kapasitas_kru} kru).",
+                    'message' => "Jumlah kru pergantian (" . count($resolvedReplace) . " kru) melebihi kapasitas maksimal kapal {$kapal->nama_kapal} ({$kapal->kapasitas_kru} kru).",
                 ], 422);
             }
         }
 
         $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
+        $isManagerActor = $actor?->role?->slug === 'crewing-manager';
         $previousStatus = $crewChange->status_crew_change;
         $keepUnpublished = $request->boolean('as_draft', false);
 
         if ($previousStatus === 'Perlu Revisi') {
-            $nextStatus = $keepUnpublished ? 'Perlu Revisi' : 'Menunggu Review';
+            $nextStatus = $keepUnpublished ? 'Perlu Revisi' : ($isManagerActor ? 'Disetujui Manager' : 'Menunggu Review');
         } elseif ($previousStatus === 'Draft') {
-            $nextStatus = ($request->has('as_draft') && !$keepUnpublished) ? 'Menunggu Review' : 'Draft';
+            $nextStatus = ($request->has('as_draft') && !$keepUnpublished)
+                ? ($isManagerActor ? 'Disetujui Manager' : 'Menunggu Review')
+                : 'Draft';
         } else {
             $nextStatus = $previousStatus;
         }
 
-        $resubmitted = $previousStatus === 'Perlu Revisi' && $nextStatus === 'Menunggu Review';
-        $submittedFromDraft = $previousStatus === 'Draft' && $nextStatus === 'Menunggu Review';
+        $resubmitted = $previousStatus === 'Perlu Revisi' && in_array($nextStatus, ['Menunggu Review', 'Disetujui Manager'], true);
+        $submittedFromDraft = $previousStatus === 'Draft' && in_array($nextStatus, ['Menunggu Review', 'Disetujui Manager'], true);
+        $autoApprovedByManager = $isManagerActor && $nextStatus === 'Disetujui Manager' && $previousStatus !== 'Disetujui Manager';
         $addedDetails = [];
 
-        DB::transaction(function () use ($crewChange, $validated, $incomingCrews, $incomingReplace, $kapal, $nextStatus, &$addedDetails) {
+        DB::transaction(function () use ($crewChange, $validated, $resolvedAdded, $resolvedReplace, $kapal, $nextStatus, $autoApprovedByManager, $actor, &$addedDetails) {
             $nextJenis = $crewChange->jenis_cc;
-            if ($validated['edit_mode'] === 'ganti' && !empty($incomingReplace)) {
+            if ($validated['edit_mode'] === 'ganti' && !empty($resolvedReplace)) {
                 $nextJenis = 'Pergantian Kru';
-            } elseif (!empty($incomingCrews)) {
+            } elseif (!empty($resolvedAdded)) {
                 $nextJenis = 'Tambahan Kru';
             }
 
-            $crewChange->update([
+            $updatePayload = [
                 'kapal_id' => $kapal->kapal_id,
                 'pelabuhan' => trim($validated['pelabuhan']),
                 'tanggal_rencana' => $validated['tanggal'],
                 'jenis_cc' => $nextJenis,
                 'catatan_staff' => trim($validated['catatan'] ?? '') ?: $crewChange->catatan_staff,
                 'status_crew_change' => $nextStatus,
-            ]);
+            ];
 
-            if ($validated['edit_mode'] === 'ganti' && !empty($incomingReplace)) {
+            if ($autoApprovedByManager) {
+                $updatePayload['direview_oleh'] = $actor?->id;
+                $updatePayload['tgl_review'] = now();
+                $updatePayload['catatan_manager'] = 'Disusun dan disetujui langsung oleh Crewing Manager.';
+            }
+
+            $crewChange->update($updatePayload);
+
+            if ($validated['edit_mode'] === 'ganti' && !empty($resolvedReplace)) {
                 $crewChange->details()->delete();
-                foreach ($incomingReplace as $r) {
-                    $posisi = $this->resolvePosisi($r['posisiPengganti'] ?? $r['posisi'] ?? null);
-                    $kruTurun = Kru::findByNormalizedName($r['nama'] ?? '');
-                    $kruNaik = Kru::findByNormalizedName($r['kruPengganti'] ?? '');
+                foreach ($resolvedReplace as $entry) {
                     CrewChangeDetail::create([
                         'cc_id' => $crewChange->cc_id,
-                        'posisi_id' => $posisi->posisi_id,
+                        'posisi_id' => $entry['posisi']->posisi_id,
                         'tipe_perubahan' => 'Pergantian',
-                        'kru_naik_id' => $kruNaik?->kru_id,
-                        'kru_turun_id' => $kruTurun?->kru_id,
-                        'alasan' => $this->normalizeAlasan($r['alasan'] ?? 'Selesai Kontrak'),
+                        'kru_naik_id' => $entry['kruNaik']->kru_id,
+                        'kru_turun_id' => $entry['kruTurun']->kru_id,
+                        'alasan' => $entry['alasan'],
                     ]);
                 }
-            } elseif (!empty($incomingCrews)) {
-                foreach ($incomingCrews as $c) {
-                    $posisi = $this->resolvePosisi($c['posisi'] ?? null);
-                    $kruNaik = Kru::findByNormalizedName($c['nama']);
+            } elseif (!empty($resolvedAdded)) {
+                foreach ($resolvedAdded as $entry) {
                     CrewChangeDetail::create([
                         'cc_id' => $crewChange->cc_id,
-                        'posisi_id' => $posisi->posisi_id,
+                        'posisi_id' => $entry['posisi']->posisi_id,
                         'tipe_perubahan' => 'Onboard Baru',
-                        'kru_naik_id' => $kruNaik?->kru_id,
+                        'kru_naik_id' => $entry['kru']->kru_id,
                         'kru_turun_id' => null,
                         'alasan' => null,
-                        'catatan' => $kruNaik ? null : Kru::cleanDisplayName($c['nama']),
+                        'catatan' => null,
                     ]);
-                    if ($kruNaik) {
-                        $addedDetails[] = [$kruNaik, $posisi->nama_posisi];
-                    }
+                    $addedDetails[] = [$entry['kru'], $entry['posisi']->nama_posisi];
                 }
             }
         });
@@ -1519,12 +1710,23 @@ class StaffCrewingController extends Controller
             'UPDATE_CC',
             'crew_change',
             $crewChange->cc_id,
-            $resubmitted
-            ? "Memperbarui revisi dan mengajukan kembali plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
-            : "Memperbarui plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
+            $autoApprovedByManager
+            ? "Memperbarui & menyetujui langsung plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
+            : ($resubmitted
+                ? "Memperbarui revisi dan mengajukan kembali plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})"
+                : "Memperbarui plotting kru {$crewChange->cc_id} ({$kapal->nama_kapal})")
         );
 
-        if ($crewChange->status_crew_change === 'Menunggu Review') {
+        if ($autoApprovedByManager) {
+            $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
+            Notifikasi::sendToRole(
+                'crewing-executive',
+                'Plotting Disetujui, Siap Terbit SPM',
+                "Crewing Manager menyusun dan menyetujui langsung plotting {$crewChange->cc_id} untuk kapal {$kapal->nama_kapal} (jadwal {$tglStr}). Siap dibuatkan Surat Perintah Mutasi.",
+                'plotting',
+                '/crewing-executive/surat-mutasi?ref=' . urlencode($crewChange->cc_id)
+            );
+        } elseif ($crewChange->status_crew_change === 'Menunggu Review') {
             $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
             Notifikasi::sendToRole(
                 'crewing-manager',
@@ -1577,6 +1779,7 @@ class StaffCrewingController extends Controller
         }
 
         $responseMessage = match (true) {
+            $autoApprovedByManager => "Perubahan plotting {$crewChange->cc_id} berhasil disimpan & disetujui langsung ke Crewing Executive!",
             $resubmitted => "Perubahan plotting {$crewChange->cc_id} berhasil disimpan dan diajukan kembali ke Crewing Manager!",
             $submittedFromDraft => "Perubahan draf plotting {$crewChange->cc_id} berhasil disimpan dan diajukan ke Crewing Manager!",
             $crewChange->status_crew_change === 'Perlu Revisi' => "Perubahan revisi plotting {$crewChange->cc_id} berhasil disimpan! Klik 'Ajukan Lagi' jika siap dikirim kembali ke Crewing Manager.",
@@ -1599,40 +1802,74 @@ class StaffCrewingController extends Controller
             ], 422);
         }
 
-        $wasRevision = $crewChange->status_crew_change === 'Perlu Revisi';
-        $crewChange->update(['status_crew_change' => 'Menunggu Review']);
-        $crewChange->load(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen']);
+        $crewChange->load(['details']);
+        if ($crewChange->details->isEmpty() || $crewChange->details->contains(fn(CrewChangeDetail $d) => $d->kru_naik_id === null)) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Plotting {$crewChange->cc_id} belum memiliki daftar kru valid dari Data Kru (talent pool). Mohon edit plotting terlebih dahulu.",
+            ], 422);
+        }
 
         $actor = $this->resolveActor('staff-crewing', ['crewing-manager']);
+        $isManagerActor = $actor?->role?->slug === 'crewing-manager';
+        $wasRevision = $crewChange->status_crew_change === 'Perlu Revisi';
+
+        if ($isManagerActor) {
+            $crewChange->update([
+                'status_crew_change' => 'Disetujui Manager',
+                'direview_oleh' => $actor?->id,
+                'tgl_review' => now(),
+                'catatan_manager' => 'Disusun dan disetujui langsung oleh Crewing Manager.',
+            ]);
+        } else {
+            $crewChange->update(['status_crew_change' => 'Menunggu Review']);
+        }
+        $crewChange->load(['kapal', 'pembuat', 'reviewer', 'details.posisi', 'details.kruNaik.dokumen', 'details.kruTurun.dokumen']);
+
         $this->logActivity(
             $actor,
-            $wasRevision ? 'RESUBMIT_CC' : 'PUBLISH_CC',
+            $isManagerActor ? 'APPROVE_CC' : ($wasRevision ? 'RESUBMIT_CC' : 'PUBLISH_CC'),
             'crew_change',
             $crewChange->cc_id,
-            $wasRevision
-            ? "Mengajukan kembali hasil revisi plotting {$crewChange->cc_id} ke Crewing Manager"
-            : "Mengajukan draf plotting {$crewChange->cc_id} ke Crewing Manager"
+            $isManagerActor
+            ? "Menyetujui langsung plotting {$crewChange->cc_id} dan meneruskannya ke Crewing Executive"
+            : ($wasRevision
+                ? "Mengajukan kembali hasil revisi plotting {$crewChange->cc_id} ke Crewing Manager"
+                : "Mengajukan draf plotting {$crewChange->cc_id} ke Crewing Manager")
         );
 
         $kapalNama = $crewChange->kapal?->nama_kapal ?? '-';
         $tglStr = FormatTanggal::tanggal($crewChange->tanggal_rencana);
-        $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
-        Notifikasi::sendToRole(
-            'crewing-manager',
-            $wasRevision ? 'Pengajuan Ulang Plotting Hasil Revisi' : 'Plotting Baru Perlu Review',
-            $wasRevision
-            ? "{$senderRole} mengajukan kembali plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) setelah direvisi. Silakan review kembali."
-            : "{$senderRole} mengajukan draf plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) untuk direview.",
-            'plotting',
-            '/crewing-manager/review-plotting'
-        );
+
+        if ($isManagerActor) {
+            Notifikasi::sendToRole(
+                'crewing-executive',
+                'Plotting Disetujui, Siap Terbit SPM',
+                "Crewing Manager menyetujui langsung plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}). Siap dibuatkan Surat Perintah Mutasi.",
+                'plotting',
+                '/crewing-executive/surat-mutasi?ref=' . urlencode($crewChange->cc_id)
+            );
+        } else {
+            $senderRole = $actor?->role?->role_name ?: 'Staff Crewing';
+            Notifikasi::sendToRole(
+                'crewing-manager',
+                $wasRevision ? 'Pengajuan Ulang Plotting Hasil Revisi' : 'Plotting Baru Perlu Review',
+                $wasRevision
+                ? "{$senderRole} mengajukan kembali plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) setelah direvisi. Silakan review kembali."
+                : "{$senderRole} mengajukan draf plotting {$crewChange->cc_id} untuk kapal {$kapalNama} (" . $crewChange->details->count() . " kru, jadwal {$tglStr}) untuk direview.",
+                'plotting',
+                '/crewing-manager/review-plotting'
+            );
+        }
 
         foreach ($crewChange->details as $detail) {
             if ($detail->kruNaik) {
                 Notifikasi::sendToKru(
                     $detail->kruNaik,
-                    'Anda Masuk Rencana Plotting',
-                    "Anda masuk pengajuan plotting {$crewChange->cc_id} di kapal {$kapalNama} sebagai " . ($detail->posisi?->nama_posisi ?? '-') . " pada {$tglStr}.",
+                    $isManagerActor ? 'Penugasan Plotting Disetujui' : 'Anda Masuk Rencana Plotting',
+                    $isManagerActor
+                        ? "Rencana penugasan Anda di kapal {$kapalNama} (" . ($detail->posisi?->nama_posisi ?? '-') . ", jadwal {$tglStr}) telah disetujui Crewing Manager."
+                        : "Anda masuk pengajuan plotting {$crewChange->cc_id} di kapal {$kapalNama} sebagai " . ($detail->posisi?->nama_posisi ?? '-') . " pada {$tglStr}.",
                     'plotting',
                     '/kru-kapal/jadwal-penugasan'
                 );
@@ -1641,9 +1878,11 @@ class StaffCrewingController extends Controller
 
         return response()->json([
             'ok' => true,
-            'message' => $wasRevision
-                ? "Plotting {$crewChange->cc_id} hasil revisi berhasil diajukan kembali ke Crewing Manager!"
-                : "Plotting {$crewChange->cc_id} berhasil diajukan ke Crewing Manager!",
+            'message' => $isManagerActor
+                ? "Plotting {$crewChange->cc_id} berhasil disetujui langsung oleh Crewing Manager dan diteruskan ke Crewing Executive!"
+                : ($wasRevision
+                    ? "Plotting {$crewChange->cc_id} hasil revisi berhasil diajukan kembali ke Crewing Manager!"
+                    : "Plotting {$crewChange->cc_id} berhasil diajukan ke Crewing Manager!"),
             'roster' => $this->formatCrewChangeForRoster($crewChange),
         ]);
     }

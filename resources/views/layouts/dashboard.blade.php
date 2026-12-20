@@ -192,21 +192,22 @@
     <div class="h-full w-full flex flex-col lg:flex-row overflow-hidden antialiased">
         <!-- Mobile Header Bar -->
         <div
-            class="lg:hidden bg-[#071626] text-white px-4 py-3 flex items-center justify-between border-b border-white/10 shrink-0 z-50">
-            <div class="flex items-center gap-3">
+            class="lg:hidden bg-[#071626] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10 shrink-0 z-30">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button id="mobileMenuBtn" type="button"
+                    class="p-1.5 -ml-1 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 focus:outline-none cursor-pointer shrink-0"
+                    aria-label="Buka Menu Navigasi">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
                 <div
-                    class="w-8 h-8 rounded-lg bg-[#081f38] p-1.5 flex items-center justify-center border border-white/10">
+                    class="w-7 h-7 rounded-lg bg-[#081f38] p-1 flex items-center justify-center border border-white/10 shrink-0">
                     <img src="{{ asset('images/ship-icon-transparent.png') }}" alt="Logo"
                         class="w-full h-full object-contain">
                 </div>
-                <span class="font-extrabold text-white tracking-wider text-sm uppercase">PT ANDALAN</span>
+                <span class="font-extrabold text-white tracking-wider text-xs uppercase truncate">PT ANDALAN</span>
             </div>
-            <button id="mobileMenuBtn" class="p-2 text-slate-300 hover:text-white focus:outline-none"
-                aria-label="Toggle Menu">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-            </button>
         </div>
 
         @php
@@ -335,7 +336,7 @@
 
         <!-- Sidebar Navigation (Resizable: Tarik untuk Melebarkan / Menciutkan, Fleksibel Penuh Viewport) -->
         <aside id="sidebar"
-            class="fixed inset-y-0 left-0 z-40 w-64 bg-[#071626] text-slate-300 flex flex-col justify-between -translate-x-full lg:translate-x-0 lg:static lg:h-full lg:min-h-screen lg:shrink-0 border-r border-white/5 transition-[width,margin] duration-200">
+            class="fixed inset-y-0 left-0 z-50 w-64 max-w-[82vw] bg-[#071626] text-slate-300 flex flex-col justify-between -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:h-full lg:min-h-screen lg:shrink-0 border-r border-white/5 transition-transform lg:transition-[width,margin] duration-200">
             <!-- Draggable border to resize wider / narrower -->
             <div id="sidebarResizer" class="hidden lg:block"
                 title="Tarik ke kanan/kiri untuk melebarkan atau menciutkan sidebar (Klik ganda untuk reset)"></div>
@@ -359,6 +360,15 @@
                                 class="text-[11px] font-semibold text-sky-400 block leading-tight mt-0.5 truncate">{{ $userProfile['role'] }}</span>
                         </div>
                     </a>
+
+                    <!-- Mobile Drawer Close Button -->
+                    <button id="mobileCloseBtn" type="button"
+                        class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors lg:hidden shrink-0 cursor-pointer"
+                        aria-label="Tutup Menu">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
 
                     <!-- Sidebar Toggle/Collapse Button inside Sidebar -->
                     <button id="sidebarCollapseBtn"
@@ -746,47 +756,27 @@
                 </div>
             </div>
 
-            <!-- Sidebar Footer / Real Logout Form -->
-            <div class="p-4 border-t border-white/5 shrink-0">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit"
-                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-white/5 font-semibold text-xs transition-colors duration-150 group cursor-pointer"
-                        title="Keluar">
-                        <div class="shrink-0 flex items-center justify-center w-5 h-5">
-                            <svg class="w-4 h-4 text-slate-500 group-hover:text-rose-400 transition-colors" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                        </div>
-                        <span class="sidebar-text-content whitespace-nowrap">Keluar</span>
-                        <span
-                            class="sidebar-tooltip fixed left-20 ml-3 px-3 py-1.5 bg-[#081F38] text-white text-xs font-semibold rounded-lg shadow-xl border border-white/10 whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 hidden">Keluar</span>
-                    </button>
-                </form>
-            </div>
         </aside>
 
         <!-- Overlay for mobile drawer -->
-        <div id="mobileOverlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+        <div id="mobileOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
 
         <!-- Main Page Container (Scrolls independently, keeps sidebar locked) -->
-        <div id="mainContentArea" class="flex-1 flex flex-col h-full overflow-y-auto min-w-0 bg-[#F8FAFC]">
-            <!-- Top Header (No Blue Line, No Hamburger) -->
+        <div id="mainContentArea" class="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden min-w-0 bg-[#F8FAFC]">
+            <!-- Top Header (Compact on Mobile, Profile & Logout di Pojok Kanan Atas) -->
             <header
-                class="bg-white border-b border-slate-100 px-6 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20 shrink-0">
-                <div>
-                    <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
+                class="bg-white border-b border-slate-100 px-4 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2.5 sticky top-0 z-20 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-sm sm:text-xl font-bold text-slate-900 tracking-tight leading-tight truncate">
                         @yield('page-title', 'Dashboard')
                     </h1>
-                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">
+                    <p class="hidden sm:block text-[11px] text-slate-500 font-medium mt-0.5 truncate">
                         @yield('page-subtitle', 'Sistem Manajemen Maritim PT Andalan')
                     </p>
                 </div>
 
-                <!-- Right Header: Notification + Profile Dropdown -->
-                <div class="flex items-center gap-3 sm:gap-4" x-data="{ 
+                <!-- Right Header: Notification + Profile Dropdown + Keluar -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0" x-data="{ 
                     profileDropdown: false,
                     showProfileModal: false,
                     showPasswordModal: false,
@@ -911,7 +901,7 @@
 
                         <!-- Dropdown Panel -->
                         <div x-cloak x-show="notifOpen" x-transition.origin.top.right.duration.150ms
-                            class="absolute right-0 mt-2.5 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50"
+                            class="absolute right-0 mt-2.5 w-[calc(100vw-1.5rem)] max-w-80 sm:w-96 sm:max-w-none bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50"
                             style="display: none;">
                             <div class="px-4 py-3 bg-[#0B1E36] text-white flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
@@ -1004,7 +994,7 @@
                             x-transition:leave="transition ease-in duration-100"
                             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                             x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-                            class="absolute right-0 mt-2.5 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 divide-y divide-slate-100 text-slate-700"
+                            class="absolute right-0 mt-2.5 w-[calc(100vw-1.5rem)] max-w-72 sm:w-80 sm:max-w-none bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 divide-y divide-slate-100 text-slate-700"
                             style="display: none;">
                             <!-- Dropdown Header: User Identity Info -->
                             <div class="p-4 bg-gradient-to-br from-slate-50 via-white to-sky-50/50">
@@ -1079,6 +1069,25 @@
                                         </div>
                                     </a>
                                 @endif
+                            </div>
+
+                            <!-- Logout Action inside Profile Dropdown (Pojok Kanan Atas) -->
+                            <div class="p-2 text-xs">
+                                <form action="{{ route('logout') }}" method="POST">
+                                    @csrf
+                                    <button type="submit" dusk="btn-logout-dropdown"
+                                        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white transition text-left cursor-pointer shadow-xs">
+                                        <div
+                                            class="w-8 h-8 rounded-lg bg-rose-900/50 text-white flex items-center justify-center shrink-0">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                                stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                            </svg>
+                                        </div>
+                                        <span class="font-bold text-white leading-tight">Keluar</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -1343,14 +1352,36 @@
             }
 
             // Mobile drawer logic
+            const mobileCloseBtn = document.getElementById('mobileCloseBtn');
+
+            function openMobileDrawer() {
+                sidebar.classList.remove('is-collapsed');
+                sidebar.style.width = '';
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            }
+
+            function closeMobileDrawer() {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+
             if (mobileBtn && overlay) {
                 mobileBtn.addEventListener('click', function () {
-                    sidebar.classList.toggle('-translate-x-full');
-                    overlay.classList.toggle('hidden');
+                    if (sidebar.classList.contains('-translate-x-full')) {
+                        openMobileDrawer();
+                    } else {
+                        closeMobileDrawer();
+                    }
                 });
-                overlay.addEventListener('click', function () {
-                    sidebar.classList.add('-translate-x-full');
-                    overlay.classList.add('hidden');
+                overlay.addEventListener('click', closeMobileDrawer);
+                if (mobileCloseBtn) {
+                    mobileCloseBtn.addEventListener('click', closeMobileDrawer);
+                }
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) {
+                        closeMobileDrawer();
+                    }
                 });
             }
 
@@ -1359,6 +1390,16 @@
                 if (window.innerWidth >= 1024) {
                     sidebar.classList.remove('-translate-x-full');
                     overlay.classList.add('hidden');
+                    if (localStorage.getItem('andalan_sidebar_collapsed') === '1') {
+                        updateCollapseState(true);
+                    } else if (localStorage.getItem('andalan_sidebar_width')) {
+                        sidebar.classList.remove('is-collapsed');
+                        sidebar.style.width = localStorage.getItem('andalan_sidebar_width');
+                    }
+                } else {
+                    sidebar.classList.remove('is-collapsed');
+                    sidebar.style.width = '';
+                    closeMobileDrawer();
                 }
             });
         })();

@@ -6,161 +6,161 @@
 
 @section('main-content')
     <main class="p-5 sm:p-7 space-y-6 w-full" x-data='{
-            searchQuery: "",
-            filterJenis: "semua",
-            showFormModal: false,
-            showDetailModal: false,
-            isEdit: false,
-            editId: null,
-            selectedDoc: null,
-            selectedFile: null,
-            saving: false,
-            toast: { show: false, message: "" },
-            csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
+                searchQuery: "",
+                filterJenis: "semua",
+                showFormModal: false,
+                showDetailModal: false,
+                isEdit: false,
+                editId: null,
+                selectedDoc: null,
+                selectedFile: null,
+                saving: false,
+                toast: { show: false, message: "" },
+                csrfToken: document.querySelector("meta[name=csrf-token]")?.content || "",
 
-            form: {
-                jenis: "",
-                nama: "",
-                nomor: "",
-                instansi: "",
-                expired: "",
-                file: ""
-            },
+                form: {
+                    jenis: "",
+                    nama: "",
+                    nomor: "",
+                    instansi: "",
+                    expired: "",
+                    file: ""
+                },
 
-            docs: @json($initialDocs, JSON_HEX_APOS),
+                docs: @json($initialDocs, JSON_HEX_APOS),
 
-            notify(msg) {
-                this.toast.message = msg;
-                this.toast.show = true;
-                setTimeout(() => this.toast.show = false, 3500);
-            },
+                notify(msg) {
+                    this.toast.message = msg;
+                    this.toast.show = true;
+                    setTimeout(() => this.toast.show = false, 3500);
+                },
 
-            get filteredDocs() {
-                return this.docs.filter(d => {
-                    const q = this.searchQuery.toLowerCase();
-                    const matchSearch = q === "" ||
-                        d.nama.toLowerCase().includes(q) ||
-                        d.nomor.toLowerCase().includes(q) ||
-                        d.jenis.toLowerCase().includes(q);
-                    const matchJenis = this.filterJenis === "semua" || d.jenisGroup === this.filterJenis || d.jenis === this.filterJenis;
-                    return matchSearch && matchJenis;
-                });
-            },
-
-            resetFilter() {
-                this.searchQuery = "";
-                this.filterJenis = "semua";
-            },
-
-            openAddModal() {
-                this.isEdit = false;
-                this.editId = null;
-                this.form = { jenis: "", nama: "", nomor: "", instansi: "", expired: "", file: "" };
-                this.selectedFile = null;
-                this.showFormModal = true;
-            },
-
-            openEditModal(doc) {
-                this.isEdit = true;
-                this.editId = doc.id;
-                this.form = {
-                    jenis: doc.jenis,
-                    nama: doc.nama,
-                    nomor: doc.nomor,
-                    instansi: doc.instansi,
-                    expired: doc.rawExpired || "",
-                    file: doc.file
-                };
-                this.selectedFile = null;
-                this.showFormModal = true;
-            },
-
-            openDetailModal(doc) {
-                this.selectedDoc = doc;
-                this.showDetailModal = true;
-            },
-
-            async saveDocument() {
-                this.saving = true;
-                try {
-                    const url = this.isEdit
-                        ? `/kru-kapal/dokumen-saya/${this.editId}`
-                        : "{{ route("kru-kapal.dokumen.store") }}";
-                    const fd = new FormData();
-                    if (this.isEdit) {
-                        fd.append("_method", "PUT");
-                    }
-                    ["jenis", "nama", "nomor", "instansi", "expired"].forEach(k => {
-                        if (this.form[k] !== null && this.form[k] !== undefined) {
-                            fd.append(k, this.form[k]);
-                        }
+                get filteredDocs() {
+                    return this.docs.filter(d => {
+                        const q = this.searchQuery.toLowerCase();
+                        const matchSearch = q === "" ||
+                            d.nama.toLowerCase().includes(q) ||
+                            d.nomor.toLowerCase().includes(q) ||
+                            d.jenis.toLowerCase().includes(q);
+                        const matchJenis = this.filterJenis === "semua" || d.jenisGroup === this.filterJenis || d.jenis === this.filterJenis;
+                        return matchSearch && matchJenis;
                     });
-                    if (this.selectedFile) {
-                        fd.append("file", this.selectedFile);
-                    }
+                },
 
-                    const res = await fetch(url, {
-                        method: "POST",
-                        headers: {
-                            "Accept": "application/json",
-                            "X-CSRF-TOKEN": this.csrfToken
-                        },
-                        body: fd
-                    });
-                    const rawText = await res.text();
-                    let data = {};
-                    try {
-                        data = rawText ? JSON.parse(rawText) : {};
-                    } catch (parseErr) {
-                        data = {};
-                    }
-                    if (!res.ok) {
-                        const err = data.errors
-                            ? Object.values(data.errors)[0][0]
-                            : (data.message || data.error?.message || (res.status === 413
-                                ? "Ukuran berkas terlalu besar untuk batas pengiriman server."
-                                : ("Gagal menyimpan dokumen (HTTP " + res.status + ").")));
-                        this.notify(err);
-                        return;
-                    }
-                    if (this.isEdit) {
-                        const idx = this.docs.findIndex(d => d.id === this.editId);
-                        if (idx !== -1) this.docs[idx] = data.doc;
-                    } else {
-                        this.docs.unshift(data.doc);
-                    }
+                resetFilter() {
+                    this.searchQuery = "";
+                    this.filterJenis = "semua";
+                },
+
+                openAddModal() {
+                    this.isEdit = false;
+                    this.editId = null;
+                    this.form = { jenis: "", nama: "", nomor: "", instansi: "", expired: "", file: "" };
                     this.selectedFile = null;
-                    this.showFormModal = false;
-                    this.notify(data.message);
-                } catch (e) {
-                    this.notify("Terjadi kesalahan saat menyimpan dokumen.");
-                } finally {
-                    this.saving = false;
-                }
-            },
+                    this.showFormModal = true;
+                },
 
-            async deleteDocument(doc) {
-                if (!confirm("Apakah Anda yakin ingin menghapus dokumen " + doc.nama + "?")) return;
-                try {
-                    const res = await fetch(`/kru-kapal/dokumen-saya/${doc.id}`, {
-                        method: "DELETE",
-                        headers: {
-                            "Accept": "application/json",
-                            "X-CSRF-TOKEN": this.csrfToken
+                openEditModal(doc) {
+                    this.isEdit = true;
+                    this.editId = doc.id;
+                    this.form = {
+                        jenis: doc.jenis,
+                        nama: doc.nama,
+                        nomor: doc.nomor,
+                        instansi: doc.instansi,
+                        expired: doc.rawExpired || "",
+                        file: doc.file
+                    };
+                    this.selectedFile = null;
+                    this.showFormModal = true;
+                },
+
+                openDetailModal(doc) {
+                    this.selectedDoc = doc;
+                    this.showDetailModal = true;
+                },
+
+                async saveDocument() {
+                    this.saving = true;
+                    try {
+                        const url = this.isEdit
+                            ? `/kru-kapal/dokumen-saya/${this.editId}`
+                            : "{{ route("kru-kapal.dokumen.store") }}";
+                        const fd = new FormData();
+                        if (this.isEdit) {
+                            fd.append("_method", "PUT");
                         }
-                    });
-                    const data = await res.json();
-                    if (!res.ok) {
-                        this.notify(data.message || "Gagal menghapus dokumen.");
-                        return;
+                        ["jenis", "nama", "nomor", "instansi", "expired"].forEach(k => {
+                            if (this.form[k] !== null && this.form[k] !== undefined) {
+                                fd.append(k, this.form[k]);
+                            }
+                        });
+                        if (this.selectedFile) {
+                            fd.append("file", this.selectedFile);
+                        }
+
+                        const res = await fetch(url, {
+                            method: "POST",
+                            headers: {
+                                "Accept": "application/json",
+                                "X-CSRF-TOKEN": this.csrfToken
+                            },
+                            body: fd
+                        });
+                        const rawText = await res.text();
+                        let data = {};
+                        try {
+                            data = rawText ? JSON.parse(rawText) : {};
+                        } catch (parseErr) {
+                            data = {};
+                        }
+                        if (!res.ok) {
+                            const err = data.errors
+                                ? Object.values(data.errors)[0][0]
+                                : (data.message || data.error?.message || (res.status === 413
+                                    ? "Ukuran berkas terlalu besar untuk batas pengiriman server."
+                                    : ("Gagal menyimpan dokumen (HTTP " + res.status + ").")));
+                            this.notify(err);
+                            return;
+                        }
+                        if (this.isEdit) {
+                            const idx = this.docs.findIndex(d => d.id === this.editId);
+                            if (idx !== -1) this.docs[idx] = data.doc;
+                        } else {
+                            this.docs.unshift(data.doc);
+                        }
+                        this.selectedFile = null;
+                        this.showFormModal = false;
+                        this.notify(data.message);
+                    } catch (e) {
+                        this.notify("Terjadi kesalahan saat menyimpan dokumen.");
+                    } finally {
+                        this.saving = false;
                     }
-                    this.docs = this.docs.filter(d => d.id !== doc.id);
-                    this.notify(data.message);
-                } catch (e) {
-                    this.notify("Gagal menghapus dokumen.");
+                },
+
+                async deleteDocument(doc) {
+                    if (!confirm("Apakah Anda yakin ingin menghapus dokumen " + doc.nama + "?")) return;
+                    try {
+                        const res = await fetch(`/kru-kapal/dokumen-saya/${doc.id}`, {
+                            method: "DELETE",
+                            headers: {
+                                "Accept": "application/json",
+                                "X-CSRF-TOKEN": this.csrfToken
+                            }
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.notify(data.message || "Gagal menghapus dokumen.");
+                            return;
+                        }
+                        this.docs = this.docs.filter(d => d.id !== doc.id);
+                        this.notify(data.message);
+                    } catch (e) {
+                        this.notify("Gagal menghapus dokumen.");
+                    }
                 }
-            }
-        }'>
+            }'>
 
         <!-- Toast Notification -->
         <div x-cloak x-show="toast.show" x-transition
@@ -174,23 +174,20 @@
 
         <!-- 3 KPI Cards (Konsisten dengan Roster) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-            <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-slate-700 font-bold uppercase tracking-wider block">Total Dokumen</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5" x-text="docs.length">3</div>
                 <span class="text-[11px] text-slate-500 font-medium block mt-1">MCU, Sertifikat &amp; Buku Pelaut</span>
             </div>
 
-            <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Dokumen Valid</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5"
                     x-text="docs.filter(d => d.status === 'Valid Aktif' || d.status === 'Valid').length">0</div>
                 <span class="text-[11px] text-emerald-600 font-medium block mt-1">Siap untuk penugasan berlayar</span>
             </div>
 
-            <div
-                class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-md">
                 <span class="text-xs text-amber-700 font-bold uppercase tracking-wider block">Perlu Pembaruan</span>
                 <div class="text-2xl sm:text-3xl font-extrabold text-amber-900 mt-1.5"
                     x-text="docs.filter(d => d.status !== 'Valid Aktif' && d.status !== 'Valid').length">0</div>
@@ -372,8 +369,10 @@
                             </div>
 
                             <div>
-                                <label class="block font-bold text-slate-800 mb-1">Upload Berkas (PDF / Foto, Maks. {{ \App\Models\DokumenKru::maxUploadLabel() }})</label>
-                                <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 bg-slate-200/75 hover:bg-slate-200 transition">
+                                <label class="block font-bold text-slate-800 mb-1">Upload Berkas (PDF / Foto, Maks.
+                                    {{ \App\Models\DokumenKru::maxUploadLabel() }})</label>
+                                <div
+                                    class="border-2 border-dashed border-slate-300 rounded-xl p-3 bg-slate-200/75 hover:bg-slate-200 transition">
                                     <input type="file" dusk="doc-file" accept=".pdf,.jpg,.jpeg,.png"
                                         @change="selectedFile = $event.target.files[0] || null; form.file = selectedFile ? selectedFile.name : form.file"
                                         class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-50 cursor-pointer">

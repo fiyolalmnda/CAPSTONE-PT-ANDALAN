@@ -103,6 +103,127 @@ class Kru extends Model
         return strtolower(self::cleanDisplayName((string) $name));
     }
 
+    public static function generateNextKruId(): string
+    {
+        $maxNum = 1039;
+        foreach (self::pluck('kru_id') as $existingId) {
+            if (preg_match('/^BRL(\d+)$/i', (string) $existingId, $m)) {
+                $num = (int) $m[1];
+                if ($num > $maxNum) {
+                    $maxNum = $num;
+                }
+            }
+        }
+
+        $next = $maxNum + 1;
+        while (self::where('kru_id', 'BRL' . $next)->exists()) {
+            $next++;
+        }
+
+        return 'BRL' . $next;
+    }
+
+    public static function generateUniqueNik(): string
+    {
+        do {
+            $nik = '3578' . str_pad((string) random_int(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
+        } while (self::where('nik', $nik)->exists());
+
+        return $nik;
+    }
+
+    /**
+     * Cari data kru dasar (placeholder) yang otomatis dibuat saat Super Admin membuat akun Kru Kapal
+     * namun biodata & dokumennya belum dilengkapi oleh Staff Crewing.
+     */
+    public static function findBaselineForCompletion(string $namaLengkap, ?string $email = null): ?self
+    {
+        $cleanName = self::normalizeName($namaLengkap);
+        $cleanEmail = strtolower(trim((string) $email));
+
+        $candidates = self::with('dokumen')
+            ->whereNotNull('user_id')
+            ->where(function ($q) {
+                $q->whereNull('no_hp')->orWhere('no_hp', '');
+            })
+            ->whereDoesntHave('dokumen')
+            ->get();
+
+        if ($cleanEmail !== '') {
+            $byEmail = $candidates->first(
+                fn (self $k) => ! empty($k->email) && strtolower(trim((string) $k->email)) === $cleanEmail
+            );
+            if ($byEmail) {
+                return $byEmail;
+            }
+        }
+
+        if ($cleanName !== '') {
+            return $candidates->first(fn (self $k) => self::normalizeName($k->nama_lengkap) === $cleanName);
+        }
+
+        return null;
+    }
+
+    /**
+     * Cegah duplikasi ID kru akibat double-submit, retry setelah error jaringan, atau input berulang.
+     */
+    public static function findExistingDuplicate(
+        string $namaLengkap,
+        ?string $noHp = null,
+        ?string $email = null,
+        array $docNumbers = [],
+    ): ?self {
+        $cleanName = self::normalizeName($namaLengkap);
+        if ($cleanName === '') {
+            return null;
+        }
+
+        $cleanPhone = preg_replace('/[^0-9]/', '', (string) $noHp);
+        $cleanEmail = strtolower(trim((string) $email));
+        $normalizedDocs = array_values(array_filter(array_map(
+            fn ($v) => strtolower(trim((string) $v)),
+            $docNumbers
+        )));
+
+        $sameNameCrews = self::with('dokumen')
+            ->get()
+            ->filter(fn (self $k) => self::normalizeName($k->nama_lengkap) === $cleanName);
+
+        foreach ($sameNameCrews as $existing) {
+            // Abaikan baseline kosong dari Super Admin (akan dilengkapi in-place)
+            if ($existing->user_id !== null && empty($existing->no_hp) && $existing->dokumen->isEmpty()) {
+                continue;
+            }
+
+            $existingPhone = preg_replace('/[^0-9]/', '', (string) $existing->no_hp);
+            if ($cleanPhone !== '' && $existingPhone !== '' && $existingPhone === $cleanPhone) {
+                return $existing;
+            }
+
+            if ($cleanEmail !== '' && ! empty($existing->email) && strtolower(trim((string) $existing->email)) === $cleanEmail) {
+                return $existing;
+            }
+
+            if ($normalizedDocs !== []) {
+                $existingDocs = $existing->dokumen
+                    ->pluck('nomor_dokumen')
+                    ->map(fn ($v) => strtolower(trim((string) $v)))
+                    ->filter()
+                    ->all();
+                if (array_intersect($normalizedDocs, $existingDocs) !== []) {
+                    return $existing;
+                }
+            }
+
+            if ($existing->created_at && $existing->created_at->gte(now()->subMinutes(5))) {
+                return $existing;
+            }
+        }
+
+        return null;
+    }
+
     public static function findByNormalizedName(?string $name): ?self
     {
         $needle = self::normalizeName($name);
