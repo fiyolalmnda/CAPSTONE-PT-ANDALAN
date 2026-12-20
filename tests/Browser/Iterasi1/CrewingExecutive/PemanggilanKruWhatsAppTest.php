@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\CrewingExecutive;
 
 use App\Models\CallingKru;
 use App\Models\RiwayatMutasi;
@@ -8,12 +8,12 @@ use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
 use Tests\DuskTestCase;
 
-class PemanggilanKruTest extends DuskTestCase
+class PemanggilanKruWhatsAppTest extends DuskTestCase
 {
     use InteractsWithAndalanDusk;
 
     /**
-     * 6. Pemanggilan kru hingga membuka tautan API WhatsApp (wa.me / api.whatsapp.com).
+     * Pemanggilan kru hingga membuka tautan API WhatsApp (wa.me / api.whatsapp.com).
      */
     public function test_pemanggilan_kru_sampai_api_whatsapp(): void
     {

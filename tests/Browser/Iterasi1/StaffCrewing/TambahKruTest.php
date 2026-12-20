@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\StaffCrewing;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
@@ -11,7 +11,7 @@ class TambahKruTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 2. Menambah data kru baru pada role Staff Crewing.
+     * Menambah data kru baru pada role Staff Crewing.
      */
     public function test_tambah_kru_staff_crewing(): void
     {

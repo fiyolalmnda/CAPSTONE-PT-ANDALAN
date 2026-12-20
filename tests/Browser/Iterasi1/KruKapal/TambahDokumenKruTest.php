@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\KruKapal;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
@@ -11,7 +11,7 @@ class TambahDokumenKruTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 8. Menambah dokumen baru pada role Kru Kapal.
+     * Menambah dokumen baru pada role Kru Kapal.
      */
     public function test_tambah_dokumen_kru_kapal(): void
     {

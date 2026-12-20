@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\Auth;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
 use Tests\DuskTestCase;
 
-class LoginTest extends DuskTestCase
+class LoginAkunTerdaftarTest extends DuskTestCase
 {
     use InteractsWithAndalanDusk;
 

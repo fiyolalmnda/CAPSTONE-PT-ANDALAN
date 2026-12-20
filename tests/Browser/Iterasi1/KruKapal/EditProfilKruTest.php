@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\KruKapal;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
@@ -11,7 +11,7 @@ class EditProfilKruTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 9. Mengedit profil biodata pada role Kru Kapal (selain email akun).
+     * Mengedit profil biodata pada role Kru Kapal (selain email akun).
      */
     public function test_edit_profil_kru_kapal(): void
     {

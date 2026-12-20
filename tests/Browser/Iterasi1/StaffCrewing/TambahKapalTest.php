@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\StaffCrewing;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
@@ -11,7 +11,7 @@ class TambahKapalTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 3. Menambah data kapal baru pada role Staff Crewing.
+     * Menambah data kapal baru pada role Staff Crewing.
      */
     public function test_tambah_kapal_staff_crewing(): void
     {

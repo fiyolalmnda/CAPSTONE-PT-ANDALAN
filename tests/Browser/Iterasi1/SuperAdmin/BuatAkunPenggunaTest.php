@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\SuperAdmin;
 
 use App\Models\Role;
 use Laravel\Dusk\Browser;
@@ -12,7 +12,7 @@ class BuatAkunPenggunaTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 10. Membuat akun pengguna baru pada role Super Admin.
+     * Membuat akun pengguna baru pada role Super Admin.
      */
     public function test_buat_akun_pengguna_super_admin(): void
     {

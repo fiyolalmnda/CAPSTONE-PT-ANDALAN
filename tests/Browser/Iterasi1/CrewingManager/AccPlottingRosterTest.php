@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\CrewingManager;
 
 use App\Models\CrewChange;
 use Laravel\Dusk\Browser;
@@ -12,7 +12,7 @@ class AccPlottingRosterTest extends DuskTestCase
     use InteractsWithAndalanDusk;
 
     /**
-     * 7. ACC plotting roster pada role Crewing Manager dengan catatan "siap onboard".
+     * ACC plotting roster pada role Crewing Manager dengan catatan "siap onboard".
      */
     public function test_acc_plotting_roster_dengan_catatan_siap_onboard(): void
     {

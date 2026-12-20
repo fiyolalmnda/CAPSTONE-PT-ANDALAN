@@ -1,17 +1,17 @@
 <?php
 
-namespace Tests\Browser;
+namespace Tests\Browser\Iterasi1\CrewingExecutive;
 
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\InteractsWithAndalanDusk;
 use Tests\DuskTestCase;
 
-class SuratMutasiTest extends DuskTestCase
+class BuatSuratMutasiTest extends DuskTestCase
 {
     use InteractsWithAndalanDusk;
 
     /**
-     * 5. Membuat dan menerbitkan Surat Perintah Mutasi (SPM) pada role Crewing Executive.
+     * Membuat dan menerbitkan Surat Perintah Mutasi (SPM) pada role Crewing Executive.
      */
     public function test_membuat_surat_mutasi_crewing_executive(): void
     {
